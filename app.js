@@ -1,22 +1,11 @@
-// Preserved Video Ad Script
-(function (oxb) {
-  const d = document;
-  const s = d.createElement("script");
-  const l = d.scripts[d.scripts.length - 1];
-
-  s.settings = oxb || {};
-  s.src = "//bogustrouble.com/bOXfVIs.dEGel/0yYMW/cd/Eesmx9VuvZEUNlJkGPWTAYc3/MzTfI/z/N/jugPt/NTjRc_xNMJjgMk2cOQQp";
-  s.async = true;
-  s.referrerPolicy = "no-referrer-when-downgrade";
-
-  l.parentNode.insertBefore(s, l);
-})({});
-
 // Supabase & UI Logic
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
 const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
 const FALLBACK_THUMB = "https://via.placeholder.com/600x400/141923/f4b41a?text=Anime+Hub";
 const PAGE_SIZE = 6;
+
+const WATCHLIST_KEY = "animehub_mylist";
+const WATCHED_KEY = "animehub_watched";
 
 let VIDEOS = [];
 let SERIES = [];
@@ -27,18 +16,34 @@ let heroTimer = null;
 let currentPage = 1;
 let myList = loadMyList();
 
-function loadMyList() {
+function readStorageArray(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem("animehub_mylist") || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(raw)) return [];
+    // Support both string titles and objects like { series_title, title, id }
+    return raw
+      .map(item => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          return String(item.series_title || item.title || item.name || "").trim();
+        }
+        return "";
+      })
+      .filter(Boolean);
   } catch {
     return [];
   }
 }
 
+function loadMyList() {
+  const manualList = readStorageArray(WATCHLIST_KEY);
+  const watchedList = readStorageArray(WATCHED_KEY);
+  return [...new Set([...manualList, ...watchedList])];
+}
+
 function saveMyList() {
   try {
-    localStorage.setItem("animehub_mylist", JSON.stringify(myList));
+    localStorage.setItem(WATCHLIST_KEY, JSON.stringify([...new Set(myList)]));
   } catch {}
 }
 
@@ -83,9 +88,17 @@ function timeAgo(timestamp) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+function getWatchlistSeries() {
+  myList = loadMyList();
+  const lowerSet = new Set(myList.map(t => t.toLowerCase()));
+  return SERIES.filter(s => lowerSet.has(s.series_title.toLowerCase()));
+}
+
 function updateWatchlistCountUI() {
   const el = document.getElementById("drawerListCount");
-  if (el) el.textContent = String(myList.length);
+  if (!el) return;
+  const count = SERIES.length ? getWatchlistSeries().length : loadMyList().length;
+  el.textContent = String(count);
 }
 
 function groupSeries() {
@@ -227,7 +240,13 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-// High-quality Top 10 Full Series Card
+window.addEventListener("storage", e => {
+  if (e.key === WATCHLIST_KEY || e.key === WATCHED_KEY) {
+    myList = loadMyList();
+    updateWatchlistCountUI();
+  }
+});
+
 function createTop10SeriesCard(series, rank) {
   const coverEp = series.firstEpisode || series.latestEpisode;
   const url = `Watch.html?id=${encodeURIComponent(coverEp.id)}`;
@@ -372,8 +391,9 @@ function initUI() {
 }
 
 function toggleMyList(title) {
-  myList = myList.includes(title)
-    ? myList.filter(t => t !== title)
+  const exists = myList.some(t => t.toLowerCase() === title.toLowerCase());
+  myList = exists
+    ? myList.filter(t => t.toLowerCase() !== title.toLowerCase())
     : [...myList, title];
   saveMyList();
   updateWatchlistCountUI();
@@ -388,7 +408,8 @@ function openDetailsModal(series) {
 
   const listBtn = document.getElementById("modalListBtn");
   const refreshListBtn = () => {
-    listBtn.textContent = myList.includes(series.series_title) ? "✓ Saved" : "+ List";
+    const saved = myList.some(t => t.toLowerCase() === series.series_title.toLowerCase());
+    listBtn.textContent = saved ? "✓ Saved" : "+ List";
   };
   refreshListBtn();
   listBtn.onclick = () => {
@@ -462,7 +483,7 @@ function navigateSection(tab) {
     anime: () => showGrid("All Anime", [...SERIES].sort((a, b) => a.series_title.localeCompare(b.series_title))),
     recent: () => showGrid("Recently Added", [...SERIES].sort((a, b) => b.latest_date - a.latest_date)),
     classic: () => showGrid("Popular & Classic", [...SERIES].sort((a, b) => a.oldest_date - b.oldest_date)),
-    mylist: () => showGrid("My Watchlist", SERIES.filter(s => myList.includes(s.series_title))),
+    mylist: () => showGrid("My Watchlist", getWatchlistSeries()),
     trending: () => showGrid("Trending & Top 10", [...SERIES].sort((a, b) => b.total_views - a.total_views))
   };
   routes[tab]?.();
