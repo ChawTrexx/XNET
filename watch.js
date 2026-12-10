@@ -67,7 +67,9 @@ function renderVideo(video) {
   const link = (video.video_link || "").trim();
 
   if (link.startsWith("<iframe") && link.includes("sandbox")) {
-    return link;
+    return link.includes("allow=")
+      ? link
+      : link.replace("<iframe", `<iframe allow="autoplay; fullscreen; encrypted-media"`);
   }
 
   const safeLink = safeUrl(link);
@@ -78,7 +80,8 @@ function renderVideo(video) {
         <video-skin>
           <video
             src="${escaped}"
-            
+            autoplay
+            muted
             playsinline
             preload="metadata">
           </video>
@@ -89,6 +92,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 async function loadVideo() {
   const playerEl = document.getElementById("player");
