@@ -622,7 +622,7 @@ async function loadComments() {
       item.className = "bg-card border border-white/10 rounded-xl p-3.5";
 
       const user = document.createElement("div");
-      user.className = "text-[8px] text-xs font-bold text-accent mb-1";
+      user.className = "text-[8px] text-sm font-bold text-accent mb-1";
       user.textContent = comment.user_name;
 
       const content = document.createElement("div");
