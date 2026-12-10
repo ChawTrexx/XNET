@@ -1,0 +1,479 @@
+const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
+const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
+
+const HEADERS = {
+  "apikey": API_KEY,
+  "Authorization": "Bearer " + API_KEY
+};
+
+const rawId = new URLSearchParams(location.search).get("id");
+const videoId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
+
+let CURRENT_VIDEO = null;
+let EPISODES = [];
+let SHOW_EPISODE_NAMES = false;
+
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.href;
+    }
+  } catch (e) {}
+  return "";
+}
+
+async function supabaseFetch(url, options = {}) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${url}`, {
+    ...options,
+    headers: {
+      ...HEADERS,
+      ...(options.headers || {})
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response;
+}
+
+function renderVideo(video) {
+  const link = (video.video_link || "").trim();
+
+  if (link.startsWith("<iframe") && link.includes("sandbox")) {
+    return link;
+  }
+
+  const safeLink = safeUrl(link);
+  if (safeLink) {
+    const escaped = safeLink.replace(/"/g, "&quot;");
+    return `
+      <video-player>
+        <video-skin>
+          <video
+            src="${escaped}"
+            controls
+            playsinline
+            preload="metadata">
+          </video>
+        </video-skin>
+      </video-player>
+    `;
+  }
+
+  return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
+}
+
+async function loadVideo() {
+  const playerEl = document.getElementById("player");
+  const seriesHeadingEl = document.getElementById("seriesHeading");
+  const episodeSubheadingEl = document.getElementById("episodeSubheading");
+
+  if (!videoId) {
+    seriesHeadingEl.innerText = "No Video Selected";
+    episodeSubheadingEl.innerText = "Choose a series or episode from the home page.";
+    playerEl.innerHTML = `<span class="text-gray-400">Select a series or episode to watch.</span>`;
+    return;
+  }
+
+  try {
+    const res = await supabaseFetch(`videos?id=eq.${videoId}&select=*`);
+    const data = await res.json();
+
+    if (!data.length) {
+      seriesHeadingEl.innerText = "Video Not Found";
+      episodeSubheadingEl.innerText = "This episode may have been removed.";
+      playerEl.innerHTML = `<span class="text-gray-400">Video unavailable.</span>`;
+      return;
+    }
+
+    CURRENT_VIDEO = data[0];
+    const epNum = CURRENT_VIDEO.episode_number || 1;
+    const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
+    const epTitle = CURRENT_VIDEO.title || `Episode ${epNum}`;
+
+    document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
+    playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
+
+    seriesHeadingEl.innerText = seriesName;
+    episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
+
+    const badge = document.getElementById("vbadge");
+    badge.textContent = `Episode ${epNum}`;
+    badge.classList.remove("hidden");
+
+    document.getElementById("commentHeaderLabel").innerText = `Episode ${epNum} Comments`;
+
+    await incrementViews();
+
+    const currentViews = Number(CURRENT_VIDEO.views || 0) + 1;
+    document.getElementById("vmeta").innerHTML = `
+      <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <span>${currentViews.toLocaleString()} views</span>
+    `;
+
+    await loadEpisodes();
+  } catch (error) {
+    console.error(error);
+    seriesHeadingEl.innerText = "Unable to load video";
+    playerEl.innerHTML = `<span class="text-red-400">Failed to load video stream.</span>`;
+  }
+}
+
+async function incrementViews() {
+  try {
+    const response = await supabaseFetch("rpc/increment_video_views", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ video_id: videoId })
+    });
+
+    const updatedViews = await response.json();
+    CURRENT_VIDEO.views = Number(updatedViews);
+  } catch (error) {
+    console.error("Views update failed:", error);
+  }
+}
+
+function renderEpisodeGrid() {
+  const grid = document.getElementById("episodeGrid");
+  grid.innerHTML = "";
+
+  if (SHOW_EPISODE_NAMES) {
+    grid.className = "p-4 grid grid-cols-1 sm:grid-cols-2 gap-2";
+  } else {
+    grid.className = "p-4 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2.5";
+  }
+
+  EPISODES.forEach((episode, index) => {
+    const isActive = episode.id == videoId;
+    const epNumber = episode.episode_number || index + 1;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+
+    if (SHOW_EPISODE_NAMES) {
+      btn.className = isActive
+        ? "flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-accent text-black font-bold text-xs text-left shadow-[0_0_15px_rgba(245,176,65,0.35)] transition cursor-pointer"
+        : "flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-surface hover:bg-surfaceHover border border-white/5 text-gray-200 font-medium text-xs text-left transition cursor-pointer";
+
+      btn.innerHTML = `
+        <span class="shrink-0 font-extrabold">${epNumber}.</span>
+        <span class="truncate">${episode.title || "Episode " + epNumber}</span>
+      `;
+    } else {
+      btn.className = isActive
+        ? "h-11 rounded-xl bg-accent text-black font-extrabold text-sm flex items-center justify-center shadow-[0_0_16px_rgba(245,176,65,0.4)] transition cursor-pointer"
+        : "h-11 rounded-xl bg-surface hover:bg-surfaceHover border border-white/5 text-gray-200 font-semibold text-sm flex items-center justify-center transition cursor-pointer";
+
+      btn.textContent = epNumber;
+    }
+
+    btn.addEventListener("click", () => {
+      if (!isActive) openEpisode(episode.id);
+    });
+
+    grid.appendChild(btn);
+  });
+}
+
+async function loadEpisodes() {
+  const select = document.getElementById("episodeSelect");
+  const previousButton = document.getElementById("prevEpisode");
+  const nextButton = document.getElementById("nextEpisode");
+
+  try {
+    let query;
+    if (CURRENT_VIDEO.series_title) {
+      const params = new URLSearchParams();
+      params.set("select", "id,title,episode_number,views,thumbnail,created_at");
+      params.set("series_title", `eq.${CURRENT_VIDEO.series_title}`);
+      params.set("order", "episode_number.asc.nullslast,created_at.asc");
+      query = "videos?" + params.toString();
+    } else {
+      query = `videos?id=eq.${videoId}&select=id,title,episode_number,views,thumbnail,created_at`;
+    }
+
+    const res = await supabaseFetch(query);
+    EPISODES = await res.json();
+
+    if (!EPISODES.length) {
+      EPISODES = [CURRENT_VIDEO];
+    }
+
+    // Populate Dropdown
+    select.innerHTML = "";
+    EPISODES.forEach((episode, idx) => {
+      const option = document.createElement("option");
+      const epNum = episode.episode_number || idx + 1;
+      option.value = episode.id;
+      option.textContent = `Episode ${epNum}`;
+      if (episode.id == videoId) {
+        option.selected = true;
+      }
+      select.appendChild(option);
+    });
+
+    // Populate Episode Number Tiles
+    renderEpisodeGrid();
+
+    const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
+    document.getElementById("episodeCount").innerText = `${EPISODES.length} aired`;
+
+    previousButton.disabled = currentIndex <= 0;
+    nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
+
+    previousButton.onclick = () => {
+      if (currentIndex > 0) openEpisode(EPISODES[currentIndex - 1].id);
+    };
+
+    nextButton.onclick = () => {
+      if (currentIndex < EPISODES.length - 1) openEpisode(EPISODES[currentIndex + 1].id);
+    };
+
+    select.onchange = () => openEpisode(select.value);
+  } catch (error) {
+    console.error("Episode loading error:", error);
+  }
+}
+
+function openEpisode(id) {
+  if (!id) return;
+  location.href = `Watch.html?id=${encodeURIComponent(id)}`;
+}
+
+async function loadRecommended() {
+  const box = document.getElementById("recommended");
+
+  try {
+    const params = new URLSearchParams();
+    params.set("select", "id,title,series_title,episode_number,thumbnail,views,created_at");
+    params.set("not.is.null", "");
+    params.set("order", "views.desc");
+    params.set("limit", "300");
+
+    const res = await supabaseFetch("videos?" + params.toString());
+    const data = await res.json();
+
+    const groups = {};
+    data.forEach((video) => {
+      const name = (video.series_title || video.title || "Untitled").trim();
+      if (CURRENT_VIDEO && name === (CURRENT_VIDEO.series_title || CURRENT_VIDEO.title)) {
+        return;
+      }
+
+      if (!groups[name]) {
+        groups[name] = {
+          name,
+          episodes: [],
+          totalViews: 0
+        };
+      }
+
+      groups[name].episodes.push(video);
+      groups[name].totalViews += Number(video.views || 0);
+    });
+
+    const seriesList = Object.values(groups).sort((a, b) => b.totalViews - a.totalViews);
+    box.innerHTML = "";
+
+    if (!seriesList.length) {
+      box.innerHTML = `<p class="text-xs text-gray-400 py-6">No other series found.</p>`;
+      return;
+    }
+
+    seriesList.slice(0, 20).forEach((series) => {
+      series.episodes.sort(
+        (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
+      );
+
+      const firstEpisode =
+        series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
+
+      const thumb = safeUrl(firstEpisode.thumbnail);
+      const pseudoRating = (8.0 + ((series.totalViews % 15) / 10)).toFixed(1);
+
+      const card = document.createElement("div");
+      card.className = "w-[155px] sm:w-[170px] lg:w-full shrink-0 cursor-pointer group";
+
+      card.innerHTML = `
+        <div class="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-surface border border-white/10">
+          <img
+            src="${thumb || "default.jpg"}"
+            alt="${series.name.replace(/"/g, "&quot;")}"
+            loading="lazy"
+            class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+          >
+          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-accent/40 text-accent text-[11px] font-bold">
+            ★ ${pseudoRating}
+          </span>
+          <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold uppercase">
+            TV
+          </span>
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
+            EP ${series.episodes.length}
+          </span>
+        </div>
+
+        <h3 class="mt-2 text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-accent transition">
+          ${series.name}
+        </h3>
+        <p class="mt-1 text-[11px] text-gray-400">
+          ${series.episodes.length} ep • ${series.totalViews.toLocaleString()} views
+        </p>
+        <div class="mt-1.5 flex items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Anime</span>
+          <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Series</span>
+        </div>
+      `;
+
+      card.addEventListener("click", () => openEpisode(firstEpisode.id));
+      box.appendChild(card);
+    });
+  } catch (error) {
+    console.error("Recommendation error:", error);
+    box.innerHTML = "";
+  }
+}
+
+// Header Menu & Share
+document.getElementById("menuBtn").addEventListener("click", () => {
+  document.getElementById("mobileMenu").classList.toggle("hidden");
+});
+
+document.getElementById("shareBtn").addEventListener("click", async () => {
+  const url = window.location.href;
+  const title = CURRENT_VIDEO?.title || "Watch on AnimeHub";
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text: `${title}\n${url}`, url });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(url);
+      alert("Link copied to clipboard!");
+    } else {
+      prompt("Copy Link:", url);
+    }
+  } catch (err) {}
+});
+
+// Toggle Episode Names vs Numbers
+document.getElementById("toggleNamesBtn").addEventListener("click", () => {
+  SHOW_EPISODE_NAMES = !SHOW_EPISODE_NAMES;
+  document.getElementById("toggleNamesLabel").textContent = SHOW_EPISODE_NAMES ? "Numbers" : "Names";
+  renderEpisodeGrid();
+});
+
+// Comments System
+if (!localStorage.getItem("userName")) {
+  localStorage.setItem("userName", "User" + Math.floor(Math.random() * 9999));
+}
+
+const editNameBtn = document.getElementById("editNameBtn");
+editNameBtn.textContent = localStorage.getItem("userName");
+
+editNameBtn.addEventListener("click", () => {
+  const current = localStorage.getItem("userName") || "";
+  const updated = prompt("Enter your display name:", current);
+  if (updated && updated.trim()) {
+    const clean = updated.trim().slice(0, 24);
+    localStorage.setItem("userName", clean);
+    editNameBtn.textContent = clean;
+  }
+});
+
+const commentInput = document.getElementById("commentText");
+const charCountEl = document.getElementById("charCount");
+
+commentInput.addEventListener("input", () => {
+  charCountEl.textContent = `${commentInput.value.length}/500`;
+});
+
+async function sendComment() {
+  const text = commentInput.value.trim();
+  if (!text || !videoId) return;
+
+  const username = localStorage.getItem("userName") || "Guest";
+
+  try {
+    await supabaseFetch("comments", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        video_id: videoId,
+        user_name: username,
+        content: text
+      })
+    });
+
+    commentInput.value = "";
+    charCountEl.textContent = "0/500";
+    loadComments();
+  } catch (error) {
+    console.error(error);
+    alert("Error posting comment!");
+  }
+}
+
+document.getElementById("postCommentBtn").addEventListener("click", sendComment);
+commentInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendComment();
+  }
+});
+
+async function loadComments() {
+  if (!videoId) return;
+
+  try {
+    const params = new URLSearchParams();
+    params.set("video_id", `eq.${videoId}`);
+    params.set("select", "*");
+    params.set("order", "created_at.desc");
+    params.set("limit", "200");
+
+    const res = await supabaseFetch("comments?" + params.toString());
+    const data = await res.json();
+
+    const list = document.getElementById("commentsList");
+    list.innerHTML = "";
+    document.getElementById("commentCount").innerText = data.length;
+
+    if (!data.length) {
+      list.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">No comments yet. Be the first to comment!</p>`;
+      return;
+    }
+
+    data.forEach((comment) => {
+      const item = document.createElement("div");
+      item.className = "bg-card border border-white/10 rounded-xl p-3.5";
+
+      const user = document.createElement("div");
+      user.className = "text-xs font-bold text-accent mb-1";
+      user.textContent = comment.user_name;
+
+      const content = document.createElement("div");
+      content.className = "text-xs sm:text-sm text-gray-200 break-words leading-relaxed";
+      content.textContent = comment.content;
+
+      item.appendChild(user);
+      item.appendChild(content);
+      list.appendChild(item);
+    });
+  } catch (error) {
+    console.error("Comments loading error:", error);
+  }
+}
+
+await loadVideo();
+loadComments();
+loadRecommended();
+                            
