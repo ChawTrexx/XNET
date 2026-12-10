@@ -1,0 +1,21 @@
+{
+  "name": "AnimeHub",
+  "short_name": "AnimeHub",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#1e90ff",
+  "description": "🌟 Premium Anime Videos Site 🌟",
+  "icons": [
+    {
+      "src": "Logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "Logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
