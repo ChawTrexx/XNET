@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,max-scale=1">
-<title>Watch - Teen18</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Watch — Teen18</title>
 
 <meta name="referrer" content="no-referrer-when-downgrade">
 
@@ -40,7 +40,7 @@ u()
 </script>
 
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1e90ff">
+<meta name="theme-color" content="#090b10">
 <link rel="icon" href="teen18.png">
 
 <meta property="og:title" content="Video Title Here">
@@ -53,1150 +53,630 @@ u()
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        bg: '#090b10',
+        panel: '#11151f',
+        panel2: '#171c29',
+        primary: '#635bff',
+        gold: '#e5b54f'
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+      }
+    }
+  }
+}
+</script>
+
 <style>
-:root{
-  --accent:#ff00ff;
-}
-
-body{
-  margin:0;
-  background:#0b0b0b;
-  color:#fff;
-  font-family:Arial,sans-serif;
-}
-
-/* HEADER */
-
-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:8px 16px;
-  border-bottom:1px solid rgba(255,255,255,0.04);
-  background:#111;
-}
-
-.logo{
-  font-weight:800;
-  color:var(--accent);
-  letter-spacing:2px;
-  text-shadow:0 0 4px var(--accent);
-}
-
-.home-btn{
-  color:white;
-  text-decoration:none;
-  font-weight:600;
-  padding:4px 12px;
-  border-radius:6px;
-  border:1px solid var(--accent);
-  transition:0.3s;
-}
-
-.home-btn:hover{
-  background:var(--accent);
-  color:#111;
-}
-
-/* LAYOUT */
-
-.container{
-  display:flex;
-  gap:12px;
-  padding:0;
-}
-
-@media(max-width:850px){
-  .container{
-    flex-direction:column;
-  }
-}
-
-.video-box{
-  flex:2;
-  min-width:0;
-}
-
-#player iframe,
-#player video{
-  width:100%;
-  height:220px;
-  border-radius:10px;
-  background:#000;
-  border:0;
-}
-
-.title{
-  font-size:18px;
-  margin:12px 0 6px;
-}
-
-.meta{
-  color:#aaa;
-  font-size:13px;
-  margin-bottom:16px;
-}
-
-/* EPISODE NAVIGATION */
-
-.episode-section{
-  background:#111;
-  padding:12px;
-  border-radius:10px;
-  margin-top:12px;
-}
-
-.episode-heading{
-  font-size:16px;
-  font-weight:bold;
-  margin-bottom:12px;
-}
-
-.episode-controls{
-  display:flex;
-  gap:10px;
-  align-items:center;
-  flex-wrap:wrap;
-}
-
-.episode-controls button{
-  background:#222;
-  border:1px solid #444;
-  color:white;
-  padding:9px 14px;
-  border-radius:8px;
-  cursor:pointer;
-}
-
-.episode-controls button:disabled{
-  opacity:.35;
-  cursor:not-allowed;
-}
-
-.episode-controls button:hover:not(:disabled){
-  background:var(--accent);
-}
-
-.episode-controls select{
-  flex:1;
-  min-width:120px;
-  padding:9px;
-  background:#222;
-  color:white;
-  border:1px solid #444;
-  border-radius:8px;
-}
-
-.episode-count{
-  color:#aaa;
-  font-size:12px;
-  margin-top:10px;
-}
-
-/* RECOMMEND SECTION */
-
-.recommend-box{
-  flex:1;
-  overflow-y:auto;
-  max-height:85vh;
-  padding-right:6px;
-}
-
-.recommend-item{
-  display:flex;
-  gap:10px;
-  margin-bottom:14px;
-  cursor:pointer;
-  transition:.2s;
-}
-
-.recommend-item:hover{
-  opacity:.7;
-  transform:scale(.97);
-}
-
-.recommend-item img{
-  width:140px;
-  height:80px;
-  object-fit:cover;
-  border-radius:8px;
-  flex-shrink:0;
-}
-
-.recommend-item b{
-  font-size:14px;
-  font-weight:600;
-}
-
-.recommend-item small{
-  font-size:12px;
-  color:#aaa;
-}
-
-@media(max-width:600px){
-  .recommend-item img{
-    width:120px;
-    height:80px;
+  #player > *,
+  #player video-player,
+  #player video-skin,
+  #player video,
+  #player iframe {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border: 0;
   }
 
-  .recommend-item b{
-    font-size:13px;
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
   }
-}
-
-/* COMMENT PREVIEW */
-
-.comment-preview{
-  background:#111;
-  padding:12px;
-  border-radius:10px;
-  margin-top:15px;
-  cursor:pointer;
-}
-
-/* COMMENT PANEL */
-
-.comment-panel{
-  position:fixed;
-  left:0;
-  bottom:-100%;
-  width:100vw;
-  max-width:100%;
-  height:70%;
-  background:#161616;
-  border-radius:20px 20px 0 0;
-  padding:15px;
-  box-sizing:border-box;
-  transition:.35s;
-  z-index:9999;
-  display:flex;
-  flex-direction:column;
-}
-
-.comment-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  border-bottom:1px solid #333;
-  padding-bottom:10px;
-}
-
-.close-btn{
-  font-size:20px;
-  cursor:pointer;
-}
-
-.comments-list{
-  overflow-y:auto;
-  flex:1;
-  margin-top:10px;
-}
-
-.comment-item{
-  background:#1f1f1f;
-  padding:10px;
-  border-radius:10px;
-  margin:8px 0;
-}
-
-.comment-item .user{
-  font-size:14px;
-  color:var(--accent);
-  margin-bottom:5px;
-}
-
-.comment-input-box{
-  display:flex;
-  gap:10px;
-}
-
-.comment-input-box input{
-  flex:1;
-  min-width:0;
-  padding:10px;
-  background:#000;
-  border:1px solid #444;
-  border-radius:8px;
-  color:white;
-}
-
-.comment-input-box button{
-  padding:10px 15px;
-  background:var(--accent);
-  border:none;
-  border-radius:8px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-::-webkit-scrollbar{
-  width:5px;
-}
-
-::-webkit-scrollbar-thumb{
-  background:#555;
-  border-radius:10px;
-}
-
-.no-select{
-  -webkit-user-select:none;
-  -moz-user-select:none;
-  -ms-user-select:none;
-  user-select:none;
-  -webkit-touch-callout:none;
-}
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 9999px;
+  }
 </style>
 </head>
 
-<body class="no-select">
+<body class="min-h-screen bg-[radial-gradient(circle_at_top,#151b2e_0%,#090b10_55%)] text-gray-100 font-sans select-none">
 
-<header>
-  <div class="logo">TEEN18 XXX</div>
-  <a href="index.html" class="home-btn">Home</a>
-</header>
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 bg-panel/85 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-[1280px] mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 no-underline text-white">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-extrabold text-sm">
+          T18
+        </span>
+        <span class="font-extrabold tracking-[2px] text-sm sm:text-base text-white">
+          ANIME <span class="text-gold">HUB</span>
+        </span>
+      </a>
 
-<div class="container">
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="no-underline bg-panel2 hover:bg-[#1f2638] border border-white/10 text-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          ← Home
+        </a>
+        <a href="admin.html" class="hidden sm:inline-flex no-underline bg-primary/15 hover:bg-primary/25 border border-primary/40 text-indigo-200 px-3.5 py-2 rounded-xl text-sm font-semibold transition">
+          Upload
+        </a>
+      </div>
+    </div>
+  </header>
 
-  <div class="video-box">
+  <!-- Main Content Layout -->
+  <main class="max-w-[1280px] mx-auto px-3 sm:px-4 pt-4 pb-12 grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_minmax(310px,1fr)] gap-5 items-start">
 
-    <div id="player"></div>
+    <!-- Left Column: Player, Details, Episodes & Comments Preview -->
+    <section class="min-w-0">
 
-    <div class="title" id="vtitle"></div>
-
-    <div class="meta" id="vmeta"></div>
-
-    <!-- EPISODE NAVIGATION -->
-
-    <div class="episode-section">
-
-      <div class="episode-heading" id="seriesTitle">
-        Episodes
+      <!-- Responsive 16:9 Player Frame -->
+      <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+        <div id="player" class="w-full h-full flex items-center justify-center text-slate-400 text-sm">
+          Loading player...
+        </div>
       </div>
 
-      <div class="episode-controls">
+      <!-- Title & Meta Card -->
+      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 mt-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h1 id="vtitle" class="m-0 text-lg sm:text-xl font-bold text-white leading-snug break-words">
+              Loading video...
+            </h1>
+            <div class="flex flex-wrap items-center gap-2.5 mt-2 text-xs sm:text-[13px] text-slate-400">
+              <span id="vmeta" class="inline-flex items-center gap-1.5 bg-panel2 border border-white/10 px-2.5 py-1 rounded-lg text-slate-200 font-medium">
+                0 episode views
+              </span>
+              <span id="vbadge" class="hidden inline-flex items-center gap-1 bg-gold/15 border border-gold/30 px-2.5 py-1 rounded-lg text-gold font-semibold">
+                Episode
+              </span>
+            </div>
+          </div>
 
-        <button id="prevEpisode" disabled>
-          ◀ Previous
-        </button>
-
-        <select id="episodeSelect">
-          <option>Loading episodes...</option>
-        </select>
-
-        <button id="nextEpisode" disabled>
-          Next ▶
-        </button>
-
+          <button id="shareBtn" type="button" class="bg-panel2 hover:bg-[#1f2638] border border-white/10 text-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition shrink-0">
+            🔗 Share
+          </button>
+        </div>
       </div>
 
-      <div class="episode-count" id="episodeCount"></div>
+      <!-- Episode Navigation Card -->
+      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 mt-3.5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 id="seriesTitle" class="m-0 text-sm sm:text-base font-bold text-white truncate">
+            Episodes
+          </h2>
+          <span id="episodeCount" class="text-xs text-slate-400 font-medium whitespace-nowrap"></span>
+        </div>
 
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <button id="prevEpisode" type="button" disabled class="bg-panel2 hover:bg-primary border border-white/10 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-panel2 transition">
+            ◀ Previous
+          </button>
+
+          <select id="episodeSelect" class="flex-1 min-w-0 bg-panel2 text-white border border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none focus:border-primary transition">
+            <option>Loading episodes...</option>
+          </select>
+
+          <button id="nextEpisode" type="button" disabled class="bg-panel2 hover:bg-primary border border-white/10 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-panel2 transition">
+            Next ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- Comments Preview Card -->
+      <div onclick="openComments()" class="bg-panel hover:bg-panel2/80 border border-white/10 rounded-2xl p-4 sm:p-5 mt-3.5 cursor-pointer transition group">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-bold text-white">
+            💬 Comments (<span id="commentCount" class="text-gold">0</span>)
+          </div>
+          <span class="text-xs font-semibold text-indigo-300 group-hover:translate-x-0.5 transition">
+            Open chat ›
+          </span>
+        </div>
+        <p id="latestComment" class="mt-2 mb-0 text-xs sm:text-sm text-slate-400 truncate">
+          No comments yet...
+        </p>
+      </div>
+
+    </section>
+
+    <!-- Right Column: Recommended Series -->
+    <aside class="bg-panel border border-white/10 rounded-2xl p-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-92px)] lg:overflow-y-auto">
+      <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b border-white/10">
+        <h2 class="m-0 text-sm sm:text-base font-bold text-white">
+          🔥 Recommended Series
+        </h2>
+        <span class="text-[11px] text-slate-400">Top series</span>
+      </div>
+      <div id="recommended" class="flex flex-col gap-3">
+        <p class="text-xs text-slate-400 text-center py-6">Loading recommendations...</p>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Slide-Up Full Comments Drawer -->
+  <div id="commentBackdrop" onclick="closeComments()" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs z-40 transition-opacity"></div>
+
+  <div id="commentPanel" class="fixed left-1/2 -translate-x-1/2 bottom-[-100%] w-full max-w-[760px] h-[72vh] bg-panel border border-white/10 rounded-t-3xl p-4 sm:p-5 z-50 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.7)] transition-all duration-300">
+    <div class="flex items-center justify-between pb-3 border-b border-white/10">
+      <div class="font-bold text-base text-white">
+        Comments
+      </div>
+      <button type="button" onclick="closeComments()" class="w-8 h-8 rounded-lg bg-panel2 hover:bg-[#232b3f] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer text-sm transition">
+        ✕
+      </button>
     </div>
 
-    <!-- COMMENT PREVIEW -->
+    <div id="commentsList" class="flex-1 overflow-y-auto py-3 flex flex-col gap-2.5"></div>
 
-    <div class="comment-preview" onclick="openComments()">
-
-      <b>Comments (<span id="commentCount">0</span>)</b>
-
-      <p id="latestComment"
-      style="color:#ccc;font-size:14px;margin-top:4px;">
-        No comments yet...
-      </p>
-
+    <div class="pt-3 border-t border-white/10 flex items-center gap-2.5">
+      <input
+        id="commentText"
+        placeholder="Add a comment..."
+        maxlength="200"
+        class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-panel2 border border-white/10 text-white text-sm outline-none focus:border-primary transition"
+      >
+      <button type="button" onclick="sendComment()" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-indigo-500 border-0 text-white text-sm font-bold cursor-pointer transition shrink-0">
+        Post
+      </button>
     </div>
-
   </div>
 
-  <div class="recommend-box" id="recommended"></div>
-
-</div>
-
-
-<!-- FULL COMMENTS PANEL -->
-
-<div id="commentPanel" class="comment-panel">
-
-  <div class="comment-header">
-    <b style="font-size:18px;">Comments</b>
-    <span class="close-btn" onclick="closeComments()">✖</span>
-  </div>
-
-  <div id="commentsList" class="comments-list"></div>
-
-  <div class="comment-input-box">
-
-    <input
-      id="commentText"
-      placeholder="Add a comment..."
-      maxlength="200"
-    >
-
-    <button onclick="sendComment()">Post</button>
-
-  </div>
-
-</div>
-
-
-<script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/html/cdn/video.js"></script>
-
-
-<script type="module">
-
-// =====================================
-// SUPABASE CONFIG
-// =====================================
-
-const SUPABASE_URL = "https://ukmhhpbnyjsgfmsmtiup.supabase.co";
-
-const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVrbWhocGJueWpzZ2Ztc210aXVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2Nzg1NTgsImV4cCI6MjExMDI1NDU1OH0.ejrob-raOUdWAuuHxmLpbgPvWMyIW4paBQGp8zcAYds";
-
-const HEADERS = {
-  "apikey":API_KEY,
-  "Authorization":"Bearer "+API_KEY
-};
-
-
-// =====================================
-// CURRENT VIDEO ID
-// =====================================
-
-const rawId = new URLSearchParams(location.search).get("id");
-
-const videoId = rawId && /^\d+$/.test(rawId)
-  ? Number(rawId)
-  : null;
-
-
-let CURRENT_VIDEO = null;
-let EPISODES = [];
-let RECOMMENDATIONS = [];
-
-
-// =====================================
-// HELPERS
-// =====================================
-
-function escapeHtml(value){
-
-  return String(value ?? "")
-    .replace(/&/g,"&amp;")
-    .replace(/</g,"&lt;")
-    .replace(/>/g,"&gt;")
-    .replace(/"/g,"&quot;")
-    .replace(/'/g,"&#039;");
-
-}
-
-
-function safeUrl(value){
-
-  try{
-
-    const url = new URL(value);
-
-    if(url.protocol === "https:" || url.protocol === "http:"){
-      return url.href;
-    }
-
-  }catch(e){}
-
-  return "";
-
-}
-
-
-async function supabaseFetch(url,options={}){
-
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/${url}`,
-    {
-      ...options,
-      headers:{
-        ...HEADERS,
-        ...(options.headers || {})
-      }
-    }
-  );
-
-  if(!response.ok){
-    throw new Error(await response.text());
-  }
-
-  return response;
-
-}
-
-
-// =====================================
-// VIDEO PLAYER
-// =====================================
-
-function renderVideo(video){
-
-  const link = (video.video_link || "").trim();
-
-  // IFRAME SUPPORT
-
-  if(
-    link.startsWith("<iframe") &&
-    link.includes("sandbox")
-  ){
-
-    return link;
-
-  }
-
-
-  // NORMAL VIDEO URL
-
-  const safeLink = safeUrl(link);
-
-  if(safeLink){
-
-    return `
-
-      <video-player>
-
-        <video-skin>
-
-          <video
-            src="${escapeHtml(safeLink)}"
-            controls
-            playsinline
-            preload="metadata">
-          </video>
-
-        </video-skin>
-
-      </video-player>
-
-    `;
-
-  }
-
-
-  return `<p style="color:red;">Invalid Video Link</p>`;
-
-}
-
-
-// =====================================
-// LOAD CURRENT VIDEO
-// =====================================
-
-async function loadVideo(){
-
-  if(!videoId){
-
-    document.getElementById("vtitle").innerText =
-      "No Video ID provided!";
-
-    return;
-
-  }
-
-
-  try{
-
-    const res = await supabaseFetch(
-      `videos?id=eq.${videoId}&select=*`
-    );
-
-    const data = await res.json();
-
-    if(!data.length){
-
-      document.getElementById("vtitle").innerText =
-        "Video Not Found!";
-
-      return;
-
-    }
-
-
-    CURRENT_VIDEO = data[0];
-
-
-    // VIDEO PLAYER
-
-    document.getElementById("player").innerHTML =
-      renderVideo(CURRENT_VIDEO);
-
-
-    document.getElementById("vtitle").innerText =
-      CURRENT_VIDEO.title || "";
-
-
-    // EPISODE VIEWS UPDATE
-
-    await incrementViews();
-
-
-    // DISPLAY VIEWS
-
-    const currentViews =
-      Number(CURRENT_VIDEO.views || 0) + 1;
-
-    document.getElementById("vmeta").innerText =
-      `${currentViews.toLocaleString()} episode views`;
-
-
-    // SERIES TITLE
-
-    document.getElementById("seriesTitle").innerText =
-      CURRENT_VIDEO.series_title || CURRENT_VIDEO.title;
-
-
-    // LOAD SERIES EPISODES
-
-    await loadEpisodes();
-
-
-  }catch(error){
-
-    console.error(error);
-
-    document.getElementById("vtitle").innerText =
-      "Unable to load video.";
-
-  }
-
-}
-
-
-// =====================================
-// ATOMIC VIDEO VIEWS
-// SQL RPC FUNCTION
-// =====================================
-
-async function incrementViews(){
-
-  try{
-
-    const response = await supabaseFetch(
-      "rpc/increment_video_views",
-      {
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json"
-        },
-        body:JSON.stringify({
-          video_id:videoId
-        })
-      }
-    );
-
-    const updatedViews = await response.json();
-
-    CURRENT_VIDEO.views = Number(updatedViews);
-
-  }catch(error){
-
-    console.error("Views update failed:",error);
-
-  }
-
-}
-
-
-// =====================================
-// LOAD SERIES EPISODES
-// =====================================
-
-async function loadEpisodes(){
-
-  const select = document.getElementById("episodeSelect");
-
-  const previousButton = document.getElementById("prevEpisode");
-
-  const nextButton = document.getElementById("nextEpisode");
-
-
-  try{
-
-    let query;
-
-
-    if(CURRENT_VIDEO.series_title){
-
-      const params = new URLSearchParams();
-
-      params.set("select","id,title,episode_number,views,thumbnail,created_at");
-
-      params.set("series_title",`eq.${CURRENT_VIDEO.series_title}`);
-
-      params.set("order","episode_number.asc.nullslast,created_at.asc");
-
-      query = "videos?" + params.toString();
-
-    }else{
-
-      query =
-        `videos?id=eq.${videoId}&select=id,title,episode_number,views,thumbnail,created_at`;
-
-    }
-
-
-    const res = await supabaseFetch(query);
-
-    EPISODES = await res.json();
-
-
-    // FALLBACK
-
-    if(!EPISODES.length){
-      EPISODES = [CURRENT_VIDEO];
-    }
-
-
-    // EPISODE DROPDOWN
-
-    select.innerHTML = "";
-
-
-    EPISODES.forEach((episode,index)=>{
-
-      const option = document.createElement("option");
-
-      option.value = episode.id;
-
-      option.textContent =
-        episode.episode_number
-          ? `EP ${episode.episode_number}`
-          : episode.title;
-
-      if(episode.id == videoId){
-        option.selected = true;
-      }
-
-      select.appendChild(option);
-
-    });
-
-
-    // FIND CURRENT INDEX
-
-    const currentIndex = EPISODES.findIndex(
-      ep => ep.id == videoId
-    );
-
-
-    previousButton.disabled = currentIndex <= 0;
-
-    nextButton.disabled =
-      currentIndex === -1 ||
-      currentIndex >= EPISODES.length - 1;
-
-
-    document.getElementById("episodeCount").innerText =
-      `Episode ${currentIndex + 1} of ${EPISODES.length}`;
-
-
-    previousButton.onclick = ()=>{
-
-      if(currentIndex > 0){
-
-        openEpisode(EPISODES[currentIndex - 1].id);
-
-      }
-
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/html/cdn/video.js"></script>
+
+  <script type="module">
+    const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
+    const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
+
+    const HEADERS = {
+      "apikey": API_KEY,
+      "Authorization": "Bearer " + API_KEY
     };
 
+    const rawId = new URLSearchParams(location.search).get("id");
+    const videoId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
 
-    nextButton.onclick = ()=>{
+    let CURRENT_VIDEO = null;
+    let EPISODES = [];
 
-      if(currentIndex < EPISODES.length - 1){
+    function safeUrl(value) {
+      try {
+        const url = new URL(value);
+        if (url.protocol === "https:" || url.protocol === "http:") {
+          return url.href;
+        }
+      } catch (e) {}
+      return "";
+    }
 
-        openEpisode(EPISODES[currentIndex + 1].id);
+    async function supabaseFetch(url, options = {}) {
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/${url}`,
+        {
+          ...options,
+          headers: {
+            ...HEADERS,
+            ...(options.headers || {})
+          }
+        }
+      );
 
+      if (!response.ok) {
+        throw new Error(await response.text());
       }
 
-    };
+      return response;
+    }
 
+    function renderVideo(video) {
+      const link = (video.video_link || "").trim();
 
-    select.onchange = ()=>{
+      if (link.startsWith("<iframe") && link.includes("sandbox")) {
+        return link;
+      }
 
-      openEpisode(select.value);
+      const safeLink = safeUrl(link);
+      if (safeLink) {
+        const escaped = safeLink.replace(/"/g, "&quot;");
+        return `
+          <video-player>
+            <video-skin>
+              <video
+                src="${escaped}"
+                controls
+                playsinline
+                preload="metadata">
+              </video>
+            </video-skin>
+          </video-player>
+        `;
+      }
 
-    };
+      return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
+    }
 
+    async function loadVideo() {
+      const playerEl = document.getElementById("player");
+      const titleEl = document.getElementById("vtitle");
 
-  }catch(error){
-
-    console.error("Episode loading error:",error);
-
-  }
-
-}
-
-
-// =====================================
-// OPEN EPISODE
-// =====================================
-
-function openEpisode(id){
-
-  if(!id) return;
-
-  location.href = `Watch.html?id=${encodeURIComponent(id)}`;
-
-}
-
-
-// =====================================
-// LOAD RECOMMENDED SERIES
-// =====================================
-
-async function loadRecommended(){
-
-  const box = document.getElementById("recommended");
-
-  try{
-
-    const params = new URLSearchParams();
-
-    params.set(
-      "select",
-      "id,title,series_title,episode_number,thumbnail,views,created_at"
-    );
-
-    params.set("not.is.null","");
-
-    params.set("order","views.desc");
-
-    params.set("limit","300");
-
-
-    const res = await supabaseFetch(
-      "videos?"+params.toString()
-    );
-
-    const data = await res.json();
-
-
-    // GROUP BY SERIES
-
-    const groups = {};
-
-
-    data.forEach(video=>{
-
-      const name = (
-        video.series_title ||
-        video.title ||
-        "Untitled"
-      ).trim();
-
-
-      if(
-        CURRENT_VIDEO &&
-        name === (
-          CURRENT_VIDEO.series_title ||
-          CURRENT_VIDEO.title
-        )
-      ){
+      if (!videoId) {
+        titleEl.innerText = "No Video ID provided!";
+        playerEl.innerHTML = `<span class="text-slate-400">Select a series or episode to watch.</span>`;
         return;
       }
 
+      try {
+        const res = await supabaseFetch(`videos?id=eq.${videoId}&select=*`);
+        const data = await res.json();
 
-      if(!groups[name]){
+        if (!data.length) {
+          titleEl.innerText = "Video Not Found!";
+          playerEl.innerHTML = `<span class="text-slate-400">Video unavailable.</span>`;
+          return;
+        }
 
-        groups[name] = {
-          name:name,
-          episodes:[],
-          totalViews:0
+        CURRENT_VIDEO = data[0];
+        document.title = `${CURRENT_VIDEO.title || "Watch"} — Teen18`;
+
+        playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
+        titleEl.innerText = CURRENT_VIDEO.title || "";
+
+        if (CURRENT_VIDEO.episode_number) {
+          const badge = document.getElementById("vbadge");
+          badge.textContent = `Episode ${CURRENT_VIDEO.episode_number}`;
+          badge.classList.remove("hidden");
+        }
+
+        await incrementViews();
+
+        const currentViews = Number(CURRENT_VIDEO.views || 0) + 1;
+        document.getElementById("vmeta").innerText =
+          `👁 ${currentViews.toLocaleString()} episode views`;
+
+        document.getElementById("seriesTitle").innerText =
+          CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "Episodes";
+
+        await loadEpisodes();
+      } catch (error) {
+        console.error(error);
+        titleEl.innerText = "Unable to load video.";
+        playerEl.innerHTML = `<span class="text-red-400">Failed to load video stream.</span>`;
+      }
+    }
+
+    async function incrementViews() {
+      try {
+        const response = await supabaseFetch(
+          "rpc/increment_video_views",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              video_id: videoId
+            })
+          }
+        );
+
+        const updatedViews = await response.json();
+        CURRENT_VIDEO.views = Number(updatedViews);
+      } catch (error) {
+        console.error("Views update failed:", error);
+      }
+    }
+
+    async function loadEpisodes() {
+      const select = document.getElementById("episodeSelect");
+      const previousButton = document.getElementById("prevEpisode");
+      const nextButton = document.getElementById("nextEpisode");
+
+      try {
+        let query;
+        if (CURRENT_VIDEO.series_title) {
+          const params = new URLSearchParams();
+          params.set("select", "id,title,episode_number,views,thumbnail,created_at");
+          params.set("series_title", `eq.${CURRENT_VIDEO.series_title}`);
+          params.set("order", "episode_number.asc.nullslast,created_at.asc");
+          query = "videos?" + params.toString();
+        } else {
+          query = `videos?id=eq.${videoId}&select=id,title,episode_number,views,thumbnail,created_at`;
+        }
+
+        const res = await supabaseFetch(query);
+        EPISODES = await res.json();
+
+        if (!EPISODES.length) {
+          EPISODES = [CURRENT_VIDEO];
+        }
+
+        select.innerHTML = "";
+        EPISODES.forEach((episode) => {
+          const option = document.createElement("option");
+          option.value = episode.id;
+          option.textContent = episode.episode_number
+            ? `EP ${episode.episode_number} — ${episode.title || ""}`
+            : episode.title;
+
+          if (episode.id == videoId) {
+            option.selected = true;
+          }
+          select.appendChild(option);
+        });
+
+        const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
+
+        previousButton.disabled = currentIndex <= 0;
+        nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
+
+        document.getElementById("episodeCount").innerText =
+          `Episode ${currentIndex + 1} of ${EPISODES.length}`;
+
+        previousButton.onclick = () => {
+          if (currentIndex > 0) {
+            openEpisode(EPISODES[currentIndex - 1].id);
+          }
         };
 
+        nextButton.onclick = () => {
+          if (currentIndex < EPISODES.length - 1) {
+            openEpisode(EPISODES[currentIndex + 1].id);
+          }
+        };
+
+        select.onchange = () => {
+          openEpisode(select.value);
+        };
+      } catch (error) {
+        console.error("Episode loading error:", error);
       }
+    }
 
+    function openEpisode(id) {
+      if (!id) return;
+      location.href = `Watch.html?id=${encodeURIComponent(id)}`;
+    }
 
-      groups[name].episodes.push(video);
+    async function loadRecommended() {
+      const box = document.getElementById("recommended");
 
-      groups[name].totalViews +=
-        Number(video.views || 0);
+      try {
+        const params = new URLSearchParams();
+        params.set("select", "id,title,series_title,episode_number,thumbnail,views,created_at");
+        params.set("not.is.null", "");
+        params.set("order", "views.desc");
+        params.set("limit", "300");
 
+        const res = await supabaseFetch("videos?" + params.toString());
+        const data = await res.json();
+
+        const groups = {};
+        data.forEach((video) => {
+          const name = (video.series_title || video.title || "Untitled").trim();
+          if (
+            CURRENT_VIDEO &&
+            name === (CURRENT_VIDEO.series_title || CURRENT_VIDEO.title)
+          ) {
+            return;
+          }
+
+          
+
+          if (!groups[name]) {
+            groups[name] = {
+              name: name,
+              episodes: [],
+              totalViews: 0
+            };
+          }
+
+          groups[name].episodes.push(video);
+          groups[name].totalViews += Number(video.views || 0);
+        });
+
+        const seriesList = Object.values(groups).sort((a, b) => b.totalViews - a.totalViews);
+        box.innerHTML = "";
+
+        if (!seriesList.length) {
+          box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No other series found.</p>`;
+          return;
+        }
+
+        seriesList.slice(0, 30).forEach((series) => {
+          series.episodes.sort(
+            (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
+          );
+
+          const firstEpisode =
+            series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
+
+          const thumb = safeUrl(firstEpisode.thumbnail);
+
+          const item = document.createElement("div");
+          item.className =
+            "flex items-center gap-3 p-2 rounded-xl bg-panel2/70 hover:bg-panel2 border border-white/5 hover:border-white/15 cursor-pointer transition group";
+
+          const image = document.createElement("img");
+          image.src = thumb || "default.jpg";
+          image.loading = "lazy";
+          image.className =
+            "w-28 h-16 sm:w-32 sm:h-[72px] object-cover rounded-lg bg-black shrink-0 group-hover:scale-[1.02] transition";
+
+          const info = document.createElement("div");
+          info.className = "min-w-0 flex-1";
+
+          const title = document.createElement("div");
+          title.className = "text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-snug";
+          title.textContent = series.name;
+
+          const details = document.createElement("div");
+          details.className = "text-[11px] text-slate-400 mt-1";
+          details.textContent = `${series.totalViews.toLocaleString()} views • ${series.episodes.length} episodes`;
+
+          info.appendChild(title);
+          info.appendChild(details);
+
+          item.appendChild(image);
+          item.appendChild(info);
+
+          item.addEventListener("click", () => {
+            openEpisode(firstEpisode.id);
+          });
+
+          box.appendChild(item);
+        });
+      } catch (error) {
+        console.error("Recommendation error:", error);
+        box.innerHTML = "";
+      }
+    }
+
+    // Share current video link
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const url = window.location.href;
+      const title = CURRENT_VIDEO?.title || "Watch on Teen18";
+      try {
+        if (navigator.share) {
+          await navigator.share({ title, text: `${title}\n${url}`, url });
+        } else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          alert("Link copied to clipboard!");
+        } else {
+          prompt("Copy Link:", url);
+        }
+      } catch (err) {}
     });
 
+    // Comments System
+    if (!localStorage.getItem("userName")) {
+      localStorage.setItem("userName", "User" + Math.floor(Math.random() * 9999));
+    }
+    const username = localStorage.getItem("userName");
 
-    const seriesList = Object.values(groups);
+    window.openComments = () => {
+      document.getElementById("commentBackdrop").classList.remove("hidden");
+      const panel = document.getElementById("commentPanel");
+      panel.classList.remove("bottom-[-100%]");
+      panel.classList.add("bottom-0");
+      setTimeout(() => document.getElementById("commentText")?.focus(), 200);
+    };
 
+    window.closeComments = () => {
+      document.getElementById("commentBackdrop").classList.add("hidden");
+      const panel = document.getElementById("commentPanel");
+      panel.classList.remove("bottom-0");
+      panel.classList.add("bottom-[-100%]");
+    };
 
-    // SORT BY TOTAL VIEWS
+    window.sendComment = async () => {
+      const textInput = document.getElementById("commentText");
+      const text = textInput.value.trim();
+      if (!text || !videoId) return;
 
-    seriesList.sort(
-      (a,b)=>b.totalViews-a.totalViews
-    );
+      try {
+        await supabaseFetch(
+          "comments",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({
+              video_id: videoId,
+              user_name: username,
+              content: text
+            })
+          }
+        );
 
+        textInput.value = "";
+        loadComments();
+      } catch (error) {
+        console.error(error);
+        alert("Error posting comment!");
+      }
+    };
 
-    box.innerHTML = "";
-
-
-    seriesList.slice(0,30).forEach(series=>{
-
-      // EPISODE 1 FIRST
-
-      series.episodes.sort((a,b)=>{
-
-        return Number(a.episode_number || 999999) -
-               Number(b.episode_number || 999999);
-
-      });
-
-
-      const firstEpisode =
-        series.episodes.find(
-          ep=>Number(ep.episode_number)===1
-        ) || series.episodes[0];
-
-
-      const thumb = safeUrl(firstEpisode.thumbnail);
-
-
-      const item = document.createElement("div");
-
-      item.className = "recommend-item";
-
-
-      const image = document.createElement("img");
-
-      image.src = thumb || "default.jpg";
-
-      image.loading = "lazy";
-
-
-      const info = document.createElement("div");
-
-      const title = document.createElement("b");
-
-      title.textContent = series.name;
-
-
-      const details = document.createElement("small");
-
-      details.textContent =
-        `${series.totalViews.toLocaleString()} views • ${series.episodes.length} episodes`;
-
-
-      info.appendChild(title);
-
-      info.appendChild(document.createElement("br"));
-
-      info.appendChild(details);
-
-
-      item.appendChild(image);
-
-      item.appendChild(info);
-
-
-      item.addEventListener("click",()=>{
-
-        openEpisode(firstEpisode.id);
-
-      });
-
-
-      box.appendChild(item);
-
+    document.getElementById("commentText").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        window.sendComment();
+      }
     });
 
+    async function loadComments() {
+      if (!videoId) return;
 
-  }catch(error){
+      try {
+        const params = new URLSearchParams();
+        params.set("video_id", `eq.${videoId}`);
+        params.set("select", "*");
+        params.set("order", "created_at.desc");
+        params.set("limit", "200");
 
-    console.error("Recommendation error:",error);
+        const res = await supabaseFetch("comments?" + params.toString());
+        const data = await res.json();
 
-    box.innerHTML = "";
+        const list = document.getElementById("commentsList");
+        list.innerHTML = "";
 
-  }
+        document.getElementById("commentCount").innerText = data.length;
+        document.getElementById("latestComment").innerText =
+          data[0] ? `${data[0].user_name}: ${data[0].content}` : "No comments yet...";
 
-}
+        if (!data.length) {
+          list.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Be the first to leave a comment.</p>`;
+          return;
+        }
 
+        data.forEach((comment) => {
+          const item = document.createElement("div");
+          item.className = "bg-panel2 border border-white/10 rounded-xl p-3";
 
-// =====================================
-// COMMENT SYSTEM
-// =====================================
+          const user = document.createElement("div");
+          user.className = "text-xs font-bold text-gold mb-1";
+          user.textContent = "⭐ " + comment.user_name;
 
-// RANDOM USERNAME
+          const content = document.createElement("div");
+          content.className = "text-xs sm:text-sm text-slate-200 break-words leading-relaxed";
+          content.textContent = comment.content;
 
-if(!localStorage.getItem("userName")){
-
-  localStorage.setItem(
-    "userName",
-    "User"+Math.floor(Math.random()*9999)
-  );
-
-}
-
-const username = localStorage.getItem("userName");
-
-
-// OPEN / CLOSE COMMENTS
-
-window.openComments = ()=>{
-
-  document.getElementById("commentPanel").style.bottom="0";
-
-};
-
-
-window.closeComments = ()=>{
-
-  document.getElementById("commentPanel").style.bottom="-100%";
-
-};
-
-
-// =====================================
-// SEND COMMENT
-// =====================================
-
-window.sendComment = async ()=>{
-
-  const textInput =
-    document.getElementById("commentText");
-
-  const text = textInput.value.trim();
-
-
-  if(!text || !videoId) return;
-
-
-  try{
-
-    await supabaseFetch(
-      "comments",
-      {
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
-          "Prefer":"return=minimal"
-        },
-        body:JSON.stringify({
-
-          video_id:videoId,
-
-          user_name:username,
-
-          content:text
-
-        })
+          item.appendChild(user);
+          item.appendChild(content);
+          list.appendChild(item);
+        });
+      } catch (error) {
+        console.error("Comments loading error:", error);
       }
-    );
+    }
 
-
-    textInput.value = "";
-
+    await loadVideo();
     loadComments();
-
-
-  }catch(error){
-
-    console.error(error);
-
-    alert("Error posting comment!");
-
-  }
-
-};
-
-
-// =====================================
-// LOAD COMMENTS
-// =====================================
-
-async function loadComments(){
-
-  if(!videoId) return;
-
-
-  try{
-
-    const params = new URLSearchParams();
-
-    params.set("video_id",`eq.${videoId}`);
-
-    params.set("select","*");
-
-    params.set("order","created_at.desc");
-
-    params.set("limit","200");
-
-
-    const res = await supabaseFetch(
-      "comments?"+params.toString()
-    );
-
-    const data = await res.json();
-
-
-    const list =
-      document.getElementById("commentsList");
-
-    list.innerHTML = "";
-
-
-    document.getElementById("commentCount").innerText =
-      data.length;
-
-
-    document.getElementById("latestComment").innerText =
-      data[0]
-        ? data[0].content
-        : "No comments yet...";
-
-
-    data.forEach(comment=>{
-
-      const item = document.createElement("div");
-
-      item.className = "comment-item";
-
-
-      const user = document.createElement("div");
-
-      user.className = "user";
-
-      user.textContent = "⭐ "+comment.user_name;
-
-
-      const content = document.createElement("div");
-
-      content.style.wordWrap = "break-word";
-
-      content.textContent = comment.content;
-
-
-      item.appendChild(user);
-
-      item.appendChild(content);
-
-      list.appendChild(item);
-
-    });
-
-
-  }catch(error){
-
-    console.error("Comments loading error:",error);
-
-  }
-
-}
-
-
-// =====================================
-// INITIALIZATION
-// =====================================
-
-await loadVideo();
-
-loadComments();
-
-loadRecommended();
-
-</script>
-
+    loadRecommended();
+  </script>
 </body>
 </html>
