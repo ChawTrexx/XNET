@@ -23,6 +23,30 @@ function safeUrl(value) {
   return "";
 }
 
+function saveWatchedToLocal(video) {
+  if (!video) return;
+  try {
+    const title = String(video.series_title || video.title || "").trim();
+    if (title) {
+      const watchedTitles = JSON.parse(localStorage.getItem("animehub_watched") || "[]");
+      const list = Array.isArray(watchedTitles) ? watchedTitles : [];
+      const updated = [
+        title,
+        ...list.filter((t) => String(t).trim().toLowerCase() !== title.toLowerCase())
+      ];
+      localStorage.setItem("animehub_watched", JSON.stringify(updated));
+    }
+
+    if (video.id !== undefined && video.id !== null) {
+      const watchedIds = JSON.parse(localStorage.getItem("animehub_watched_ids") || "[]");
+      const idList = Array.isArray(watchedIds) ? watchedIds : [];
+      const idStr = String(video.id);
+      const updatedIds = [idStr, ...idList.filter((id) => String(id) !== idStr)];
+      localStorage.setItem("animehub_watched_ids", JSON.stringify(updatedIds));
+    }
+  } catch (e) {}
+}
+
 async function supabaseFetch(url, options = {}) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${url}`, {
     ...options,
@@ -90,6 +114,8 @@ async function loadVideo() {
     }
 
     CURRENT_VIDEO = data[0];
+    saveWatchedToLocal(CURRENT_VIDEO);
+
     const epNum = CURRENT_VIDEO.episode_number || 1;
     const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
     const epTitle = CURRENT_VIDEO.title || `Episode ${epNum}`;
@@ -491,30 +517,6 @@ async function loadComments() {
     console.error("Comments loading error:", error);
   }
 }
-
-function saveWatchedToLocal(video) {
-  if (!video) return;
-  try {
-    const title = String(video.series_title || video.title || "").trim();
-    if (title) {
-      const watchedTitles = JSON.parse(localStorage.getItem("animehub_watched") || "[]");
-      const list = Array.isArray(watchedTitles) ? watchedTitles : [];
-      const updated = [title, ...list.filter(t => String(t).toLowerCase() !== title.toLowerCase())];
-      localStorage.setItem("animehub_watched", JSON.stringify(updated));
-    }
-
-    if (video.id !== undefined && video.id !== null) {
-      const watchedIds = JSON.parse(localStorage.getItem("animehub_watched_ids") || "[]");
-      const idList = Array.isArray(watchedIds) ? watchedIds : [];
-      const idStr = String(video.id);
-      const updatedIds = [idStr, ...idList.filter(id => String(id) !== idStr)];
-      localStorage.setItem("animehub_watched_ids", JSON.stringify(updatedIds));
-    }
-  } catch {}
-}
-
-// Jab video data load ho jaye, tab call karein:
-// saveWatchedToLocal(video);
 
 await loadVideo();
 loadComments();
