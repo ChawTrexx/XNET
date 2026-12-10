@@ -302,17 +302,18 @@ function createTop10SeriesCard(series, rank) {
 }
 
 function createCatalogCard(series) {
-  const ep = series.latestEpisode || series.firstEpisode;
-  const url = `Watch.html?id=${encodeURIComponent(ep.id)}`;
-  const epNum = ep.episode_number
-    ? String(ep.episode_number).padStart(2, "0")
+  const targetEp = series.firstEpisode || series.latestEpisode;
+  const displayEp = series.latestEpisode || series.firstEpisode;
+  const url = `Watch.html?id=${encodeURIComponent(targetEp.id)}`;
+  const epNum = displayEp.episode_number
+    ? String(displayEp.episode_number).padStart(2, "0")
     : String(series.episodes.length).padStart(2, "0");
   const subtitle = `${series.series_title} (Season 1) [Ep${epNum} Added]`;
 
   return `
     <a href="${url}" class="no-underline text-inherit flex flex-col group">
       <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface mb-2 border border-white/10">
-        <img src="${escapeHtml(safeImage(ep.thumbnail))}" loading="lazy" alt="${escapeHtml(series.series_title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+        <img src="${escapeHtml(safeImage(displayEp.thumbnail))}" loading="lazy" alt="${escapeHtml(series.series_title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
       </div>
       <div class="text-xs font-semibold text-gray-100 leading-[1.35] line-clamp-3">
         ${escapeHtml(subtitle)}
@@ -320,6 +321,7 @@ function createCatalogCard(series) {
     </a>
   `;
 }
+
 
 function renderCatalogPage(page = 1) {
   const totalPages = Math.max(1, Math.ceil(ORDERED_SERIES.length / PAGE_SIZE));
