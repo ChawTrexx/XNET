@@ -397,23 +397,29 @@ function renderSeriesLibrary() {
 
         return `
             <div class="bg-panel2/90 hover:bg-panel2 border border-white/10 hover:border-white/15 rounded-2xl overflow-hidden transition-all duration-200 shadow-lg">
-                <div class="flex items-start gap-4 p-4">
-                    <img src="${escapeHTML(thumbnail)}" onerror="this.src='https://placehold.co/96x72?text=No+Img'" alt="Cover" class="w-[92px] h-[68px] object-cover rounded-xl bg-black border border-white/10 shrink-0 shadow-md">
-                    <div class="flex-1 min-w-0">
-                        <div class="font-bold text-[15.5px] text-white leading-snug break-words mb-1">${escapeHTML(name)}</div>
-                        <div class="text-xs text-slate-400 font-medium">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
-                        
-                        <div class="flex gap-2 flex-wrap mt-3">
-                            <button type="button" data-action="toggle" data-idx="${idx}" class="border border-white/10 bg-panel hover:bg-[#1f273b] text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-                                Episodes
-                            </button>
-                            <button type="button" data-action="quick-add" data-series="${escapeHTML(name)}" class="border border-primary/50 bg-primary/25 hover:bg-primary/40 text-indigo-200 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition shadow-sm">
-                                + Add Episodes
-                            </button>
-                            <a href="delete.html?series=${encodeURIComponent(name)}" class="no-underline border border-white/10 bg-panel hover:bg-[#1f273b] text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-                                Manage / Delete
-                            </a>
-                        </div>
+                <div class="p-4 flex flex-col gap-3">
+                    <!-- Top: Thumbnail left side -->
+                    <div class="flex items-start gap-3.5">
+                        <img src="${escapeHTML(thumbnail)}" onerror="this.src='https://placehold.co/112x76?text=No+Img'" alt="Cover" class="w-28 h-20 object-cover rounded-xl bg-black border border-white/10 shrink-0 shadow-md">
+                    </div>
+
+                    <!-- Below Thumbnail: Series Name & Stats aligned to left -->
+                    <div class="text-left min-w-0">
+                        <div class="font-bold text-[15.5px] text-white leading-snug break-words">${escapeHTML(name)}</div>
+                        <div class="text-xs text-slate-400 font-medium mt-1">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
+                    </div>
+
+                    <!-- Compact Action Buttons -->
+                    <div class="flex items-center gap-2 flex-wrap pt-1">
+                        <button type="button" data-action="toggle" data-idx="${idx}" class="border border-white/10 bg-panel hover:bg-[#1f273b] text-slate-200 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition">
+                            Episodes
+                        </button>
+                        <button type="button" data-action="quick-add" data-series="${escapeHTML(name)}" class="border border-primary/50 bg-primary/25 hover:bg-primary/40 text-indigo-200 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition">
+                            + Add Episodes
+                        </button>
+                        <a href="delete.html?series=${encodeURIComponent(name)}" class="no-underline border border-white/10 bg-panel hover:bg-[#1f273b] text-slate-200 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition">
+                            Manage / Delete
+                        </a>
                     </div>
                 </div>
                 <div id="ep-box-${idx}" class="hidden px-4 pb-4 pt-2 border-t border-white/10 bg-bg/50">${epRows}</div>
@@ -421,6 +427,7 @@ function renderSeriesLibrary() {
         `;
     }).join("");
 }
+
 
 // Event Delegation for Library Buttons (Safe with special characters/quotes in series names)
 document.getElementById("list").addEventListener("click", (e) => {
