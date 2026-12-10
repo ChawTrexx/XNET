@@ -1,571 +1,153 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Teen18 Studio — Series &amp; Episode Upload</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teen18 Studio — Series &amp; Episode Upload</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-    darkMode: 'class',
-    theme: {
-        extend: {
-            colors: {
-                bg: '#090b10',
-                panel: '#11151f',
-                panel2: '#171c29',
-                primary: '#635bff',
-                accent: '#22c55e',
-                danger: '#ef4444',
-                gold: '#f59e0b'
-            },
-            fontFamily: {
-                sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#080a0f',
+                        panel: '#10141e',
+                        panel2: '#161b28',
+                        primary: '#635bff',
+                        accent: '#22c55e',
+                        danger: '#ef4444',
+                        gold: '#f59e0b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
             }
         }
-    }
-}
-</script>
+    </script>
 </head>
 
-<body class="min-h-screen bg-[radial-gradient(circle_at_top,#151b2e_0%,#090b10_55%)] text-gray-100 font-sans px-3.5 py-5 pb-14">
+<body class="min-h-screen bg-[radial-gradient(ellipse_at_top,#171e36_0%,#080a0f_60%)] text-gray-100 font-sans px-3.5 py-6 pb-16 antialiased selection:bg-primary/30 selection:text-white">
 
-<header class="max-w-[760px] mx-auto mb-5 bg-panel/85 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap shadow-xl">
-    <div class="flex items-center gap-3">
-        <div class="w-[38px] h-[38px] rounded-[10px] bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-extrabold text-[17px] text-white">
-            T18
-        </div>
-        <div>
-            <h1 class="m-0 text-[17px] font-bold text-white">Teen18 Studio</h1>
-            <small class="block text-slate-400 text-xs">Series &amp; Episode Upload Manager</small>
-        </div>
-    </div>
-    <div class="flex gap-2 flex-wrap">
-        <a href="delete.html" class="no-underline bg-panel2 hover:bg-[#1f2638] border border-red-500/35 text-red-300 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold transition">
-            🗑 Delete Manager
-        </a>
-    </div>
-</header>
-
-<div class="max-w-[760px] mx-auto">
-    <div class="bg-panel border border-white/10 rounded-[18px] p-5 sm:p-[22px] shadow-[0_20px_50px_rgba(0,0,0,0.45)] mb-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-bg p-1.5 rounded-xl border border-white/10 mb-5">
-            <button type="button" id="modeNewBtn" data-mode="new" class="border-0 bg-primary text-white shadow-[0_4px_14px_rgba(99,91,255,0.35)] py-[11px] px-3 rounded-[9px] text-[13px] font-bold cursor-pointer transition">
-                ➕ Create / Direct Series Upload
-            </button>
-            <button type="button" id="modeExistingBtn" data-mode="existing" class="border-0 bg-transparent text-slate-400 hover:text-white py-[11px] px-3 rounded-[9px] text-[13px] font-bold cursor-pointer transition">
-                📂 Select Series &amp; Add Episodes
-            </button>
-        </div>
-
-        <!-- NEW / DIRECT SERIES FIELDS -->
-        <div id="newSeriesFields" class="mb-4">
-            <label for="series" class="flex justify-between items-center text-[13px] font-semibold text-slate-300 mb-[7px]">
-                <span>Series Name</span>
-                <span class="text-[11px] font-normal text-slate-400">Required for new series</span>
-            </label>
-            <input id="series" placeholder="Example: Black Clover Season 2" class="w-full px-3.5 py-3 rounded-[11px] border border-white/10 bg-panel2 text-white text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition">
-        </div>
-
-        <!-- EXISTING SERIES DROPDOWN -->
-        <div id="existingSeriesFields" class="mb-4 hidden">
-            <label for="existingSeriesSelect" class="flex justify-between items-center text-[13px] font-semibold text-slate-300 mb-[7px]">
-                <span>Select Existing Series</span>
-                <span class="text-[11px] font-normal text-slate-400">Auto-updates episode count &amp; order</span>
-            </label>
-            <select id="existingSeriesSelect" class="w-full px-3.5 py-3 rounded-[11px] border border-white/10 bg-panel2 text-white text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition">
-                <option value="">Loading existing series...</option>
-            </select>
-
-            <div id="seriesPreviewPill" class="hidden items-center gap-3 bg-bg border border-white/10 rounded-xl p-2.5 mt-2">
-                <img id="previewSeriesImg" src="" alt="" class="w-14 h-[42px] object-cover rounded-[7px] bg-black shrink-0">
-                <div class="text-xs text-slate-400 leading-[1.45]">
-                    <strong id="previewSeriesName" class="text-white text-[13px] block">-</strong>
-                    <span id="previewSeriesStats">-</span>
-                </div>
+    <!-- HEADER -->
+    <header class="max-w-[760px] mx-auto mb-6 bg-panel/85 backdrop-blur-xl border border-white/10 rounded-2xl px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+        <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary via-indigo-500 to-purple-600 flex items-center justify-center font-extrabold text-[17px] text-white shadow-[0_0_20px_rgba(99,91,255,0.4)]">
+                T18
+            </div>
+            <div>
+                <h1 class="m-0 text-[18px] font-bold tracking-tight text-white">Teen18 Studio</h1>
+                <small class="block text-slate-400 text-xs font-medium">Series &amp; Episode Upload Manager</small>
             </div>
         </div>
-
-        <div class="mb-4">
-            <label for="imageUpload" class="flex justify-between items-center text-[13px] font-semibold text-slate-300 mb-[7px]">
-                <span>Upload Thumbnail</span>
-                <span id="thumbHint" class="text-[11px] font-normal text-slate-400">Required for new series</span>
-            </label>
-            <input type="file" id="imageUpload" accept="image/*" class="w-full px-3.5 py-2.5 rounded-[11px] border border-white/10 bg-panel2 text-slate-300 text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-primary/20 file:text-indigo-200 file:text-xs file:font-semibold hover:file:bg-primary/30 cursor-pointer">
-            <div id="result" class="text-xs mt-1.5 min-h-[16px] text-accent"></div>
+        <div class="flex gap-2 flex-wrap">
+            <a href="delete.html" class="no-underline bg-panel2 hover:bg-red-500/15 border border-red-500/30 hover:border-red-500/50 text-red-300 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition flex items-center gap-1.5">
+                <span>🗑</span>
+                <span>Delete Manager</span>
+            </a>
         </div>
-
-        <div class="mb-4">
-            <label for="thumb" class="flex justify-between items-center text-[13px] font-semibold text-slate-300 mb-[7px]">
-                <span>Thumbnail URL</span>
-                <span id="thumbUrlHint" class="text-[11px] font-normal text-slate-400">Auto-filled on image upload</span>
-            </label>
-            <input id="thumb" placeholder="https://i.ibb.co/..." class="w-full px-3.5 py-3 rounded-[11px] border border-white/10 bg-panel2 text-white text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition">
-        </div>
-
-        <div class="mb-4">
-            <label for="videos" class="flex justify-between items-center text-[13px] font-semibold text-slate-300 mb-[7px]">
-                <span>Video Links (One link or iframe per line)</span>
-                <span class="text-[11px] font-normal text-slate-400">Supports MP4, Dropbox, TeraBox, iFrame</span>
-            </label>
-            <textarea id="videos" placeholder="Paste video links, one link per line
-" class="w-full min-h-[145px] px-3.5 py-3 rounded-[11px] border border-white/10 bg-panel2 text-white text-sm leading-relaxed resize-y outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition"></textarea>
-        </div>
-
-        <button id="upload" class="w-full py-[13px] px-[18px] border-0 rounded-xl bg-gradient-to-br from-primary to-purple-600 text-white text-sm font-bold tracking-[0.3px] cursor-pointer hover:brightness-110 hover:-translate-y-[1px] disabled:opacity-55 disabled:cursor-not-allowed transition">
-            UPLOAD ALL EPISODES
-        </button>
-        <div id="status" class="mt-3.5 text-center text-[13px] text-slate-400 min-h-[20px]"></div>
-    </div>
-
-    <div class="bg-panel border border-white/10 rounded-[18px] p-5 sm:p-[22px] shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
-        <div class="flex items-center justify-between gap-3 flex-wrap mb-3.5">
-            <h2 class="m-0 text-[17px] font-bold text-white">📚 Series Library</h2>
-            <input type="text" id="filterInput" placeholder="Search series..." class="w-full sm:max-w-[260px] px-3 py-[9px] rounded-[10px] border border-white/10 bg-panel2 text-white text-[13px] outline-none focus:border-primary transition">
-        </div>
-        <div id="list">
-            <p class="text-center text-slate-400 py-6 text-[13px]">Loading series...</p>
-        </div>
-    </div>
-</div>
-
-<script type="module">
-const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
-const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
-const IMGBB_KEY = "51003ac5ab998ab8cca3e10be95e90eb";
-
-const headers = {
-    "apikey": API_KEY,
-    "Authorization": `Bearer ${API_KEY}`
-};
-
-let uploadMode = "new";
-let seriesListData = [];
-let allVideosCache = [];
-
-function escapeHTML(value){
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-        "&":"&amp;",
-        "<":"&lt;",
-        ">":"&gt;",
-        '"':"&quot;",
-        "'":"&#39;"
-    })[c]);
-}
-
-function setMode(mode){
-    uploadMode = mode;
-    const newBtn = document.getElementById("modeNewBtn");
-    const existBtn = document.getElementById("modeExistingBtn");
-
-    const activeClasses = ["bg-primary", "text-white", "shadow-[0_4px_14px_rgba(99,91,255,0.35)]"];
-    const inactiveClasses = ["bg-transparent", "text-slate-400", "hover:text-white"];
-
-    if(mode === "new"){
-        newBtn.classList.add(...activeClasses);
-        newBtn.classList.remove(...inactiveClasses);
-        existBtn.classList.remove(...activeClasses);
-        existBtn.classList.add(...inactiveClasses);
-    } else {
-        existBtn.classList.add(...activeClasses);
-        existBtn.classList.remove(...inactiveClasses);
-        newBtn.classList.remove(...activeClasses);
-        newBtn.classList.add(...inactiveClasses);
-    }
-
-    document.getElementById("newSeriesFields").classList.toggle("hidden", mode !== "new");
-    document.getElementById("existingSeriesFields").classList.toggle("hidden", mode !== "existing");
-
-    const pill = document.getElementById("seriesPreviewPill");
-    if(mode === "existing"){
-        document.getElementById("thumbHint").textContent = "Optional (uses series thumbnail if blank)";
-        document.getElementById("thumbUrlHint").textContent = "Leave blank to inherit existing thumbnail";
-        updateSeriesPreview();
-    } else {
-        document.getElementById("thumbHint").textContent = "Required for new series";
-        document.getElementById("thumbUrlHint").textContent = "Auto-filled on image upload";
-        pill.classList.remove("flex");
-        pill.classList.add("hidden");
-    }
-}
-
-document.getElementById("modeNewBtn").addEventListener("click", () => setMode("new"));
-document.getElementById("modeExistingBtn").addEventListener("click", () => setMode("existing"));
-
-async function uploadThumbnail(){
-    const file = document.getElementById("imageUpload").files[0];
-    if(!file) return;
-
-    const result = document.getElementById("result");
-    result.classList.remove("text-red-400");
-    result.classList.add("text-accent");
-    result.textContent = "Uploading thumbnail...";
-
-    try{
-        const form = new FormData();
-        form.append("image", file);
-
-        const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, {
-            method: "POST",
-            body: form
-        });
-
-        const data = await response.json();
-        if(!response.ok || !data.success){
-            throw new Error("ImgBB upload failed");
-        }
-
-        document.getElementById("thumb").value = data.data.url;
-        result.textContent = "✔ Thumbnail uploaded!";
-    } catch(error){
-        result.classList.remove("text-accent");
-        result.classList.add("text-red-400");
-        result.textContent = "❌ Thumbnail upload failed";
-        console.error(error);
-    }
-}
-
-document.getElementById("imageUpload").addEventListener("change", uploadThumbnail);
-
-function convertDropboxURL(url){
-    try{
-        if(url.includes("dropbox.com")){
-            const u = new URL(url);
-            u.searchParams.set("raw", "1");
-            u.searchParams.delete("dl");
-            return u.toString();
-        }
-    } catch(e){}
-    return url;
-}
-
-function convertTeraBoxURL(url){
-    try{
-        const match = url.match(/\/s\/([a-zA-Z0-9_-]+)/);
-        if(match){
-            return `https://terabox.beer/watch/${match[1]}`;
-        }
-    } catch(e){}
-    return url;
-}
-
-function extractIframeSrc(iframe){
-    const match = iframe.match(/src\s*=\s*["']([^"']+)["']/i);
-    return match ? match[1] : null;
-}
-
-function makeSafeIframe(url){
-    const safeURL = new URL(url);
-    if(!["http:", "https:"].includes(safeURL.protocol)){
-        throw new Error("Invalid iframe URL");
-    }
-    return `<iframe src="${safeURL.href}" width="100%" height="100%" frameborder="0" scrolling="no" sandbox="allow-scripts allow-same-origin" allowfullscreen></iframe>`;
-}
-
-function detectType(input){
-    input = input.trim();
-
-    if(input.startsWith("<iframe")){
-        const src = extractIframeSrc(input);
-        if(!src) throw new Error("Invalid iframe");
-        return { type: "iframe", url: makeSafeIframe(src) };
-    }
-
-    if(input.includes("terabox.com") || input.includes("1024terabox.com")){
-        return { type: "iframe", url: makeSafeIframe(convertTeraBoxURL(input)) };
-    }
-
-    if(input.includes("dropbox.com")){
-        return { type: "video", url: convertDropboxURL(input) };
-    }
-
-    const parsed = new URL(input);
-    if(!["http:", "https:"].includes(parsed.protocol)){
-        throw new Error("Invalid video URL");
-    }
-
-    return { type: "video", url: input };
-}
-
-async function loadSeriesDropdown(){
-    const select = document.getElementById("existingSeriesSelect");
-    const pill = document.getElementById("seriesPreviewPill");
-    try{
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_series_list`, {
-            method: "POST",
-            headers: {
-                ...headers,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({})
-        });
-
-        if(!res.ok) throw new Error(await res.text());
-        seriesListData = await res.json();
-
-        if(!seriesListData.length){
-            select.innerHTML = `<option value="">No series found — switch to Create Series</option>`;
-            pill.classList.remove("flex");
-            pill.classList.add("hidden");
-            return;
-        }
-
-        const currentVal = select.value;
-        select.innerHTML = `<option value="">-- Choose a series --</option>` +
-            seriesListData.map(s => `
-                <option value="${escapeHTML(s.series_title)}">
-                    ${escapeHTML(s.series_title)} (${s.episode_count} eps)
-                </option>
-            `).join("");
-
-        if(currentVal && seriesListData.some(s => s.series_title === currentVal)){
-            select.value = currentVal;
-        }
-
-        if(uploadMode === "existing"){
-            updateSeriesPreview();
-        }
-    } catch(err){
-        console.error("Series dropdown error:", err);
-        select.innerHTML = `<option value="">Failed to load series list</option>`;
-    }
-}
-
-function updateSeriesPreview(){
-    const selectedName = document.getElementById("existingSeriesSelect").value;
-    const pill = document.getElementById("seriesPreviewPill");
-    const found = seriesListData.find(s => s.series_title === selectedName);
-
-    if(!found){
-        pill.classList.remove("flex");
-        pill.classList.add("hidden");
-        return;
-    }
-
-    const nextEp = Number(found.max_episode || found.episode_count || 0) + 1;
-    document.getElementById("previewSeriesImg").src = found.thumbnail || "https://placehold.co/80x60?text=No+Img";
-    document.getElementById("previewSeriesName").textContent = found.series_title;
-    document.getElementById("previewSeriesStats").textContent =
-        `Current Episodes: ${found.episode_count} • Next Episode will start at EP ${nextEp}`;
-    pill.classList.remove("hidden");
-    pill.classList.add("flex");
-}
-
-document.getElementById("existingSeriesSelect").addEventListener("change", updateSeriesPreview);
-
-document.getElementById("upload").addEventListener("click", uploadSeriesOrEpisodes);
-
-async function uploadSeriesOrEpisodes(){
-    const thumbInput = document.getElementById("thumb").value.trim();
-    const videoText = document.getElementById("videos").value.trim();
-    const links = videoText.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
-
-    let seriesName = "";
-    if(uploadMode === "new"){
-        seriesName = document.getElementById("series").value.trim();
-        if(!seriesName || !thumbInput || !links.length){
-            alert("Please enter Series Name, Thumbnail, and at least one Video Link!");
-            return;
-        }
-    } else {
-        seriesName = document.getElementById("existingSeriesSelect").value.trim();
-        if(!seriesName || !links.length){
-            alert("Please select an existing series and paste at least one video link!");
-            return;
-        }
-    }
-
-    const button = document.getElementById("upload");
-    const status = document.getElementById("status");
-    button.disabled = true;
-
-    try{
-        if(uploadMode === "new"){
-            status.innerText = "Checking existing episodes...";
-
-            const check = await fetch(
-                `${SUPABASE_URL}/rest/v1/videos?series_title=eq.${encodeURIComponent(seriesName)}&select=episode_number&order=episode_number.desc&limit=1`,
-                { headers }
-            );
-            if(!check.ok) throw new Error(await check.text());
-
-            const existing = await check.json();
-            let episodeNumber = (existing[0]?.episode_number || 0) + 1;
-
-            const uploadData = links.map((link, index) => {
-                const detected = detectType(link);
-                const ep = episodeNumber + index;
-                return {
-                    title: `${seriesName} EP ${ep}`,
-                    series_title: seriesName,
-                    episode_number: ep,
-                    thumbnail: thumbInput,
-                    video_link: detected.url,
-                    type: detected.type,
-                    views: 0
-                };
-            });
-
-            status.innerText = `Uploading ${uploadData.length} episodes...`;
-
-            const response = await fetch(`${SUPABASE_URL}/rest/v1/videos`, {
-                method: "POST",
-                headers: {
-                    ...headers,
-                    "Content-Type": "application/json",
-                    "Prefer": "return=representation"
-                },
-                body: JSON.stringify(uploadData)
-            });
-
-            if(!response.ok) throw new Error(await response.text());
-            const uploaded = await response.json();
-            status.innerText = `✔ ${uploaded.length} episodes uploaded successfully!`;
-            alert(`Successfully uploaded ${uploaded.length} episodes to "${seriesName}"!`);
-        } else {
-            let addedCount = 0;
-            for(let i = 0; i < links.length; i++){
-                status.innerText = `Adding episode ${i + 1} of ${links.length} to "${seriesName}"...`;
-                const detected = detectType(links[i]);
-
-                const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/add_series_episode`, {
-                    method: "POST",
-                    headers: {
-                        ...headers,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        p_series_title: seriesName,
-                        p_video_link: detected.url,
-                        p_title: null,
-                        p_episode_number: null,
-                        p_thumbnail: thumbInput || null,
-                        p_type: detected.type
-                    })
-                });
-
-                if(!rpcRes.ok) throw new Error(await rpcRes.text());
-                addedCount++;
-            }
-
-            status.innerText = `✔ ${addedCount} new episodes added to "${seriesName}"!`;
-            alert(`Successfully added ${addedCount} episodes to "${seriesName}"!`);
-        }
-
-        document.getElementById("series").value = "";
-        document.getElementById("videos").value = "";
-        document.getElementById("thumb").value = "";
-        document.getElementById("imageUpload").value = "";
-        document.getElementById("result").innerText = "";
-
-        await Promise.all([loadList(), loadSeriesDropdown()]);
-    } catch(error){
-        console.error(error);
-        status.innerText = "❌ Upload failed";
-        alert("Upload Error: " + error.message);
-    } finally{
-        button.disabled = false;
-    }
-}
-
-async function loadList(){
-    const list = document.getElementById("list");
-    list.innerHTML = '<p class="text-center text-slate-400 py-6 text-[13px]">Loading series...</p>';
-
-    try{
-        const response = await fetch(
-            `${SUPABASE_URL}/rest/v1/videos?select=id,title,series_title,episode_number,thumbnail,views,type,created_at&order=created_at.desc`,
-            { headers }
-        );
-
-        if(!response.ok) throw new Error(await response.text());
-        allVideosCache = await response.json();
-        renderSeriesLibrary();
-    } catch(error){
-        console.error(error);
-        list.innerHTML = '<p class="text-center text-slate-400 py-6 text-[13px]">Error loading series.</p>';
-    }
-}
-
-function renderSeriesLibrary(){
-    const list = document.getElementById("list");
-    const query = (document.getElementById("filterInput").value || "").trim().toLowerCase();
-
-    const groups = {};
-    allVideosCache.forEach(v => {
-        const name = (v.series_title || v.title || "Untitled").trim();
-        if(!groups[name]) groups[name] = [];
-        groups[name].push(v);
-    });
-
-    const seriesNames = Object.keys(groups).filter(name =>
-        !query || name.toLowerCase().includes(query)
-    );
-
-    if(!seriesNames.length){
-        list.innerHTML = '<p class="text-center text-slate-400 py-6 text-[13px]">No matching series found.</p>';
-        return;
-    }
-
-    list.innerHTML = seriesNames.map((name, idx) => {
-        const episodes = groups[name].sort((a, b) =>
-            Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
-        );
-        const totalViews = episodes.reduce((sum, v) => sum + Number(v.views || 0), 0);
-        const thumbnail = episodes.find(e => e.thumbnail)?.thumbnail || "";
-
-        const epRows = episodes.map(ep => `
-            <div class="flex justify-between items-center gap-2.5 px-3 py-2 bg-panel border border-white/10 rounded-[9px] mt-[7px] text-[13px]">
-                <div class="min-w-0">
-                    <strong class="text-white block truncate">${escapeHTML(ep.title)}</strong>
-                    <div class="text-xs text-slate-400">${Number(ep.views || 0).toLocaleString()} views • ${escapeHTML(ep.type || "video")}</div>
-                </div>
-                <span class="bg-gold/15 text-gold px-2 py-[3px] rounded-md text-[11px] font-bold whitespace-nowrap">EP ${ep.episode_number ?? "-"}</span>
+    </header>
+
+    <main class="max-w-[760px] mx-auto space-y-6">
+        <!-- UPLOAD PANEL -->
+        <section class="bg-panel/95 backdrop-blur-md border border-white/10 rounded-[20px] p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+            
+            <!-- MODE SWITCHER TABS -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-bg/90 p-1.5 rounded-xl border border-white/10 mb-5">
+                <button type="button" id="modeNewBtn" data-mode="new" class="border-0 bg-primary text-white shadow-[0_4px_16px_rgba(99,91,255,0.4)] py-2.5 px-3.5 rounded-[10px] text-[13px] font-bold cursor-pointer transition-all duration-200">
+                    ➕ Create / Direct Series Upload
+                </button>
+                <button type="button" id="modeExistingBtn" data-mode="existing" class="border-0 bg-transparent text-slate-400 hover:text-white py-2.5 px-3.5 rounded-[10px] text-[13px] font-bold cursor-pointer transition-all duration-200">
+                    📂 Select Series &amp; Add Episodes
+                </button>
             </div>
-        `).join("");
 
-        return `
-            <div class="bg-panel2 border border-white/10 rounded-[14px] mb-3 overflow-hidden">
-                <div class="flex items-start sm:items-center gap-3.5 p-[13px]">
-                    <img src="${escapeHTML(thumbnail)}" onerror="this.src='https://placehold.co/84x62?text=No+Img'" alt="" class="w-[84px] h-[62px] object-cover rounded-[9px] bg-black shrink-0">
-                    <div class="flex-1 min-w-0">
-                        <div class="font-bold text-[15px] text-white break-words mb-1">${escapeHTML(name)}</div>
-                        <div class="text-xs text-slate-400">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
-                        <div class="flex gap-2 flex-wrap mt-2">
-                            <button type="button" onclick="toggleEpBox(${idx})" class="border border-white/10 bg-panel hover:bg-[#1f273b] text-white px-[11px] py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">Episodes</button>
-                            <button type="button" onclick="quickSelectSeries(${JSON.stringify(name)})" class="border border-primary/40 bg-primary/20 hover:bg-primary/30 text-indigo-200 px-[11px] py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">+ Add Episodes</button>
-                            <a href="delete.html?series=${encodeURIComponent(name)}" class="no-underline border border-white/10 bg-panel hover:bg-[#1f273b] text-white px-[11px] py-1.5 rounded-lg text-xs font-semibold transition">Manage / Delete</a>
-                        </div>
+            <!-- NEW / DIRECT SERIES FIELDS -->
+            <div id="newSeriesFields" class="mb-4">
+                <label for="series" class="flex justify-between items-center text-[13px] font-semibold text-slate-200 mb-2">
+                    <span>Series Name</span>
+                    <span class="text-[11px] font-medium text-indigo-300/80 bg-primary/10 px-2 py-0.5 rounded-md">Required</span>
+                </label>
+                <input id="series" placeholder="Example: Black Clover Season 2" class="w-full px-3.5 py-3 rounded-xl border border-white/10 bg-panel2 text-white text-sm placeholder:text-slate-500 outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition">
+            </div>
+
+            <!-- EXISTING SERIES DROPDOWN -->
+            <div id="existingSeriesFields" class="mb-4 hidden">
+                <label for="existingSeriesSelect" class="flex justify-between items-center text-[13px] font-semibold text-slate-200 mb-2">
+                    <span>Select Existing Series</span>
+                    <span class="text-[11px] font-normal text-slate-400">Auto-updates episode order</span>
+                </label>
+                <select id="existingSeriesSelect" class="w-full px-3.5 py-3 rounded-xl border border-white/10 bg-panel2 text-white text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition cursor-pointer">
+                    <option value="">Loading existing series...</option>
+                </select>
+
+                <!-- SELECTED SERIES PREVIEW CARD -->
+                <div id="seriesPreviewPill" class="hidden items-center gap-3.5 bg-bg/80 border border-primary/30 rounded-xl p-3 mt-3 shadow-inner">
+                    <img id="previewSeriesImg" src="" alt="Thumbnail" class="w-16 h-12 object-cover rounded-lg bg-black border border-white/10 shrink-0">
+                    <div class="text-xs text-slate-400 leading-relaxed min-w-0">
+                        <strong id="previewSeriesName" class="text-white text-[13.5px] font-bold block truncate">-</strong>
+                        <span id="previewSeriesStats" class="text-indigo-300 font-medium">-</span>
                     </div>
                 </div>
-                <div id="ep-box-${idx}" class="hidden px-[13px] pb-[13px] pt-2.5 border-t border-white/10 bg-bg/45">${epRows}</div>
             </div>
-        `;
-    }).join("");
-}
 
-window.toggleEpBox = function(idx){
-    const el = document.getElementById(`ep-box-${idx}`);
-    if(el) el.classList.toggle("hidden");
-};
+            <!-- THUMBNAIL SECTION (AUTO-HIDDEN IN EXISTING SERIES MODE) -->
+            <div id="thumbnailSection" class="space-y-4 mb-4">
+                <div>
+                    <label for="imageUpload" class="flex justify-between items-center text-[13px] font-semibold text-slate-200 mb-2">
+                        <span>Upload Thumbnail</span>
+                        <span id="thumbHint" class="text-[11px] font-medium text-indigo-300/80 bg-primary/10 px-2 py-0.5 rounded-md">Required for new series</span>
+                    </label>
+                    <input type="file" id="imageUpload" accept="image/*" class="w-full px-3.5 py-2.5 rounded-xl border border-white/10 bg-panel2 text-slate-300 text-sm file:mr-3.5 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:bg-primary/25 file:text-indigo-200 file:text-xs file:font-semibold hover:file:bg-primary/35 cursor-pointer transition">
+                    <div id="result" class="text-xs mt-1.5 min-h-[16px] text-accent font-medium"></div>
+                </div>
 
-window.quickSelectSeries = function(seriesName){
-    setMode("existing");
-    const select = document.getElementById("existingSeriesSelect");
-    select.value = seriesName;
-    updateSeriesPreview();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-};
+                <div>
+                    <label for="thumb" class="flex justify-between items-center text-[13px] font-semibold text-slate-200 mb-2">
+                        <span>Thumbnail URL</span>
+                        <span id="thumbUrlHint" class="text-[11px] font-normal text-slate-400">Auto-filled on image upload</span>
+                    </label>
+                    <input id="thumb" placeholder="https://i.ibb.co/..." class="w-full px-3.5 py-3 rounded-xl border border-white/10 bg-panel2 text-white text-sm placeholder:text-slate-500 outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition">
+                </div>
+            </div>
 
-document.getElementById("filterInput").addEventListener("input", renderSeriesLibrary);
+            <!-- VIDEO LINKS INPUT -->
+            <div class="mb-5">
+                <label for="videos" class="flex justify-between items-center text-[13px] font-semibold text-slate-200 mb-2">
+                    <span>Video Links (One link or iframe per line)</span>
+                    <span class="text-[11px] font-normal text-slate-400">MP4, Dropbox, TeraBox, iFrame</span>
+                </label>
+                <textarea id="videos" placeholder="Paste video links here, one link per line..." class="w-full min-h-[150px] px-3.5 py-3 rounded-xl border border-white/10 bg-panel2 text-white text-sm placeholder:text-slate-500 leading-relaxed resize-y outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition"></textarea>
+            </div>
 
-loadList();
-loadSeriesDropdown();
-</script>
+            <!-- SUBMIT BUTTON -->
+            <button id="upload" class="w-full py-3.5 px-5 border-0 rounded-xl bg-gradient-to-r from-primary via-indigo-500 to-purple-600 text-white text-sm font-bold tracking-wide cursor-pointer shadow-[0_8px_25px_rgba(99,91,255,0.35)] hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-55 disabled:cursor-not-allowed transition-all duration-200">
+                UPLOAD ALL EPISODES
+            </button>
+            <div id="status" class="mt-3 text-center text-[13px] font-medium text-slate-400 min-h-[20px]"></div>
+        </section>
 
+        <!-- SERIES LIBRARY SECTION -->
+        <section class="bg-panel/95 backdrop-blur-md border border-white/10 rounded-[20px] p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+            <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+                <h2 class="m-0 text-[18px] font-bold text-white flex items-center gap-2">
+                    <span>📚</span>
+                    <span>Series Library</span>
+                </h2>
+                <input type="text" id="filterInput" placeholder="Search series..." class="w-full sm:max-w-[260px] px-3.5 py-2.5 rounded-xl border border-white/10 bg-panel2 text-white text-[13px] placeholder:text-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+            </div>
+            <div id="list" class="space-y-3">
+                <p class="text-center text-slate-400 py-8 text-[13px]">Loading series...</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- EXTERNAL JAVASCRIPT -->
+    <script type="module" src="admin.js"></script>
 </body>
 </html>
