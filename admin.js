@@ -386,45 +386,48 @@ function renderSeriesLibrary() {
         const thumbnail = episodes.find(e => e.thumbnail)?.thumbnail || "";
 
         const epRows = episodes.map(ep => `
-            <div class="flex justify-between items-center gap-2.5 px-3 py-2 bg-panel border border-white/10 rounded-xl mt-1.5 text-xs">
+            <div class="flex justify-between items-center gap-2.5 px-3.5 py-2 bg-panel border border-white/10 rounded-xl mt-2 text-xs">
                 <div class="min-w-0">
                     <strong class="text-white block truncate">${escapeHTML(ep.title)}</strong>
                     <div class="text-[11px] text-slate-400 mt-0.5">${Number(ep.views || 0).toLocaleString()} views • ${escapeHTML(ep.type || "video")}</div>
                 </div>
-                <span class="bg-gold/15 border border-gold/25 text-gold px-2 py-0.5 rounded-md text-[10.5px] font-bold whitespace-nowrap">EP ${ep.episode_number ?? "-"}</span>
+                <span class="bg-gold/15 border border-gold/25 text-gold px-2.5 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap">EP ${ep.episode_number ?? "-"}</span>
             </div>
         `).join("");
 
         return `
-            <div class="bg-panel2/90 hover:bg-panel2 border border-white/10 hover:border-white/15 rounded-2xl overflow-hidden transition-all duration-200 shadow-lg">
-                <div class="p-3.5 flex items-start justify-between gap-3">
-                    <!-- Left Column: Small Thumbnail + Compact Name & Stats below -->
+            <div class="bg-[#121723]/95 hover:bg-[#151b29] border border-white/10 hover:border-primary/30 rounded-2xl overflow-hidden transition-all duration-200 shadow-[0_12px_30px_rgba(0,0,0,0.4)]">
+                <div class="p-4 flex items-center justify-between gap-4">
+                    <!-- Left Column: Thumbnail + Name & Metadata -->
                     <div class="flex-1 min-w-0">
-                        <img src="${escapeHTML(thumbnail)}" onerror="this.src='https://placehold.co/96x68?text=No+Img'" alt="Cover" class="w-24 h-16 object-cover rounded-xl bg-black border border-white/10 shrink-0 shadow-md">
-                        <div class="text-left mt-2">
-                            <div class="font-bold text-[13px] text-white leading-tight break-words">${escapeHTML(name)}</div>
-                            <div class="text-[11px] text-slate-400 font-medium mt-1">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
+                        <div class="relative inline-block">
+                            <img src="${escapeHTML(thumbnail)}" onerror="this.src='https://placehold.co/112x76?text=No+Img'" alt="Cover" class="w-28 h-20 object-cover rounded-xl bg-black border border-white/15 shadow-md block">
+                        </div>
+                        <div class="mt-2.5 text-left">
+                            <h3 class="m-0 font-bold text-[13.5px] sm:text-[14px] text-white leading-snug break-words">${escapeHTML(name)}</h3>
+                            <p class="m-0 mt-1 text-[11.5px] text-slate-400 font-medium tracking-tight">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</p>
                         </div>
                     </div>
 
-                    <!-- Right Column: 3 Compact Buttons -->
-                    <div class="flex flex-col items-stretch gap-1.5 shrink-0 w-[108px]">
-                        <button type="button" data-action="toggle" data-idx="${idx}" class="border border-white/10 bg-panel hover:bg-[#1f273b] text-slate-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition text-center">
+                    <!-- Right Column: 3 Polished Action Buttons -->
+                    <div class="flex flex-col justify-center gap-2 shrink-0 w-[124px] sm:w-[134px]">
+                        <button type="button" data-action="toggle" data-idx="${idx}" class="w-full border border-white/10 bg-panel hover:bg-[#1d2538] text-slate-200 px-3 py-1.5 rounded-xl text-[11.5px] font-semibold cursor-pointer transition text-center shadow-sm">
                             Episodes
                         </button>
-                        <button type="button" data-action="quick-add" data-series="${escapeHTML(name)}" class="border border-primary/50 bg-primary/25 hover:bg-primary/40 text-indigo-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition text-center">
+                        <button type="button" data-action="quick-add" data-series="${escapeHTML(name)}" class="w-full border border-primary/50 bg-primary/20 hover:bg-primary/35 text-indigo-200 px-3 py-1.5 rounded-xl text-[11.5px] font-semibold cursor-pointer transition text-center shadow-[0_4px_14px_rgba(99,91,255,0.2)]">
                             + Add Episodes
                         </button>
-                        <a href="delete.html?series=${encodeURIComponent(name)}" class="no-underline border border-white/10 bg-panel hover:bg-[#1f273b] text-slate-200 px-2 py-1 rounded-lg text-[11px] font-semibold transition text-center">
+                        <a href="delete.html?series=${encodeURIComponent(name)}" class="w-full no-underline border border-white/10 bg-panel hover:bg-red-500/15 hover:border-red-500/35 text-slate-200 hover:text-red-200 px-3 py-1.5 rounded-xl text-[11.5px] font-semibold transition text-center shadow-sm">
                             Manage / Delete
                         </a>
                     </div>
                 </div>
-                <div id="ep-box-${idx}" class="hidden px-3.5 pb-3.5 pt-2 border-t border-white/10 bg-bg/50">${epRows}</div>
+                <div id="ep-box-${idx}" class="hidden px-4 pb-4 pt-2 border-t border-white/10 bg-bg/55">${epRows}</div>
             </div>
         `;
     }).join("");
 }
+
 
 
 
