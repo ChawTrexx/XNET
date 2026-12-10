@@ -172,27 +172,41 @@ function startHeroAutoSlide() {
   heroTimer = setInterval(() => updateHero(heroIndex + 1), 6000);
 }
 
-function createTop10VideoCard(video, rank) {
-  const url = `Watch.html?id=${encodeURIComponent(video.id)}`;
-  const title = (video.series_title || video.title || "Untitled").trim();
-  const epTag = video.episode_number ? `Ep ${video.episode_number}` : "";
-  const viewsCount = Number(video.views || 0);
-  const rating = formatRating(viewsCount);
-  const rankSizeClass = rank >= 10 ? "text-[52px] -left-2.5" : "text-[62px] -left-1.5";
+// High-quality Top 10 Full Series Card
+function createTop10SeriesCard(series, rank) {
+  const coverEp = series.firstEpisode || series.latestEpisode;
+  const url = `Watch.html?id=${encodeURIComponent(coverEp.id)}`;
+  const title = series.series_title;
+  const totalViews = Number(series.total_views || 0);
+  const epCount = series.episodes.length;
+  const rankSizeClass = rank >= 10 ? "text-[48px] -left-2.5" : "text-[58px] -left-1.5";
 
   return `
-    <a href="${url}" title="${escapeHtml(title)}${epTag ? ` - ${epTag}` : ""} (${viewsCount.toLocaleString()} views)" class="relative flex-none w-[124px] snap-start no-underline text-inherit group pl-3">
-      <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface border border-white/10">
-        <img src="${escapeHtml(safeImage(video.thumbnail))}" loading="lazy" alt="${escapeHtml(title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+    <a href="${url}" title="${escapeHtml(title)} (${totalViews.toLocaleString()} total views · ${epCount} Eps)" class="relative flex-none w-[132px] snap-start no-underline text-inherit group pl-3 flex flex-col">
+      <div class="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface border border-white/10 shadow-lg group-hover:border-gold/50 transition duration-300">
+        <img src="${escapeHtml(safeImage(coverEp.thumbnail))}" loading="lazy" alt="${escapeHtml(title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30"></div>
+
         <div class="absolute top-1.5 left-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-extrabold text-white border border-white/15">
-          ${rating}
+          ★ ${series.rating}
         </div>
+
         <div class="absolute top-1.5 right-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-bold text-gold border border-white/15">
-          👁 ${formatViews(viewsCount)}
+          👁 ${formatViews(totalViews)}
         </div>
-        ${epTag ? `<div class="absolute bottom-1.5 right-1.5 bg-black/80 px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-200">${escapeHtml(epTag)}</div>` : ""}
+
+        <div class="absolute bottom-1.5 right-1.5 bg-gold/95 text-gray-950 px-1.5 py-0.5 rounded text-[9.5px] font-black tracking-wide shadow">
+          ${epCount} ${epCount === 1 ? "EP" : "EPS"}
+        </div>
       </div>
-      <span class="rank-num absolute -bottom-1.5 ${rankSizeClass} z-10">${rank}</span>
+
+      <div class="mt-2 pl-5 pr-0.5">
+        <div class="text-xs font-bold text-gray-100 group-hover:text-gold truncate transition">
+          ${escapeHtml(title)}
+        </div>
+      </div>
+
+      <span class="rank-num absolute bottom-1.5 ${rankSizeClass} z-10">${rank}</span>
     </a>
   `;
 }
@@ -281,12 +295,10 @@ function initUI() {
 
   const byRecent = [...SERIES].sort((a, b) => b.latest_date - a.latest_date);
   const byTrendingSeries = [...SERIES].sort((a, b) => b.total_views - a.total_views);
-  const top10VideosByViews = [...VIDEOS]
-    .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
-    .slice(0, 10);
+  const top10SeriesByViews = byTrendingSeries.slice(0, 10);
 
-  document.getElementById("top10Carousel").innerHTML = top10VideosByViews
-    .map((video, idx) => createTop10VideoCard(video, idx + 1))
+  document.getElementById("top10Carousel").innerHTML = top10SeriesByViews
+    .map((series, idx) => createTop10SeriesCard(series, idx + 1))
     .join("");
 
   HERO_LIST = byTrendingSeries.slice(0, 6);
