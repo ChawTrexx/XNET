@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Anime Hub</title>
 
   <!-- Preserved Meta Tags -->
@@ -10,20 +10,22 @@
   <meta name="eroads_" content="84422ecf6d4c4ca459b67f8216db83f7" />
   <meta name="248598ff630c59c081b53e6abb0902b332c0976d" content="248598ff630c59c081b53e6abb0902b332c0976d" />
   <meta name="referrer" content="no-referrer-when-downgrade" />
-  <meta name="monetag" content="badf72096d16919f0cc886f15f0a90e3">
+  <meta name="monetag" content="badf72096d16919f0cc886f15f0a90e3" />
+  <meta name="theme-color" content="#0d1017" />
 
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0d1017">
-  <link rel="icon" href="teen18.png">
-
+  <!-- Open Graph -->
   <meta property="og:title" content="Anime Hub" />
   <meta property="og:description" content="Watch and track your favorite anime series" />
   <meta property="og:type" content="website" />
 
+  <!-- PWA & Icon -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="teen18.png" />
+
   <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -48,7 +50,7 @@
           }
         }
       }
-    }
+    };
   </script>
 
   <style>
@@ -60,7 +62,6 @@
       scrollbar-width: none;
     }
 
-    /* Outlined TOP 10 headline & rank numbers */
     .top10-outline-title {
       color: transparent;
       -webkit-text-stroke: 1.5px #f4b41a;
@@ -81,7 +82,7 @@
   </style>
 </head>
 
-<body class="bg-bg text-gray-100 font-sans pb-10 overflow-x-hidden select-none">
+<body class="bg-bg text-gray-100 font-sans pb-10 overflow-x-hidden">
 
   <!-- Subtle Winter Snow Canvas -->
   <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-40"></canvas>
@@ -89,20 +90,21 @@
   <!-- Top Sticky Header -->
   <header class="sticky top-0 w-full bg-bg/95 backdrop-blur-md border-b border-white/10 z-50">
     <div class="max-w-[720px] mx-auto px-4 h-14 flex items-center justify-between">
-      <a href="#" id="homeLogoBtn" class="flex items-baseline gap-0.5 no-underline">
-        <span class="font-sans font-black text-[22px] tracking-tight text-white">Anime</span>
-        <span class="font-sans font-black text-[22px] tracking-tight text-gold">Hub</span>
+      <a href="#" id="homeLogoBtn" class="flex items-baseline gap-0.5 font-black text-[22px] tracking-tight">
+        <span class="text-white">Anime</span>
+        <span class="text-gold">Hub</span>
       </a>
 
       <div class="flex items-center gap-3">
-        <button id="toggleSearchBtn" aria-label="Search" class="bg-transparent border-0 text-white hover:text-gold cursor-pointer p-1.5 flex items-center justify-center transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-            <circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8" stroke-linecap="round"/>
+        <button type="button" id="toggleSearchBtn" aria-label="Search" class="text-white hover:text-gold p-1.5 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" />
           </svg>
         </button>
-        <button id="openMenuBtn" aria-label="Menu" class="bg-transparent border-0 text-white hover:text-gold cursor-pointer p-1.5 flex items-center justify-center transition">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
+        <button type="button" id="openMenuBtn" aria-label="Menu" class="text-white hover:text-gold p-1.5 transition">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
       </div>
@@ -111,11 +113,12 @@
     <!-- Expandable Search Bar -->
     <div id="searchBarWrap" class="hidden max-w-[720px] mx-auto px-4 pb-3">
       <div class="bg-surface border border-white/15 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-xl">
-        <svg class="w-4 h-4 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        <svg class="w-4 h-4 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
         </svg>
-        <input type="text" id="searchInput" placeholder="Search anime series..." autocomplete="off" class="flex-1 bg-transparent border-0 text-white text-sm outline-none placeholder:text-gray-500" />
-        <button id="closeSearchBtn" class="bg-transparent border-0 text-gray-400 hover:text-white cursor-pointer text-sm px-1">✕</button>
+        <input type="text" id="searchInput" placeholder="Search anime series..." autocomplete="off" class="flex-1 bg-transparent text-white text-sm outline-none placeholder:text-gray-500" />
+        <button type="button" id="closeSearchBtn" aria-label="Close search" class="text-gray-400 hover:text-white text-sm px-1">✕</button>
       </div>
     </div>
   </header>
@@ -125,15 +128,15 @@
   <aside id="sideDrawer" class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-surface border-l border-white/10 z-[70] translate-x-full transition-transform duration-200 p-5 flex flex-col justify-between shadow-2xl">
     <div>
       <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-        <div class="font-sans font-black text-lg text-white">Anime<span class="text-gold">Hub</span></div>
-        <button id="closeMenuBtn" class="bg-surfaceLight text-gray-300 hover:text-white border border-white/10 rounded-lg w-8 h-8 flex items-center justify-center cursor-pointer">✕</button>
+        <div class="font-black text-lg text-white">Anime<span class="text-gold">Hub</span></div>
+        <button type="button" id="closeMenuBtn" aria-label="Close menu" class="bg-surfaceLight text-gray-300 hover:text-white border border-white/10 rounded-lg w-8 h-8 flex items-center justify-center">✕</button>
       </div>
       <nav class="flex flex-col gap-1.5">
-        <button data-nav="home" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gold bg-gold/15 border-0 cursor-pointer">Home</button>
-        <button data-nav="trending" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight border-0 bg-transparent cursor-pointer">Top 10 &amp; Trending</button>
-        <button data-nav="anime" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight border-0 bg-transparent cursor-pointer">All Anime (A–Z)</button>
-        <button data-nav="recent" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight border-0 bg-transparent cursor-pointer">Recently Added</button>
-        <button data-nav="mylist" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight border-0 bg-transparent cursor-pointer">My Watchlist (<span id="drawerListCount">0</span>)</button>
+        <button type="button" data-nav="home" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gold bg-gold/15">Home</button>
+        <button type="button" data-nav="trending" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">Top 10 &amp; Trending</button>
+        <button type="button" data-nav="anime" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">All Anime (A–Z)</button>
+        <button type="button" data-nav="recent" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">Recently Added</button>
+        <button type="button" data-nav="mylist" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">My Watchlist (<span id="drawerListCount">0</span>)</button>
       </nav>
     </div>
     <div class="text-xs text-gray-400 pt-4 border-t border-white/10">
@@ -146,25 +149,25 @@
 
     <!-- Landscape Banner Hero Spotlight -->
     <section id="heroSection" class="relative w-full aspect-[16/10] min-h-[225px] max-h-[340px] overflow-hidden bg-surface">
-      <img id="heroBg" src="" alt="" class="w-full h-full object-cover object-center block transition-opacity duration-300" />
+      <img id="heroBg" src="" alt="" class="w-full h-full object-cover object-center transition-opacity duration-300" />
       <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/65 to-transparent z-[1]"></div>
       <div class="absolute inset-0 bg-gradient-to-t from-bg via-transparent to-black/20 z-[1]"></div>
 
       <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[75%]">
-        <h1 id="heroTitle" class="font-sans font-black uppercase text-[clamp(20px,5.2vw,30px)] leading-[1.08] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] line-clamp-3">
+        <h1 id="heroTitle" class="font-black uppercase text-[clamp(20px,5.2vw,30px)] leading-[1.08] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] line-clamp-3">
           Loading...
         </h1>
 
         <div class="flex items-center gap-3 mb-3.5 text-xs font-bold">
           <span id="heroRating" class="text-gold inline-flex items-center gap-1">★ 8.5</span>
           <span id="heroYear" class="text-gray-200">2026</span>
-          <button id="heroDetailsBtn" class="text-gray-300 hover:text-gold underline underline-offset-2 bg-transparent border-0 p-0 cursor-pointer text-xs font-semibold">
+          <button type="button" id="heroDetailsBtn" class="text-gray-300 hover:text-gold underline underline-offset-2 text-xs font-semibold">
             Details &amp; List
           </button>
         </div>
 
         <div>
-          <a href="#" id="heroPlayBtn" class="inline-flex items-center gap-2 bg-gold hover:bg-goldDark text-gray-950 font-extrabold text-sm px-4 py-2.5 rounded-lg no-underline shadow-lg active:scale-[0.98] transition">
+          <a href="#" id="heroPlayBtn" class="inline-flex items-center gap-2 bg-gold hover:bg-goldDark text-gray-950 font-extrabold text-sm px-4 py-2.5 rounded-lg shadow-lg active:scale-[0.98] transition">
             <span class="text-xs">▶</span>
             <span>Watch Now</span>
           </a>
@@ -172,39 +175,40 @@
       </div>
 
       <div class="absolute bottom-3.5 right-3.5 z-[3] flex items-center gap-2">
-        <button id="heroPrev" aria-label="Previous spotlight" class="w-8 h-8 rounded-md bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center cursor-pointer text-base leading-none transition">
+        <button type="button" id="heroPrev" aria-label="Previous spotlight" class="w-8 h-8 rounded-md bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center text-base leading-none transition">
           ‹
         </button>
-        <button id="heroNext" aria-label="Next spotlight" class="w-8 h-8 rounded-md bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center cursor-pointer text-base leading-none transition">
+        <button type="button" id="heroNext" aria-label="Next spotlight" class="w-8 h-8 rounded-md bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center text-base leading-none transition">
           ›
         </button>
       </div>
     </section>
-        <main class="px-4 pt-4">
+
+    <main class="px-4 pt-4">
 
       <!-- Horizontal Quick Category Pills -->
       <div id="quickChipsRow" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 mb-4">
-        <button data-chip="all" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full cursor-pointer transition">
+        <button type="button" data-chip="all" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full transition">
           All Anime
         </button>
-        <button data-chip="trending" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full cursor-pointer transition">
+        <button type="button" data-chip="trending" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full transition">
           Trending
         </button>
-        <button data-chip="recent" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full cursor-pointer transition">
+        <button type="button" data-chip="recent" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full transition">
           Latest Episodes
         </button>
-        <button data-chip="mylist" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full cursor-pointer transition">
+        <button type="button" data-chip="mylist" class="chip-btn shrink-0 bg-surfaceLight border border-white/15 hover:border-gold text-white text-xs font-semibold px-4 py-2 rounded-full transition">
           My List
         </button>
       </div>
 
       <!-- Telegram Join Card -->
-      <a href="#" id="nextUpBanner" class="block bg-surface border border-white/10 rounded-xl p-3.5 mb-6 no-underline text-inherit hover:border-white/20 transition">
+      <a href="#" id="nextUpBanner" class="block bg-surface border border-white/10 rounded-xl p-3.5 mb-6 hover:border-white/20 transition">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-full bg-skyBtn flex items-center justify-center shrink-0 text-white shadow">
-              <svg class="w-4 h-4 translate-x-[-0.5px]" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z"/>
+              <svg class="w-4 h-4 -translate-x-px" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
               </svg>
             </div>
             <div class="min-w-0">
@@ -215,18 +219,18 @@
 
           <span class="shrink-0 bg-skyBtn hover:bg-skyBtnHover text-white text-xs font-bold px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 transition">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z"/>
+              <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
             </svg>
             <span>Join Now</span>
           </span>
         </div>
       </a>
 
-      <!-- TOP 10 Section: Automatically populated with Top 10 Most Viewed Videos -->
+      <!-- TOP 10 Section -->
       <section class="mb-7">
         <div class="flex items-center justify-between mb-3.5">
           <div class="flex items-baseline gap-2">
-            <h2 class="font-sans font-black italic uppercase text-2xl sm:text-[26px] tracking-wide m-0 leading-none">
+            <h2 class="font-black italic uppercase text-2xl sm:text-[26px] tracking-wide leading-none">
               <span class="top10-outline-title">TOP</span>
               <span class="text-gold ml-1">10</span>
             </h2>
@@ -234,10 +238,10 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="top10Prev" aria-label="Scroll Top 10 left" class="w-8 h-8 rounded-md bg-surfaceLight hover:bg-surface border border-white/10 text-gray-200 flex items-center justify-center cursor-pointer text-base transition">
+            <button type="button" id="top10Prev" aria-label="Scroll Top 10 left" class="w-8 h-8 rounded-md bg-surfaceLight hover:bg-surface border border-white/10 text-gray-200 flex items-center justify-center text-base transition">
               ‹
             </button>
-            <button id="top10Next" aria-label="Scroll Top 10 right" class="w-8 h-8 rounded-md bg-gold hover:bg-goldDark border border-gold text-gray-950 font-bold flex items-center justify-center cursor-pointer text-base transition">
+            <button type="button" id="top10Next" aria-label="Scroll Top 10 right" class="w-8 h-8 rounded-md bg-gold hover:bg-goldDark border border-gold text-gray-950 font-bold flex items-center justify-center text-base transition">
               ›
             </button>
           </div>
@@ -249,10 +253,10 @@
       <!-- LATEST / POPULAR 2-Column Grid Section -->
       <section class="mb-7">
         <div class="flex items-center justify-between mb-3.5">
-          <h2 id="latestPopularHeading" class="font-sans font-black uppercase text-lg sm:text-xl tracking-tight m-0 text-white">
+          <h2 id="latestPopularHeading" class="font-black uppercase text-lg sm:text-xl tracking-tight text-white">
             LATEST <span class="text-gray-400 font-bold">/</span> POPULAR
           </h2>
-          <button data-category="recent" class="view-all text-xs font-semibold text-gold hover:underline bg-transparent border-0 cursor-pointer p-0">
+          <button type="button" data-category="recent" class="view-all text-xs font-semibold text-gold hover:underline">
             View all ›
           </button>
         </div>
@@ -265,8 +269,8 @@
 
       <!-- Footer -->
       <footer class="mt-8 pt-6 border-t border-white/10">
-        <div class="mb-2">
-          <span class="font-sans font-black text-xl text-white">Anime</span><span class="font-sans font-black text-xl text-gold">Hub</span>
+        <div class="mb-2 font-black text-xl">
+          <span class="text-white">Anime</span><span class="text-gold">Hub</span>
         </div>
         <p class="text-xs text-gray-400 leading-relaxed mb-6">
           Watch and track your favorite anime series, discover trending releases, and catch new episodes anytime.
@@ -275,22 +279,22 @@
         <div class="grid grid-cols-2 gap-6 mb-7">
           <div>
             <h3 class="text-sm font-bold text-white mb-3">Categories</h3>
-            <ul class="space-y-2.5 text-xs text-gray-300 list-none p-0 m-0">
-              <li><a href="#" data-nav="anime" class="hover:text-gold no-underline text-gray-300 transition">› All Anime</a></li>
-              <li><a href="#" data-nav="trending" class="hover:text-gold no-underline text-gray-300 transition">› Trending Now</a></li>
-              <li><a href="#" data-nav="recent" class="hover:text-gold no-underline text-gray-300 transition">› Recently Added</a></li>
-              <li><a href="#" data-nav="classic" class="hover:text-gold no-underline text-gray-300 transition">› Popular &amp; Classic</a></li>
-              <li><a href="#" data-nav="mylist" class="hover:text-gold no-underline text-gray-300 transition">› My Watchlist</a></li>
+            <ul class="space-y-2.5 text-xs text-gray-300">
+              <li><a href="#" data-nav="anime" class="hover:text-gold transition">› All Anime</a></li>
+              <li><a href="#" data-nav="trending" class="hover:text-gold transition">› Trending Now</a></li>
+              <li><a href="#" data-nav="recent" class="hover:text-gold transition">› Recently Added</a></li>
+              <li><a href="#" data-nav="classic" class="hover:text-gold transition">› Popular &amp; Classic</a></li>
+              <li><a href="#" data-nav="mylist" class="hover:text-gold transition">› My Watchlist</a></li>
             </ul>
           </div>
 
           <div>
             <h3 class="text-sm font-bold text-white mb-3">Quick Links</h3>
-            <ul class="space-y-2.5 text-xs text-gray-300 list-none p-0 m-0">
-              <li><a href="#" data-nav="home" class="hover:text-gold no-underline text-gray-300 transition">› Home</a></li>
-              <li><a href="#" id="footerSearchLink" class="hover:text-gold no-underline text-gray-300 transition">› Search Anime</a></li>
-              <li><a href="#" data-nav="trending" class="hover:text-gold no-underline text-gray-300 transition">› Top 10</a></li>
-              <li><a href="#" data-nav="mylist" class="hover:text-gold no-underline text-gray-300 transition">› Saved List</a></li>
+            <ul class="space-y-2.5 text-xs text-gray-300">
+              <li><a href="#" data-nav="home" class="hover:text-gold transition">› Home</a></li>
+              <li><a href="#" id="footerSearchLink" class="hover:text-gold transition">› Search Anime</a></li>
+              <li><a href="#" data-nav="trending" class="hover:text-gold transition">› Top 10</a></li>
+              <li><a href="#" data-nav="mylist" class="hover:text-gold transition">› Saved List</a></li>
             </ul>
           </div>
         </div>
@@ -300,8 +304,8 @@
           <div class="bg-surface border border-white/10 rounded-xl p-4">
             <div class="flex items-center gap-3 mb-3.5">
               <div class="w-9 h-9 rounded-full bg-skyBtn flex items-center justify-center shrink-0 text-white">
-                <svg class="w-4 h-4 translate-x-[-0.5px]" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z"/>
+                <svg class="w-4 h-4 -translate-x-px" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
                 </svg>
               </div>
               <div>
@@ -309,9 +313,9 @@
                 <div class="text-xs text-gray-400">Get Latest Update On Telegram</div>
               </div>
             </div>
-            <a href="#" class="w-full py-2.5 px-4 rounded-lg bg-skyBtn hover:bg-skyBtnHover text-white text-xs font-bold flex items-center justify-center gap-1.5 no-underline transition">
+            <a href="#" class="w-full py-2.5 px-4 rounded-lg bg-skyBtn hover:bg-skyBtnHover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z"/>
+                <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
               </svg>
               <span>Join Now</span>
             </a>
@@ -325,525 +329,39 @@
     </main>
   </div>
 
+  <!-- SECONDARY GRID VIEW -->
+  <main id="gridView" class="hidden max-w-[720px] mx-auto px-4 pt-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="gridViewTitle" class="text-lg font-black uppercase text-white">All Anime</h2>
+      <button type="button" id="backToHomeBtn" class="bg-surfaceLight border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-surface">
+        ← Back
+      </button>
+    </div>
+    <div id="gridContainer" class="grid grid-cols-2 gap-x-3.5 gap-y-5"></div>
+  </main>
 
-
-    <!-- Preserved Video Ad Script -->
-  <script>
-  (function(oxb){
-    var d=document,
-        s=d.createElement('script'),
-        l=d.scripts[d.scripts.length-1];
-
-    s.settings=oxb||{};
-    s.src="//bogustrouble.com/bOXfVIs.dEGel/0yYMW/cd/Eesmx9VuvZEUNlJkGPWTAYc3/MzTfI/z/N/jugPt/NTjRc_xNMJjgMk2cOQQp";
-    s.async=true;
-    s.referrerPolicy='no-referrer-when-downgrade';
-
-    l.parentNode.insertBefore(s,l);
-  })({})
-  </script>
-
-  <!-- Supabase & UI Logic -->
-  <script type="module">
-    const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
-    const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
-
-    const PAGE_SIZE = 6;
-
-    let VIDEOS = [];
-    let SERIES = [];
-    let ORDERED_SERIES = [];
-    let HERO_LIST = [];
-    let heroIndex = 0;
-    let heroTimer = null;
-    let currentPage = 1;
-    let myList = JSON.parse(localStorage.getItem("animehub_mylist") || "[]");
-
-    function escapeHtml(value) {
-      return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
-
-    function safeImage(url) {
-      try {
-        const parsed = new URL(url);
-        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-          return parsed.href;
-        }
-      } catch (e) {}
-      return "https://via.placeholder.com/600x400/141923/f4b41a?text=Anime+Hub";
-    }
-
-    function formatRating(views) {
-      const v = Number(views || 0);
-      if (v <= 0) return "8.5";
-      const score = Math.min(9.7, 6.5 + Math.log10(v + 1) * 0.65);
-      return score.toFixed(1);
-    }
-
-    function formatViews(views) {
-      const v = Number(views || 0);
-      if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
-      if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
-      return String(v);
-    }
-
-    function timeAgo(timestamp) {
-      if (!timestamp) return "New";
-      const diff = Math.floor((Date.now() - timestamp) / 1000);
-      if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))}m ago`;
-      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-      return `${Math.floor(diff / 86400)}d ago`;
-    }
-
-    function updateWatchlistCountUI() {
-      const el = document.getElementById("drawerListCount");
-      if (el) el.textContent = String(myList.length);
-    }
-
-    function groupSeries() {
-      const groups = {};
-
-      VIDEOS.forEach(video => {
-        const seriesName = (video.series_title || video.title || "Untitled").trim();
-
-        if (!groups[seriesName]) {
-          groups[seriesName] = {
-            series_title: seriesName,
-            episodes: [],
-            total_views: 0,
-            latest_date: 0,
-            oldest_date: Infinity
-          };
-        }
-
-        const group = groups[seriesName];
-        group.episodes.push(video);
-        group.total_views += Number(video.views || 0);
-
-        const date = new Date(video.created_at).getTime() || 0;
-        group.latest_date = Math.max(group.latest_date, date);
-        group.oldest_date = Math.min(group.oldest_date, date);
-      });
-
-      SERIES = Object.values(groups).map(group => {
-        group.episodes.sort((a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999));
-        const firstEpisode = group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
-        const latestEpisode = group.episodes[group.episodes.length - 1];
-
-        return {
-          ...group,
-          firstEpisode,
-          latestEpisode,
-          rating: formatRating(group.total_views),
-          year: group.latest_date ? new Date(group.latest_date).getFullYear() : "2026"
-        };
-      });
-    }
-
-    async function fetchVideos() {
-      try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/videos?select=*&order=created_at.desc&limit=1000`,
-          {
-            headers: {
-              "apikey": API_KEY,
-              "Authorization": `Bearer ${API_KEY}`
-            }
-          }
-        );
-
-        if (!res.ok) throw new Error(await res.text());
-        VIDEOS = await res.json();
-        groupSeries();
-        initUI();
-      } catch (err) {
-        console.error("Supabase Error:", err);
-        document.getElementById("heroTitle").textContent = "Unable to load";
-      }
-    }
-
-    function updateHero(index) {
-      if (!HERO_LIST.length) return;
-      heroIndex = (index + HERO_LIST.length) % HERO_LIST.length;
-      const item = HERO_LIST[heroIndex];
-      const ep = item.firstEpisode;
-      const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
-
-      document.getElementById("heroBg").src = safeImage(ep.thumbnail);
-      document.getElementById("heroTitle").textContent = item.series_title;
-      document.getElementById("heroRating").textContent = `★ ${item.rating}`;
-      document.getElementById("heroYear").textContent = item.year;
-      document.getElementById("heroPlayBtn").href = watchUrl;
-      document.getElementById("heroDetailsBtn").onclick = () => openDetailsModal(item);
-    }
-
-    function startHeroAutoSlide() {
-      clearInterval(heroTimer);
-      heroTimer = setInterval(() => updateHero(heroIndex + 1), 6000);
-    }
-
-    // TOP 10 Numbered Card (Sorted by highest video views)
-    function createTop10VideoCard(video, rank) {
-      const url = `Watch.html?id=${encodeURIComponent(video.id)}`;
-      const title = (video.series_title || video.title || "Untitled").trim();
-      const epTag = video.episode_number ? `Ep ${video.episode_number}` : "";
-      const viewsCount = Number(video.views || 0);
-      const rating = formatRating(viewsCount);
-      const rankSizeClass = rank >= 10
-        ? "text-[52px] -left-2.5"
-        : "text-[62px] -left-1.5";
-
-      return `
-        <a href="${url}" title="${escapeHtml(title)}${epTag ? ' - ' + epTag : ''} (${viewsCount.toLocaleString()} views)" class="relative flex-none w-[124px] snap-start no-underline text-inherit group pl-3">
-          <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface border border-white/10">
-            <img src="${escapeHtml(safeImage(video.thumbnail))}" loading="lazy" alt="${escapeHtml(title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
-            <div class="absolute top-1.5 left-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-extrabold text-white border border-white/15">
-              ${rating}
-            </div>
-            <div class="absolute top-1.5 right-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-bold text-gold border border-white/15">
-              👁 ${formatViews(viewsCount)}
-            </div>
-            ${epTag ? `<div class="absolute bottom-1.5 right-1.5 bg-black/80 px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-200">${escapeHtml(epTag)}</div>` : ""}
-          </div>
-          <span class="rank-num absolute -bottom-1.5 ${rankSizeClass} z-10">${rank}</span>
+  <!-- DETAILS MODAL -->
+  <div id="detailsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm items-center justify-center p-4 z-[80]">
+    <div class="bg-surface border border-white/10 rounded-2xl max-w-[440px] w-full p-5 shadow-2xl">
+      <h3 id="modalTitle" class="mb-2 text-lg font-bold text-white">Series Title</h3>
+      <p id="modalMeta" class="text-gold text-xs font-semibold mb-2.5"></p>
+      <p id="modalDesc" class="text-gray-400 text-xs leading-relaxed"></p>
+      <div class="flex gap-2 mt-4">
+        <a href="#" id="modalWatchLink" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-gold text-gray-950 hover:bg-goldDark">
+          ▶ Watch Now
         </a>
-      `;
-    }
-
-    function createCatalogCard(series) {
-      const ep = series.latestEpisode || series.firstEpisode;
-      const url = `Watch.html?id=${encodeURIComponent(ep.id)}`;
-      const epNum = ep.episode_number ? String(ep.episode_number).padStart(2, "0") : String(series.episodes.length).padStart(2, "0");
-      const subtitle = `${series.series_title} (Season 1) [Ep${epNum} Added]`;
-
-      return `
-        <a href="${url}" class="no-underline text-inherit flex flex-col group">
-          <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface mb-2 border border-white/10">
-            <img src="${escapeHtml(safeImage(ep.thumbnail))}" loading="lazy" alt="${escapeHtml(series.series_title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
-          </div>
-          <div class="text-xs font-semibold text-gray-100 leading-[1.35] line-clamp-3">
-            ${escapeHtml(subtitle)}
-          </div>
-        </a>
-      `;
-    }
-
-    function renderCatalogPage(page = 1) {
-      const totalPages = Math.max(1, Math.ceil(ORDERED_SERIES.length / PAGE_SIZE));
-      currentPage = Math.min(Math.max(1, page), totalPages);
-
-      const start = (currentPage - 1) * PAGE_SIZE;
-      const slice = ORDERED_SERIES.slice(start, start + PAGE_SIZE);
-
-      document.getElementById("latestPopularGrid").innerHTML = slice.length
-        ? slice.map(createCatalogCard).join("")
-        : `<p class="text-gray-400 col-span-2 text-sm">No anime found.</p>`;
-
-      renderPagination(totalPages);
-    }
-
-    function renderPagination(totalPages) {
-      const bar = document.getElementById("paginationBar");
-      if (totalPages <= 1) {
-        bar.innerHTML = "";
-        return;
-      }
-
-      const pages = [];
-      if (totalPages <= 5) {
-        for (let i = 1; i <= totalPages; i++) pages.push(i);
-      } else {
-        pages.push(1, 2, 3, "...", totalPages);
-      }
-
-      const btnBase = "min-w-[36px] h-9 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center border cursor-pointer transition";
-      let html = pages.map(p => {
-        if (p === "...") {
-          return `<span class="px-1.5 text-gray-400 text-xs font-bold">...</span>`;
-        }
-        const active = p === currentPage;
-        return `
-          <button data-page="${p}" class="${btnBase} ${active
-            ? "bg-gold text-gray-950 border-gold"
-            : "bg-surface text-gray-200 border-white/10 hover:border-white/25"}">
-            ${p}
-          </button>
-        `;
-      }).join("");
-
-      if (currentPage < totalPages) {
-        html += `
-          <button data-page="${currentPage + 1}" class="${btnBase} bg-surface text-gray-200 border-white/10 hover:border-white/25 gap-1">
-            <span>Next</span>
-            <span>»</span>
-          </button>
-        `;
-      }
-
-      bar.innerHTML = html;
-      bar.querySelectorAll("button[data-page]").forEach(btn => {
-        btn.onclick = () => {
-          renderCatalogPage(Number(btn.dataset.page));
-          document.getElementById("latestPopularHeading").scrollIntoView({ behavior: "smooth", block: "start" });
-        };
-      });
-    }
-
-    function initUI() {
-      updateWatchlistCountUI();
-      if (!VIDEOS.length) return;
-
-      const byRecent = [...SERIES].sort((a, b) => b.latest_date - a.latest_date);
-      const byTrendingSeries = [...SERIES].sort((a, b) => b.total_views - a.total_views);
-
-      // Automatically rank individual videos by highest views (descending) for TOP 10
-      const top10VideosByViews = [...VIDEOS]
-        .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
-        .slice(0, 10);
-
-      document.getElementById("top10Carousel").innerHTML = top10VideosByViews
-        .map((video, idx) => createTop10VideoCard(video, idx + 1))
-        .join("");
-
-      HERO_LIST = byTrendingSeries.slice(0, 6);
-      updateHero(0);
-      startHeroAutoSlide();
-
-      const latestSeries = byRecent[0];
-      if (latestSeries) {
-        const epNum = latestSeries.latestEpisode.episode_number || latestSeries.episodes.length;
-        document.getElementById("nextUpText").textContent =
-          `${latestSeries.series_title} · Ep ${epNum} (${timeAgo(latestSeries.latest_date)})`;
-      }
-
-      ORDERED_SERIES = byRecent;
-      renderCatalogPage(1);
-    }
-
-    function toggleMyList(title) {
-      if (myList.includes(title)) {
-        myList = myList.filter(t => t !== title);
-      } else {
-        myList.push(title);
-      }
-      localStorage.setItem("animehub_mylist", JSON.stringify(myList));
-      updateWatchlistCountUI();
-    }
-
-    function openDetailsModal(series) {
-      const ep = series.firstEpisode;
-      document.getElementById("modalTitle").textContent = series.series_title;
-      document.getElementById("modalMeta").textContent = `★ ${series.rating} • ${series.year} • ${series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
-      document.getElementById("modalDesc").textContent = ep.description || "Click Watch Now to start streaming episodes from this series.";
-      document.getElementById("modalWatchLink").href = `Watch.html?id=${encodeURIComponent(ep.id)}`;
-
-      const listBtn = document.getElementById("modalListBtn");
-      const refreshListBtn = () => {
-        const saved = myList.includes(series.series_title);
-        listBtn.textContent = saved ? "✓ Saved" : "+ List";
-      };
-      refreshListBtn();
-      listBtn.onclick = () => {
-        toggleMyList(series.series_title);
-        refreshListBtn();
-      };
-
-      document.getElementById("modalShareBtn").onclick = () => shareSeries(series);
-      const modal = document.getElementById("detailsModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    document.getElementById("closeModalBtn").onclick = () => {
-      const modal = document.getElementById("detailsModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
-    async function shareSeries(series) {
-      const url = `${window.location.origin}/Watch.html?id=${series.firstEpisode.id}`;
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: series.series_title, text: `${series.series_title}\n${url}` });
-        } else {
-          prompt("Copy Link:", url);
-        }
-      } catch (e) {}
-    }
-
-    function showGrid(title, items) {
-      document.getElementById("homeView").classList.add("hidden");
-      const gridView = document.getElementById("gridView");
-      gridView.classList.remove("hidden");
-      document.getElementById("gridViewTitle").textContent = title;
-      document.getElementById("gridContainer").innerHTML = items.length
-        ? items.map(createCatalogCard).join("")
-        : `<p class="text-gray-400 col-span-2 text-sm">No anime found.</p>`;
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function showHome() {
-      document.getElementById("gridView").classList.add("hidden");
-      document.getElementById("homeView").classList.remove("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    // Drawer Controls
-    const drawer = document.getElementById("sideDrawer");
-    const backdrop = document.getElementById("drawerBackdrop");
-
-    function openDrawer() {
-      backdrop.classList.remove("hidden");
-      drawer.classList.remove("translate-x-full");
-    }
-
-    function closeDrawer() {
-      drawer.classList.add("translate-x-full");
-      backdrop.classList.add("hidden");
-    }
-
-    document.getElementById("openMenuBtn").onclick = openDrawer;
-    document.getElementById("closeMenuBtn").onclick = closeDrawer;
-    backdrop.onclick = closeDrawer;
-
-    function navigateSection(tab) {
-      closeDrawer();
-      if (tab === "home") {
-        showHome();
-      } else if (tab === "anime") {
-        showGrid("All Anime", [...SERIES].sort((a, b) => a.series_title.localeCompare(b.series_title)));
-      } else if (tab === "recent") {
-        showGrid("Recently Added", [...SERIES].sort((a, b) => b.latest_date - a.latest_date));
-      } else if (tab === "classic") {
-        showGrid("Popular & Classic", [...SERIES].sort((a, b) => a.oldest_date - b.oldest_date));
-      } else if (tab === "mylist") {
-        const saved = SERIES.filter(s => myList.includes(s.series_title));
-        showGrid("My Watchlist", saved);
-      } else if (tab === "trending") {
-        showGrid("Trending & Top 10", [...SERIES].sort((a, b) => b.total_views - a.total_views));
-      }
-    }
-
-    document.querySelectorAll(".drawer-nav, footer [data-nav]").forEach(el => {
-      el.onclick = (e) => {
-        const tab = el.dataset.nav;
-        if (!tab) return;
-        if (el.tagName === "A") e.preventDefault();
-        navigateSection(tab);
-      };
-    });
-
-    document.querySelectorAll(".chip-btn").forEach(btn => {
-      btn.onclick = () => {
-        const chip = btn.dataset.chip;
-        if (chip === "all") {
-          ORDERED_SERIES = [...SERIES].sort((a, b) => a.series_title.localeCompare(b.series_title));
-          document.getElementById("latestPopularHeading").innerHTML = `ALL <span class="text-gray-400 font-bold">/</span> ANIME`;
-          renderCatalogPage(1);
-        } else if (chip === "trending") {
-          ORDERED_SERIES = [...SERIES].sort((a, b) => b.total_views - a.total_views);
-          document.getElementById("latestPopularHeading").innerHTML = `TRENDING <span class="text-gray-400 font-bold">/</span> POPULAR`;
-          renderCatalogPage(1);
-        } else if (chip === "recent") {
-          ORDERED_SERIES = [...SERIES].sort((a, b) => b.latest_date - a.latest_date);
-          document.getElementById("latestPopularHeading").innerHTML = `LATEST <span class="text-gray-400 font-bold">/</span> POPULAR`;
-          renderCatalogPage(1);
-        } else if (chip === "mylist") {
-          navigateSection("mylist");
-        }
-      };
-    });
-
-    document.getElementById("heroPrev").onclick = () => { updateHero(heroIndex - 1); startHeroAutoSlide(); };
-    document.getElementById("heroNext").onclick = () => { updateHero(heroIndex + 1); startHeroAutoSlide(); };
-    document.getElementById("homeLogoBtn").onclick = (e) => { e.preventDefault(); showHome(); };
-    document.getElementById("backToHomeBtn").onclick = showHome;
-
-    const top10Carousel = document.getElementById("top10Carousel");
-    document.getElementById("top10Prev").onclick = () => top10Carousel.scrollBy({ left: -280, behavior: "smooth" });
-    document.getElementById("top10Next").onclick = () => top10Carousel.scrollBy({ left: 280, behavior: "smooth" });
-
-    document.querySelectorAll(".view-all").forEach(btn => {
-      btn.onclick = () => navigateSection("recent");
-    });
-
-    const searchWrap = document.getElementById("searchBarWrap");
-    const searchInput = document.getElementById("searchInput");
-
-    function openSearch() {
-      searchWrap.classList.remove("hidden");
-      searchInput.focus();
-    }
-
-    document.getElementById("toggleSearchBtn").onclick = () => {
-      searchWrap.classList.toggle("hidden");
-      if (!searchWrap.classList.contains("hidden")) searchInput.focus();
-    };
-
-    document.getElementById("footerSearchLink").onclick = (e) => {
-      e.preventDefault();
-      openSearch();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    document.getElementById("closeSearchBtn").onclick = () => {
-      searchWrap.classList.add("hidden");
-      searchInput.value = "";
-      showHome();
-    };
-
-    searchInput.addEventListener("input", () => {
-      const q = searchInput.value.trim().toLowerCase();
-      if (!q) return showHome();
-      const filtered = SERIES.filter(s => s.series_title.toLowerCase().includes(q));
-      showGrid(`Search: "${searchInput.value}"`, filtered);
-    });
-
-    // Subtle Snow Particles
-    const canvas = document.getElementById("snowCanvas");
-    const ctx = canvas.getContext("2d");
-    let flakes = [];
-
-    function resizeSnow() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener("resize", resizeSnow);
-    resizeSnow();
-
-    for (let i = 0; i < 24; i++) {
-      flakes.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 2 + 1,
-        d: Math.random() * 0.5 + 0.2
-      });
-    }
-
-    function drawSnow() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.beginPath();
-      for (const f of flakes) {
-        ctx.moveTo(f.x, f.y);
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        f.y += f.d;
-        if (f.y > canvas.height) {
-          f.y = -5;
-          f.x = Math.random() * canvas.width;
-        }
-      }
-      ctx.fill();
-      requestAnimationFrame(drawSnow);
-    }
-    drawSnow();
-
-    fetchVideos();
-  </script>
+        <button type="button" id="modalListBtn" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
+          + List
+        </button>
+        <button type="button" id="modalShareBtn" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
+          Share
+        </button>
+        <button type="button" id="closeModalBtn" aria-label="Close modal" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+<script type="module" src="app.js"></script>
 </body>
 </html>
