@@ -1,4 +1,3 @@
-
 <html lang="en" class="dark">
 <head>
   <meta charset="utf-8" />
@@ -147,38 +146,37 @@
   <!-- HOME VIEW -->
   <div id="homeView" class="max-w-[720px] mx-auto">
 
-    <!-- Landscape Banner Hero Spotlight -->
-    <section id="heroSection" class="relative w-full aspect-[16/10] min-h-[225px] max-h-[340px] overflow-hidden bg-surface">
-      <img id="heroBg" src="" alt="" class="w-full h-full object-cover object-center transition-opacity duration-300" />
-      <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/65 to-transparent z-[1]"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-bg via-transparent to-black/20 z-[1]"></div>
-
-      <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[75%]">
-        <h1 id="heroTitle" class="font-black uppercase text-[clamp(20px,5.2vw,30px)] leading-[1.08] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] line-clamp-3">
-          Loading...
-        </h1>
-
-        <div class="flex items-center gap-3 mb-3.5 text-xs font-bold">
-          <span id="heroRating" class="text-gold inline-flex items-center gap-1">★ 8.5</span>
-          <span id="heroYear" class="text-gray-200">2026</span>
-          <button type="button" id="heroDetailsBtn" class="text-gray-300 hover:text-gold underline underline-offset-2 text-xs font-semibold">
-            Details &amp; List
-          </button>
-        </div>
-
-        <div>
-          <a href="#" id="heroPlayBtn" class="inline-flex items-center gap-2 bg-gold hover:bg-goldDark text-gray-950 font-extrabold text-sm px-4 py-2.5 rounded-lg shadow-lg active:scale-[0.98] transition">
-            <span class="text-xs">▶</span>
-            <span>Watch Now</span>
-          </a>
+    <!-- Landscape Banner Hero Sliding Spotlight -->
+    <section id="heroSection" class="relative w-full aspect-[16/9.5] min-h-[220px] max-h-[340px] overflow-hidden bg-surface select-none">
+      <div id="heroTrack" class="flex h-full transition-transform duration-500 ease-out will-change-transform">
+        <!-- Initial placeholder slide before data loads -->
+        <div class="relative w-full h-full shrink-0">
+          <div class="w-full h-full bg-surface"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent z-[1]"></div>
+          <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[74%]">
+            <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5">
+              Loading...
+            </h1>
+            <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold">
+              <span class="text-gold">★ 8.5</span>
+              <span class="text-white/95">2026</span>
+            </div>
+            <div>
+              <a href="#" class="inline-flex items-center gap-2.5 bg-gold hover:bg-goldDark text-gray-950 font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-lg transition">
+                <span class="text-xs">▶</span>
+                <span>Watch Now</span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
 
+      <!-- Frosted Prev / Next Controls -->
       <div class="absolute bottom-3.5 right-3.5 z-[3] flex items-center gap-2">
-        <button type="button" id="heroPrev" aria-label="Previous spotlight" class="w-8 h-8 rounded-md bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center text-base leading-none transition">
+        <button type="button" id="heroPrev" aria-label="Previous spotlight" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center text-lg font-bold leading-none transition active:scale-95">
           ‹
         </button>
-        <button type="button" id="heroNext" aria-label="Next spotlight" class="w-8 h-8 rounded-md bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center text-base leading-none transition">
+        <button type="button" id="heroNext" aria-label="Next spotlight" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center text-lg font-bold leading-none transition active:scale-95">
           ›
         </button>
       </div>
