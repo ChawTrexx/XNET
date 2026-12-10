@@ -401,11 +401,10 @@ function navigateSection(tab) {
   routes[tab]?.();
 }
 
-document.querySelectorAll(".drawer-nav, footer [data-nav]").forEach(el => {
-  el.onclick = e => {
+document.querySelectorAll(".drawer-nav").forEach(el => {
+  el.onclick = () => {
     const tab = el.dataset.nav;
     if (!tab) return;
-    if (el.tagName === "A") e.preventDefault();
     navigateSection(tab);
   };
 });
@@ -466,12 +465,6 @@ document.getElementById("toggleSearchBtn").onclick = () => {
   if (!searchWrap.classList.contains("hidden")) searchInput.focus();
 };
 
-document.getElementById("footerSearchLink").onclick = e => {
-  e.preventDefault();
-  openSearch();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
 document.getElementById("closeSearchBtn").onclick = () => {
   searchWrap.classList.add("hidden");
   searchInput.value = "";
@@ -525,4 +518,3 @@ function drawSnow() {
 drawSnow();
 
 fetchVideos();
-      
