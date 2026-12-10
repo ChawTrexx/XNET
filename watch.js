@@ -236,39 +236,45 @@ async function loadEpisodes() {
       EPISODES = [CURRENT_VIDEO];
     }
 
-    select.innerHTML = "";
-    EPISODES.forEach((episode, idx) => {
-      const option = document.createElement("option");
-      const epNum = episode.episode_number || idx + 1;
-      option.value = episode.id;
-      option.textContent = `Episode ${epNum}`;
-      if (episode.id == videoId) {
-        option.selected = true;
-      }
-      select.appendChild(option);
-    });
+    if (select) {
+      select.innerHTML = "";
+      EPISODES.forEach((episode, idx) => {
+        const option = document.createElement("option");
+        const epNum = episode.episode_number || idx + 1;
+        option.value = episode.id;
+        option.textContent = `Episode ${epNum}`;
+        if (episode.id == videoId) {
+          option.selected = true;
+        }
+        select.appendChild(option);
+      });
+      select.onchange = () => openEpisode(select.value);
+    }
 
     renderEpisodeGrid();
 
     const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
-    document.getElementById("episodeCount").innerText = `${EPISODES.length} aired`;
+    const countEl = document.getElementById("episodeCount");
+    if (countEl) countEl.innerText = `${EPISODES.length} aired`;
 
-    previousButton.disabled = currentIndex <= 0;
-    nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
+    if (previousButton) {
+      previousButton.disabled = currentIndex <= 0;
+      previousButton.onclick = () => {
+        if (currentIndex > 0) openEpisode(EPISODES[currentIndex - 1].id);
+      };
+    }
 
-    previousButton.onclick = () => {
-      if (currentIndex > 0) openEpisode(EPISODES[currentIndex - 1].id);
-    };
-
-    nextButton.onclick = () => {
-      if (currentIndex < EPISODES.length - 1) openEpisode(EPISODES[currentIndex + 1].id);
-    };
-
-    select.onchange = () => openEpisode(select.value);
+    if (nextButton) {
+      nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
+      nextButton.onclick = () => {
+        if (currentIndex < EPISODES.length - 1) openEpisode(EPISODES[currentIndex + 1].id);
+      };
+    }
   } catch (error) {
     console.error("Episode loading error:", error);
   }
 }
+
 
 function openEpisode(id) {
   if (!id) return;
