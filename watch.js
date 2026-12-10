@@ -54,7 +54,7 @@ function renderVideo(video) {
         <video-skin>
           <video
             src="${escaped}"
-            controls
+            
             playsinline
             preload="metadata">
           </video>
