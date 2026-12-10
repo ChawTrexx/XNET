@@ -6,6 +6,7 @@ const PAGE_SIZE = 6;
 
 const WATCHLIST_KEY = "animehub_mylist";
 const WATCHED_KEY = "animehub_watched";
+const WATCHED_IDS_KEY = "animehub_watched_ids";
 
 let VIDEOS = [];
 let SERIES = [];
@@ -20,12 +21,11 @@ function readStorageArray(key) {
   try {
     const raw = JSON.parse(localStorage.getItem(key) || "[]");
     if (!Array.isArray(raw)) return [];
-    // Support both string titles and objects like { series_title, title, id }
     return raw
       .map(item => {
-        if (typeof item === "string") return item.trim();
+        if (typeof item === "string" || typeof item === "number") return String(item).trim();
         if (item && typeof item === "object") {
-          return String(item.series_title || item.title || item.name || "").trim();
+          return String(item.series_title || item.title || item.name || item.id || "").trim();
         }
         return "";
       })
@@ -88,16 +88,32 @@ function timeAgo(timestamp) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+function getAllWatchlistSeriesNames() {
+  const titles = loadMyList();
+  const watchedIds = new Set(readStorageArray(WATCHED_IDS_KEY));
+
+  if (watchedIds.size && VIDEOS.length) {
+    for (const vid of VIDEOS) {
+      if (watchedIds.has(String(vid.id))) {
+        const sName = String(vid.series_title || vid.title || "").trim();
+        if (sName) titles.push(sName);
+      }
+    }
+  }
+
+  return [...new Set(titles)];
+}
+
 function getWatchlistSeries() {
-  myList = loadMyList();
-  const lowerSet = new Set(myList.map(t => t.toLowerCase()));
+  const allNames = getAllWatchlistSeriesNames();
+  const lowerSet = new Set(allNames.map(t => t.toLowerCase()));
   return SERIES.filter(s => lowerSet.has(s.series_title.toLowerCase()));
 }
 
 function updateWatchlistCountUI() {
   const el = document.getElementById("drawerListCount");
   if (!el) return;
-  const count = SERIES.length ? getWatchlistSeries().length : loadMyList().length;
+  const count = SERIES.length ? getWatchlistSeries().length : getAllWatchlistSeriesNames().length;
   el.textContent = String(count);
 }
 
@@ -241,7 +257,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("storage", e => {
-  if (e.key === WATCHLIST_KEY || e.key === WATCHED_KEY) {
+  if (e.key === WATCHLIST_KEY || e.key === WATCHED_KEY || e.key === WATCHED_IDS_KEY) {
     myList = loadMyList();
     updateWatchlistCountUI();
   }
