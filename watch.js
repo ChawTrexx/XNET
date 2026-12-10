@@ -98,7 +98,7 @@ function triggerAutoPlay(container) {
   if (!videoEl) return;
 
   videoEl.autoplay = true;
-  videoEl.muted = true;
+  videoEl.muted = false;
   const playPromise = videoEl.play();
   if (playPromise && typeof playPromise.catch === "function") {
     playPromise.catch(() => {});
