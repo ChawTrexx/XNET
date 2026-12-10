@@ -556,6 +556,46 @@ async function loadComments() {
   }
 }
 
+async function enterPiPIfPlaying(videoEl) {
+  if (!videoEl) return;
+  if (!("pictureInPictureEnabled" in document)) return;
+  if (typeof videoEl.requestPictureInPicture !== "function") return;
+  if (videoEl.paused || videoEl.readyState === 0) return;
+  if (document.pictureInPictureElement === videoEl) return;
+
+  try {
+    await videoEl.requestPictureInPicture();
+  } catch (err) {
+    // Browser ne gesture/policy ki wajah se block kiya ho to silently ignore karein
+    console.debug("PiP skipped:", err);
+  }
+}
+
+function setupAutoPiP(container) {
+  const videoEl = container?.querySelector("video");
+  if (!videoEl) return;
+
+  // Media Session metadata (lock screen / PiP controls ke liye helpful)
+  if ("mediaSession" in navigator && CURRENT_VIDEO) {
+    const epNum = CURRENT_VIDEO.episode_number || 1;
+    const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
+    const thumb = safeUrl(CURRENT_VIDEO.thumbnail);
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `${seriesName} — Ep ${epNum}`,
+      artist: "AnimeHub",
+      artwork: thumb ? [{ src: thumb, sizes: "512x512", type: "image/jpeg" }] : []
+    });
+  }
+
+  // User jab tab chhode ya window minimize kare
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      enterPiPIfPlaying(videoEl);
+    }
+  });
+}
+
 await loadVideo();
 loadComments();
 loadRecommended();
