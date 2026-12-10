@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teen18 Studio — Delete Episodes &amp; Series</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+    darkMode: 'class',
+    theme: {
+        extend: {
+            colors: {
+                bg: '#090b10',
+                panel: '#11151f',
+                panel2: '#171c29',
+                primary: '#635bff',
+                danger: '#ef4444',
+                dangerDark: '#b91c1c',
+                gold: '#f59e0b'
+            },
+            fontFamily: {
+                sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+            }
+        }
+    }
+}
+</script>
+</head>
+
+<body class="min-h-screen bg-[radial-gradient(circle_at_top,#23121c_0%,#090b10_55%)] text-gray-100 font-sans px-3.5 py-5 pb-14">
+
+<header class="max-w-[780px] mx-auto mb-[22px] bg-panel/90 backdrop-blur-md border border-white/10 rounded-2xl px-[18px] py-3.5 flex items-center justify-between gap-3 flex-wrap shadow-xl">
+    <div class="flex items-center gap-3">
+        <div class="w-[38px] h-[38px] rounded-[10px] bg-gradient-to-br from-danger to-red-800 flex items-center justify-center font-extrabold text-[17px] text-white">
+            DEL
+        </div>
+        <div>
+            <h1 class="m-0 text-[17px] font-bold text-white">Episode &amp; Series Delete Panel</h1>
+            <small class="block text-slate-400 text-xs">Manage individual episodes or remove full series</small>
+        </div>
+    </div>
+    <a href="admin.html" class="no-underline text-white bg-panel2 hover:bg-[#1f2638] border border-white/10 px-3.5 py-[9px] rounded-[10px] text-[13px] font-semibold transition">
+        ← Back to Upload (admin.html)
+    </a>
+</header>
+
+<div class="max-w-[780px] mx-auto">
+    <div class="bg-panel border border-white/10 rounded-2xl px-[18px] py-[15px] mb-[18px] flex items-center justify-between gap-3 flex-wrap">
+        <input type="text" id="searchSeries" placeholder="Search series by name..." class="flex-1 min-w-[210px] px-3.5 py-2.5 rounded-[10px] border border-white/10 bg-panel2 text-white text-[13px] outline-none focus:border-danger transition">
+        <label title="Automatically re-number remaining episodes 1, 2, 3... after deleting an episode" class="flex items-center gap-2 text-xs text-slate-300 bg-panel2 border border-white/10 px-3 py-[9px] rounded-[10px] cursor-pointer select-none">
+            <input type="checkbox" id="reorderCheckbox" checked class="accent-danger cursor-pointer">
+            <span>Auto-reorder remaining episodes (1..N)</span>
+        </label>
+    </div>
+
+    <div id="seriesContainer">
+        <p class="text-center text-slate-400 py-[30px] text-sm">Loading series and episodes...</p>
+    </div>
+</div>
+
+<div id="toast" class="fixed bottom-[22px] left-1/2 -translate-x-1/2 translate-y-5 bg-panel2 text-white border border-white/15 px-[18px] py-[11px] rounded-xl text-[13px] font-semibold opacity-0 pointer-events-none transition-all duration-200 z-50 shadow-[0_12px_30px_rgba(0,0,0,0.5)]"></div>
+
+<script type="module">
+const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
+const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
+
+const headers = {
+    "apikey": API_KEY,
+    "Authorization": `Bearer ${API_KEY}`
+};
+
+let allVideos = [];
+let openSeriesSet = new Set();
+const preselectedSeries = new URLSearchParams(window.location.search).get("series") || "";
+
+function escapeHTML(value){
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    })[c]);
+}
+
+function showToast(msg, isError = false){
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.style.borderColor = isError ? "rgba(239,68,68,0.6)" : "rgba(34,197,94,0.5)";
+    toast.classList.remove("opacity-0", "translate-y-5");
+    toast.classList.add("opacity-100", "translate-y-0");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-5");
+    }, 3000);
+}
+
+async function loadAllData(){
+    const container = document.getElementById("seriesContainer");
+    container.innerHTML = '<p class="text-center text-slate-400 py-[30px] text-sm">Loading series and episodes...</p>';
+
+    try{
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/videos?select=id,title,series_title,episode_number,thumbnail,views,type,created_at&order=created_at.desc`,
+            { headers }
+        );
+        if(!res.ok) throw new Error(await res.text());
+
+        allVideos = await res.json();
+        renderList();
+    } catch(err){
+        console.error(err);
+        container.innerHTML = `<p class="text-center text-slate-400 py-[30px] text-sm">Failed to load data: ${escapeHTML(err.message)}</p>`;
+    }
+}
+
+function renderList(){
+    const container = document.getElementById("seriesContainer");
+    const query = (document.getElementById("searchSeries").value || "").trim().toLowerCase();
+
+    const groups = {};
+    allVideos.forEach(v => {
+        const name = (v.series_title || v.title || "Untitled").trim();
+        if(!groups[name]) groups[name] = [];
+        groups[name].push(v);
+    });
+
+    const names = Object.keys(groups).filter(name =>
+        !query || name.toLowerCase().includes(query)
+    );
+
+    if(!names.length){
+        container.innerHTML = '<p class="text-center text-slate-400 py-[30px] text-sm">No series found.</p>';
+        return;
+    }
+
+    container.innerHTML = names.map((name, index) => {
+        const episodes = groups[name].sort((a, b) =>
+            Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
+        );
+        const totalViews = episodes.reduce((sum, e) => sum + Number(e.views || 0), 0);
+        const thumb = episodes.find(e => e.thumbnail)?.thumbnail || "";
+        const isPreselected = preselectedSeries && preselectedSeries.toLowerCase() === name.toLowerCase();
+        const isOpen = openSeriesSet.has(name) || isPreselected;
+
+        if(isPreselected) openSeriesSet.add(name);
+
+        const episodesHTML = episodes.map(ep => `
+            <div class="flex items-center justify-between gap-3 px-3 py-2.5 bg-panel2 border border-white/10 rounded-[10px] mt-2">
+                <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-semibold text-white break-words">${escapeHTML(ep.title)}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">ID #${ep.id} • ${Number(ep.views || 0).toLocaleString()} views • ${escapeHTML(ep.type || "video")}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="bg-gold/15 text-gold px-2 py-1 rounded-md text-[11px] font-bold">EP ${ep.episode_number ?? "-"}</span>
+                    <button
+                        type="button"
+                        onclick="deleteSingleEpisode(${ep.id}, ${JSON.stringify(ep.title)}, ${JSON.stringify(name)})"
+                        class="border-0 rounded-[9px] font-semibold bg-danger hover:bg-dangerDark text-white px-[11px] py-[7px] text-xs cursor-pointer transition">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        `).join("");
+
+        return `
+            <div class="bg-panel border ${isPreselected ? "border-danger/60 ring-2 ring-danger/20" : "border-white/10"} rounded-2xl mb-3.5 overflow-hidden">
+                <div class="flex items-center gap-3.5 p-3.5">
+                    <img src="${escapeHTML(thumb)}" onerror="this.src='https://placehold.co/88x64?text=No+Img'" alt="" class="w-[88px] h-[64px] object-cover rounded-[9px] bg-black shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[15px] font-bold text-white break-words mb-1">${escapeHTML(name)}</div>
+                        <div class="text-xs text-slate-400">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
+                        <div class="flex gap-2 flex-wrap mt-2.5">
+                            <button type="button" onclick="togglePanel(${index}, ${JSON.stringify(name)})" class="rounded-[9px] font-semibold bg-panel2 hover:bg-[#20273b] text-white border border-white/10 px-3 py-2 text-xs cursor-pointer transition">
+                                ${isOpen ? "Hide Episodes" : `Manage Episodes (${episodes.length})`}
+                            </button>
+                            <button type="button" onclick="deleteEntireSeries(${JSON.stringify(name)})" class="rounded-[9px] font-semibold bg-danger/15 hover:bg-danger text-red-300 hover:text-white border border-danger/40 px-3 py-2 text-xs cursor-pointer transition">
+                                Delete Entire Series
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="panel-${index}" class="${isOpen ? "block" : "hidden"} px-3.5 pb-3.5 pt-3 border-t border-white/10 bg-bg/50">
+                    ${episodesHTML}
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+window.togglePanel = function(index, seriesName){
+    const panel = document.getElementById(`panel-${index}`);
+    if(!panel) return;
+    const willOpen = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !willOpen);
+    panel.classList.toggle("block", willOpen);
+    if(willOpen) openSeriesSet.add(seriesName);
+    else openSeriesSet.delete(seriesName);
+    renderList();
+};
+
+window.deleteSingleEpisode = async function(videoId, epTitle, seriesName){
+    const shouldReorder = document.getElementById("reorderCheckbox").checked;
+    const confirmed = confirm(
+        `Delete this episode?\n\nSeries: ${seriesName}\nEpisode: ${epTitle} (ID #${videoId})\n${shouldReorder ? "Remaining episodes will be re-numbered (1..N)." : "Episode numbers will remain unchanged."}`
+    );
+    if(!confirmed) return;
+
+    try{
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_series_episode`, {
+            method: "POST",
+            headers: {
+                ...headers,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                p_video_id: Number(videoId),
+                p_reorder: shouldReorder
+            })
+        });
+
+        if(!res.ok) throw new Error(await res.text());
+        const deleted = await res.json();
+
+        if(!deleted){
+            showToast("Episode not found or already deleted", true);
+            return;
+        }
+
+        showToast(`Deleted "${epTitle}"`);
+        await loadAllData();
+    } catch(err){
+        console.error(err);
+        showToast("Failed to delete episode: " + err.message, true);
+    }
+};
+
+window.deleteEntireSeries = async function(seriesName){
+    const confirmed = confirm(
+        `DELETE COMPLETE SERIES?\n\n"${seriesName}"\n\nAll episodes and their comments will be deleted permanently!`
+    );
+    if(!confirmed) return;
+
+    try{
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/videos?series_title=eq.${encodeURIComponent(seriesName)}`,
+            {
+                method: "DELETE",
+                headers: {
+                    ...headers,
+                    "Prefer": "return=minimal"
+                }
+            }
+        );
+
+        if(!res.ok) throw new Error(await res.text());
+        openSeriesSet.delete(seriesName);
+        showToast(`Deleted series "${seriesName}"`);
+        await loadAllData();
+    } catch(err){
+        console.error(err);
+        showToast("Failed to delete series: " + err.message, true);
+    }
+};
+
+document.getElementById("searchSeries").addEventListener("input", renderList);
+
+loadAllData();
+</script>
+
+</body>
+</html>
