@@ -151,7 +151,7 @@ async function fetchVideos() {
     const track = document.getElementById("heroTrack");
     if (track) {
       track.innerHTML = `
-        <div class="relative w-full h-full shrink-0 flex items-center px-5 bg-surface">
+        <div class="w-full h-full flex-none flex items-center px-5 bg-surface">
           <h1 class="font-black uppercase text-xl text-white">Unable to load</h1>
         </div>
       `;
@@ -163,19 +163,22 @@ function renderHeroSlides() {
   const track = document.getElementById("heroTrack");
   if (!track || !HERO_LIST.length) return;
 
+  track.style.width = `${HERO_LIST.length * 100}%`;
+  const slideWidthPercent = (100 / HERO_LIST.length).toFixed(4);
+
   track.innerHTML = HERO_LIST.map(item => {
     const ep = item.firstEpisode || item.latestEpisode;
     const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
     const thumbUrl = safeImage(ep.thumbnail);
 
     return `
-      <div class="relative w-full h-full shrink-0 overflow-hidden">
+      <div style="width:${slideWidthPercent}%" class="relative h-full flex-none overflow-hidden bg-surface">
         <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.series_title)}" class="w-full h-full object-cover object-center block" />
         <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent z-[1]"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-bg/65 via-transparent to-black/20 z-[1]"></div>
 
         <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[74%]">
-          <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] line-clamp-3">
+          <h1 class="font-black uppercase text-[clamp(20px,5.2vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] line-clamp-3">
             ${escapeHtml(item.series_title)}
           </h1>
 
@@ -203,7 +206,8 @@ function updateHero(index) {
   heroIndex = (index + HERO_LIST.length) % HERO_LIST.length;
   const track = document.getElementById("heroTrack");
   if (track) {
-    track.style.transform = `translate3d(-${heroIndex * 100}%, 0, 0)`;
+    const offset = (heroIndex * (100 / HERO_LIST.length)).toFixed(4);
+    track.style.transform = `translate3d(-${offset}%, 0, 0)`;
   }
 }
 
@@ -214,7 +218,6 @@ function startHeroAutoSlide() {
   }
 }
 
-// Pause auto-slide while tab is hidden
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     clearInterval(heroTimer);
