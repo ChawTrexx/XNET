@@ -55,6 +55,7 @@
       height: 100%;
       display: block;
       border: 0;
+      border-radius: 12px; /* agar bilkul straight corner chahiye to 0px kar dein */
     }
 
     .no-scrollbar::-webkit-scrollbar {
@@ -116,11 +117,12 @@
   <main class="max-w-[1280px] mx-auto px-3 sm:px-4 pt-3 pb-14 space-y-5">
 
     <!-- 16:9 Video Player Container -->
-    <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-white/10 shadow-2xl">
-      <div id="player" class="w-full h-full flex items-center justify-center text-gray-400 text-sm">
-        Loading player...
-      </div>
-    </div>
+    <div class="relative w-full aspect-video bg-black rounded-[12px] overflow-hidden border border-white/10 shadow-2xl">
+  <div id="player" class="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+    Loading player...
+  </div>
+</div>
+
 
     <!-- Title, Subtitle & Prev/Next Bar -->
     <div class="px-0.5 space-y-3">
