@@ -254,7 +254,7 @@ async function loadVideo() {
         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
         <circle cx="12" cy="12" r="3"></circle>
       </svg>
-      <span>${currentViews.toLocaleString()} views</span>
+      <span>${currentViews.toLocaleString()} </span>
     `;
 
     await loadEpisodes();
