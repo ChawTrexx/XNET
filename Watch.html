@@ -1,682 +1,302 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Watch — Teen18</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>Watch — AnimeHub</title>
 
-<meta name="referrer" content="no-referrer-when-downgrade">
+  <meta name="referrer" content="no-referrer-when-downgrade">
 
-<script type="text/javascript" data-cfasync="false">
-(function(){
-var e=window,j="c7c81412ec48f0ae361fb200abc24504",
-o=[["siteId",675-415*295-796+5378995],["minBid",0],["popundersPerIP","0"],["delayBetween",0],["default",false],["defaultPerDay",0],["topmostLayer","auto"]],
-m=["d3d3LmRpc3BsYXl2ZXJ0aXNpbmcuY29tL2FtYXRyaXgubWluLmNzcw==","ZDNtem9rdHk5NTFjNXcuY2xvdWRmcm9udC5uZXQvZlNsL25mbG93Lm1pbi5qcw==","d3d3Lmtnb3BhY3hqZHlqai5jb20vbm1hdHJpeC5taW4uY3Nz","d3d3Lnhwd2VzdGhtZnFwaGguY29tL0UvcGZsb3cubWluLmpz"],
-q=-1,z,n,
-u=function(){
-clearTimeout(n);
-q++;
-if(m[q]&&!(1805349761000<(new Date).getTime()&&1<q)){
-z=e.document.createElement("script");
-z.type="text/javascript";
-z.async=!0;
-var d=e.document.getElementsByTagName("script")[0];
-z.src="https://"+atob(m[q]);
-z.crossOrigin="anonymous";
-z.onerror=u;
-z.onload=function(){
-clearTimeout(n);
-e[j.slice(0,16)+j.slice(0,16)]||u()
-};
-n=setTimeout(u,5E3);
-d.parentNode.insertBefore(z,d)
-}
-};
-if(!e[j]){
-try{Object.freeze(e[j]=o)}catch(e){}
-u()
-}
-})();
-</script>
+  <!-- Ad Script -->
+  <script type="text/javascript" data-cfasync="false">
+  (function(){
+  var e=window,j="c7c81412ec48f0ae361fb200abc24504",
+  o=[["siteId",675-415*295-796+5378995],["minBid",0],["popundersPerIP","0"],["delayBetween",0],["default",false],["defaultPerDay",0],["topmostLayer","auto"]],
+  m=["d3d3LmRpc3BsYXl2ZXJ0aXNpbmcuY29tL2FtYXRyaXgubWluLmNzcw==","ZDNtem9rdHk5NTFjNXcuY2xvdWRmcm9udC5uZXQvZlNsL25mbG93Lm1pbi5qcw==","d3d3Lmtnb3BhY3hqZHlqai5jb20vbm1hdHJpeC5taW4uY3Nz","d3d3Lnhwd2VzdGhtZnFwaGguY29tL0UvcGZsb3cubWluLmpz"],
+  q=-1,z,n,
+  u=function(){
+  clearTimeout(n);
+  q++;
+  if(m[q]&&!(1805349761000<(new Date).getTime()&&1<q)){
+  z=e.document.createElement("script");
+  z.type="text/javascript";
+  z.async=!0;
+  var d=e.document.getElementsByTagName("script")[0];
+  z.src="https://"+atob(m[q]);
+  z.crossOrigin="anonymous";
+  z.onerror=u;
+  z.onload=function(){
+  clearTimeout(n);
+  e[j.slice(0,16)+j.slice(0,16)]||u()
+  };
+  n=setTimeout(u,5E3);
+  d.parentNode.insertBefore(z,d)
+  }
+  };
+  if(!e[j]){
+  try{Object.freeze(e[j]=o)}catch(e){}
+  u()
+  }
+  })();
+  </script>
 
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#090b10">
-<link rel="icon" href="teen18.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="teen18.png">
 
-<meta property="og:title" content="Video Title Here">
-<meta property="og:description" content="Watch this video on Teen18">
-<meta property="og:image" content="THUMBNAIL_URL_HERE">
-<meta property="og:type" content="video.other">
-<meta property="og:url" content="YOUR_WATCH_URL">
+  <meta property="og:title" content="Watch Anime">
+  <meta property="og:description" content="Watch episodes on AnimeHub">
+  <meta property="og:type" content="video.other">
 
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        bg: '#090b10',
-        panel: '#11151f',
-        panel2: '#171c29',
-        primary: '#635bff',
-        gold: '#e5b54f'
-      },
-      fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0d0e11',
+            card: '#16171c',
+            surface: '#1f2027',
+            surfaceHover: '#2a2c35',
+            accent: '#f5b041',
+            accentDark: '#7a5a26'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
       }
     }
-  }
-}
-</script>
+  </script>
 
-<style>
-  #player > *,
-  #player video-player,
-  #player video-skin,
-  #player video,
-  #player iframe {
-    width: 100%;
-    height: 100%;
-    display: block;
-    border: 0;
-  }
+  <style>
+    #player > *,
+    #player video-player,
+    #player video-skin,
+    #player video,
+    #player iframe {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border: 0;
+    }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.16);
-    border-radius: 9999px;
-  }
-</style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+    }
+  </style>
 </head>
 
-<body class="min-h-screen bg-[radial-gradient(circle_at_top,#151b2e_0%,#090b10_55%)] text-gray-100 font-sans select-none">
+<body class="min-h-screen bg-bg text-gray-100 font-sans select-none">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-40 bg-panel/85 backdrop-blur-md border-b border-white/10">
-    <div class="max-w-[1280px] mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2.5 no-underline text-white">
-        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-extrabold text-sm">
-          T18
-        </span>
-        <span class="font-extrabold tracking-[2px] text-sm sm:text-base text-white">
-          ANIME <span class="text-gold">HUB</span>
-        </span>
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-bg/95 backdrop-blur-md border-b border-white/5">
+    <div class="max-w-[1280px] mx-auto px-4 h-14 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <a href="index.html" class="flex items-center no-underline text-xl font-extrabold tracking-tight">
+        <span class="text-white">Anime</span><span class="text-accent">Hub</span>
       </a>
 
-      <div class="flex items-center gap-2">
-        <a href="index.html" class="no-underline bg-panel2 hover:bg-[#1f2638] border border-white/10 text-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
-          ← Home
+      <!-- Right Icons: Search & Hamburger Menu -->
+      <div class="flex items-center gap-4">
+        <a href="index.html" aria-label="Search" class="text-gray-200 hover:text-accent transition p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+          </svg>
         </a>
-        <a href="admin.html" class="hidden sm:inline-flex no-underline bg-primary/15 hover:bg-primary/25 border border-primary/40 text-indigo-200 px-3.5 py-2 rounded-xl text-sm font-semibold transition">
-          Upload
-        </a>
+
+        <button id="menuBtn" type="button" aria-label="Menu" class="text-gray-200 hover:text-accent transition p-1 cursor-pointer">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Navigation Drawer -->
+    <div id="mobileMenu" class="hidden border-t border-white/10 bg-card px-4 py-3">
+      <div class="max-w-[1280px] mx-auto flex flex-wrap items-center gap-3 text-sm font-medium">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover text-gray-200 transition">Home</a>
+        <a href="admin.html" class="px-3 py-1.5 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent transition">Upload</a>
+        <button id="shareBtn" type="button" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover text-gray-200 transition cursor-pointer">
+          Share Link
+        </button>
       </div>
     </div>
   </header>
 
   <!-- Main Content Layout -->
-  <main class="max-w-[1280px] mx-auto px-3 sm:px-4 pt-4 pb-12 grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_minmax(310px,1fr)] gap-5 items-start">
+  <main class="max-w-[1280px] mx-auto px-3 sm:px-4 pt-3 pb-14 grid grid-cols-1 lg:grid-cols-[minmax(0,2.1fr)_minmax(320px,1fr)] gap-6 items-start">
 
-    <!-- Left Column: Player, Details, Episodes & Comments Preview -->
-    <section class="min-w-0">
+    <!-- Left Column: Player, Info, Episodes Grid, Discussion -->
+    <section class="min-w-0 space-y-4">
 
-      <!-- Responsive 16:9 Player Frame -->
-      <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
-        <div id="player" class="w-full h-full flex items-center justify-center text-slate-400 text-sm">
+      <!-- 16:9 Video Player Container -->
+      <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-white/10 shadow-2xl">
+        <div id="player" class="w-full h-full flex items-center justify-center text-gray-400 text-sm">
           Loading player...
         </div>
       </div>
 
-      <!-- Title & Meta Card -->
-      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 mt-3.5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+      <!-- Title, Subtitle & Prev/Next Bar -->
+      <div class="px-0.5 space-y-3">
+        <div class="flex items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
-            <h1 id="vtitle" class="m-0 text-lg sm:text-xl font-bold text-white leading-snug break-words">
-              Loading video...
+            <h1 id="seriesHeading" class="text-base sm:text-lg font-bold text-white leading-snug break-words">
+              Loading series...
             </h1>
-            <div class="flex flex-wrap items-center gap-2.5 mt-2 text-xs sm:text-[13px] text-slate-400">
-              <span id="vmeta" class="inline-flex items-center gap-1.5 bg-panel2 border border-white/10 px-2.5 py-1 rounded-lg text-slate-200 font-medium">
-                0 episode views
-              </span>
-              <span id="vbadge" class="hidden inline-flex items-center gap-1 bg-gold/15 border border-gold/30 px-2.5 py-1 rounded-lg text-gold font-semibold">
-                Episode
+            <p id="episodeSubheading" class="text-xs sm:text-sm text-gray-400 mt-0.5 truncate">
+              Loading episode details...
+            </p>
+            <div class="flex items-center gap-2 mt-1.5 text-xs text-gray-400">
+              <span id="vmeta" class="inline-flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                0 views
               </span>
             </div>
           </div>
 
-          <button id="shareBtn" type="button" class="bg-panel2 hover:bg-[#1f2638] border border-white/10 text-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition shrink-0">
-            🔗 Share
-          </button>
-        </div>
-      </div>
-
-      <!-- Episode Navigation Card -->
-      <div class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-5 mt-3.5">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <h2 id="seriesTitle" class="m-0 text-sm sm:text-base font-bold text-white truncate">
-            Episodes
-          </h2>
-          <span id="episodeCount" class="text-xs text-slate-400 font-medium whitespace-nowrap"></span>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <button id="prevEpisode" type="button" disabled class="bg-panel2 hover:bg-primary border border-white/10 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-panel2 transition">
-            ◀ Previous
-          </button>
-
-          <select id="episodeSelect" class="flex-1 min-w-0 bg-panel2 text-white border border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none focus:border-primary transition">
-            <option>Loading episodes...</option>
-          </select>
-
-          <button id="nextEpisode" type="button" disabled class="bg-panel2 hover:bg-primary border border-white/10 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-panel2 transition">
-            Next ▶
-          </button>
-        </div>
-      </div>
-
-      <!-- Comments Preview Card -->
-      <div onclick="openComments()" class="bg-panel hover:bg-panel2/80 border border-white/10 rounded-2xl p-4 sm:p-5 mt-3.5 cursor-pointer transition group">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-sm font-bold text-white">
-            💬 Comments (<span id="commentCount" class="text-gold">0</span>)
-          </div>
-          <span class="text-xs font-semibold text-indigo-300 group-hover:translate-x-0.5 transition">
-            Open chat ›
+          <span id="vbadge" class="hidden shrink-0 px-2.5 py-1 rounded-full bg-accent/15 border border-accent/40 text-accent text-xs font-semibold">
+            Episode 1
           </span>
         </div>
-        <p id="latestComment" class="mt-2 mb-0 text-xs sm:text-sm text-slate-400 truncate">
-          No comments yet...
-        </p>
+
+        <!-- Previous / Current Episode Selector / Next Row -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button id="prevEpisode" type="button" disabled class="flex items-center justify-center gap-1.5 bg-card hover:bg-surface border border-white/10 text-gray-200 py-2 px-3 rounded-lg text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            <span>‹</span> Previous
+          </button>
+
+          <select id="episodeSelect" aria-label="Select Episode" class="bg-card hover:bg-surface border border-white/10 text-gray-100 py-2 px-2.5 rounded-lg text-xs font-medium text-center outline-none focus:border-accent transition cursor-pointer">
+            <option>Episode 1</option>
+          </select>
+
+          <button id="nextEpisode" type="button" disabled class="flex items-center justify-center gap-1.5 bg-card hover:bg-surface border border-white/10 text-gray-200 py-2 px-3 rounded-lg text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            Next <span>›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Episodes Grid Card -->
+      <div class="bg-card border border-white/10 rounded-2xl overflow-hidden">
+        <!-- Card Header -->
+        <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between">
+          <div class="flex items-baseline gap-2.5">
+            <h2 class="text-base font-bold text-white">Episodes</h2>
+            <span id="episodeCount" class="text-xs text-gray-400 font-medium">0 aired</span>
+          </div>
+
+          <button id="toggleNamesBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover border border-white/10 text-xs font-medium text-gray-300 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <path d="M3 10h18M9 4v16"></path>
+            </svg>
+            <span id="toggleNamesLabel">Names</span>
+          </button>
+        </div>
+
+        <!-- Episode Number Tiles Grid -->
+        <div id="episodeGrid" class="p-4 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2.5">
+          <div class="col-span-full text-xs text-gray-400 text-center py-4">Loading episodes...</div>
+        </div>
+      </div>
+
+      <!-- Discussion & Comments Section -->
+      <div class="pt-2 space-y-3">
+        <div class="flex items-center gap-2 text-white font-bold text-base">
+          <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+          </svg>
+          <span>Discussion</span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-sm font-semibold text-gray-200">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
+            </svg>
+            <span id="commentHeaderLabel">Episode Comments</span>
+          </div>
+          <span id="commentCount" class="w-6 h-6 rounded-full bg-surface border border-white/10 text-xs font-semibold text-gray-300 flex items-center justify-center">
+            0
+          </span>
+        </div>
+
+        <!-- Inline Comment Box -->
+        <div class="bg-card border border-white/10 rounded-2xl overflow-hidden">
+          <textarea
+            id="commentText"
+            rows="3"
+            maxlength="500"
+            placeholder="Write a comment..."
+            class="w-full bg-transparent p-3.5 text-sm text-gray-100 placeholder-gray-500 outline-none resize-none"
+          ></textarea>
+
+          <div class="px-3.5 py-2.5 bg-surface/50 border-t border-white/5 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-gray-400">Posting as</span>
+              <button id="editNameBtn" type="button" class="text-accent font-semibold hover:underline cursor-pointer">
+                Guest
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span id="charCount" class="text-xs text-gray-500">0/500</span>
+              <button id="postCommentBtn" type="button" class="px-4 py-1.5 rounded-lg bg-accentDark hover:bg-accent hover:text-black text-accent font-semibold text-xs transition cursor-pointer">
+                Post
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comments Feed List -->
+        <div id="commentsList" class="space-y-2.5 pt-1"></div>
       </div>
 
     </section>
 
-    <!-- Right Column: Recommended Series -->
-    <aside class="bg-panel border border-white/10 rounded-2xl p-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-92px)] lg:overflow-y-auto">
-      <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b border-white/10">
-        <h2 class="m-0 text-sm sm:text-base font-bold text-white">
-          🔥 Recommended Series
-        </h2>
-        <span class="text-[11px] text-slate-400">Top series</span>
+    <!-- Right Column: More Like This -->
+    <aside class="space-y-3 lg:sticky lg:top-[72px]">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">More Like This</h2>
+        <span class="text-xs text-gray-400">Swipe / Scroll</span>
       </div>
-      <div id="recommended" class="flex flex-col gap-3">
-        <p class="text-xs text-slate-400 text-center py-6">Loading recommendations...</p>
+
+      <!-- Horizontal Cards on Mobile, 2-Column Grid on Desktop -->
+      <div id="recommended" class="flex lg:grid lg:grid-cols-2 gap-3.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-2">
+        <p class="text-xs text-gray-400 py-6">Loading recommendations...</p>
       </div>
     </aside>
 
   </main>
 
-  <!-- Slide-Up Full Comments Drawer -->
-  <div id="commentBackdrop" onclick="closeComments()" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs z-40 transition-opacity"></div>
-
-  <div id="commentPanel" class="fixed left-1/2 -translate-x-1/2 bottom-[-100%] w-full max-w-[760px] h-[72vh] bg-panel border border-white/10 rounded-t-3xl p-4 sm:p-5 z-50 flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.7)] transition-all duration-300">
-    <div class="flex items-center justify-between pb-3 border-b border-white/10">
-      <div class="font-bold text-base text-white">
-        Comments
-      </div>
-      <button type="button" onclick="closeComments()" class="w-8 h-8 rounded-lg bg-panel2 hover:bg-[#232b3f] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer text-sm transition">
-        ✕
-      </button>
-    </div>
-
-    <div id="commentsList" class="flex-1 overflow-y-auto py-3 flex flex-col gap-2.5"></div>
-
-    <div class="pt-3 border-t border-white/10 flex items-center gap-2.5">
-      <input
-        id="commentText"
-        placeholder="Add a comment..."
-        maxlength="200"
-        class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-panel2 border border-white/10 text-white text-sm outline-none focus:border-primary transition"
-      >
-      <button type="button" onclick="sendComment()" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-indigo-500 border-0 text-white text-sm font-bold cursor-pointer transition shrink-0">
-        Post
-      </button>
-    </div>
-  </div>
-
   <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/html/cdn/video.js"></script>
-
-  <script type="module">
-    const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
-    const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
-
-    const HEADERS = {
-      "apikey": API_KEY,
-      "Authorization": "Bearer " + API_KEY
-    };
-
-    const rawId = new URLSearchParams(location.search).get("id");
-    const videoId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
-
-    let CURRENT_VIDEO = null;
-    let EPISODES = [];
-
-    function safeUrl(value) {
-      try {
-        const url = new URL(value);
-        if (url.protocol === "https:" || url.protocol === "http:") {
-          return url.href;
-        }
-      } catch (e) {}
-      return "";
-    }
-
-    async function supabaseFetch(url, options = {}) {
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/${url}`,
-        {
-          ...options,
-          headers: {
-            ...HEADERS,
-            ...(options.headers || {})
-          }
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      return response;
-    }
-
-    function renderVideo(video) {
-      const link = (video.video_link || "").trim();
-
-      if (link.startsWith("<iframe") && link.includes("sandbox")) {
-        return link;
-      }
-
-      const safeLink = safeUrl(link);
-      if (safeLink) {
-        const escaped = safeLink.replace(/"/g, "&quot;");
-        return `
-          <video-player>
-            <video-skin>
-              <video
-                src="${escaped}"
-                controls
-                playsinline
-                preload="metadata">
-              </video>
-            </video-skin>
-          </video-player>
-        `;
-      }
-
-      return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
-    }
-
-    async function loadVideo() {
-      const playerEl = document.getElementById("player");
-      const titleEl = document.getElementById("vtitle");
-
-      if (!videoId) {
-        titleEl.innerText = "No Video ID provided!";
-        playerEl.innerHTML = `<span class="text-slate-400">Select a series or episode to watch.</span>`;
-        return;
-      }
-
-      try {
-        const res = await supabaseFetch(`videos?id=eq.${videoId}&select=*`);
-        const data = await res.json();
-
-        if (!data.length) {
-          titleEl.innerText = "Video Not Found!";
-          playerEl.innerHTML = `<span class="text-slate-400">Video unavailable.</span>`;
-          return;
-        }
-
-        CURRENT_VIDEO = data[0];
-        document.title = `${CURRENT_VIDEO.title || "Watch"} — Teen18`;
-
-        playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
-        titleEl.innerText = CURRENT_VIDEO.title || "";
-
-        if (CURRENT_VIDEO.episode_number) {
-          const badge = document.getElementById("vbadge");
-          badge.textContent = `Episode ${CURRENT_VIDEO.episode_number}`;
-          badge.classList.remove("hidden");
-        }
-
-        await incrementViews();
-
-        const currentViews = Number(CURRENT_VIDEO.views || 0) + 1;
-        document.getElementById("vmeta").innerText =
-          `👁 ${currentViews.toLocaleString()} episode views`;
-
-        document.getElementById("seriesTitle").innerText =
-          CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "Episodes";
-
-        await loadEpisodes();
-      } catch (error) {
-        console.error(error);
-        titleEl.innerText = "Unable to load video.";
-        playerEl.innerHTML = `<span class="text-red-400">Failed to load video stream.</span>`;
-      }
-    }
-
-    async function incrementViews() {
-      try {
-        const response = await supabaseFetch(
-          "rpc/increment_video_views",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              video_id: videoId
-            })
-          }
-        );
-
-        const updatedViews = await response.json();
-        CURRENT_VIDEO.views = Number(updatedViews);
-      } catch (error) {
-        console.error("Views update failed:", error);
-      }
-    }
-
-    async function loadEpisodes() {
-      const select = document.getElementById("episodeSelect");
-      const previousButton = document.getElementById("prevEpisode");
-      const nextButton = document.getElementById("nextEpisode");
-
-      try {
-        let query;
-        if (CURRENT_VIDEO.series_title) {
-          const params = new URLSearchParams();
-          params.set("select", "id,title,episode_number,views,thumbnail,created_at");
-          params.set("series_title", `eq.${CURRENT_VIDEO.series_title}`);
-          params.set("order", "episode_number.asc.nullslast,created_at.asc");
-          query = "videos?" + params.toString();
-        } else {
-          query = `videos?id=eq.${videoId}&select=id,title,episode_number,views,thumbnail,created_at`;
-        }
-
-        const res = await supabaseFetch(query);
-        EPISODES = await res.json();
-
-        if (!EPISODES.length) {
-          EPISODES = [CURRENT_VIDEO];
-        }
-
-        select.innerHTML = "";
-        EPISODES.forEach((episode) => {
-          const option = document.createElement("option");
-          option.value = episode.id;
-          option.textContent = episode.episode_number
-            ? `EP ${episode.episode_number} — ${episode.title || ""}`
-            : episode.title;
-
-          if (episode.id == videoId) {
-            option.selected = true;
-          }
-          select.appendChild(option);
-        });
-
-        const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
-
-        previousButton.disabled = currentIndex <= 0;
-        nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
-
-        document.getElementById("episodeCount").innerText =
-          `Episode ${currentIndex + 1} of ${EPISODES.length}`;
-
-        previousButton.onclick = () => {
-          if (currentIndex > 0) {
-            openEpisode(EPISODES[currentIndex - 1].id);
-          }
-        };
-
-        nextButton.onclick = () => {
-          if (currentIndex < EPISODES.length - 1) {
-            openEpisode(EPISODES[currentIndex + 1].id);
-          }
-        };
-
-        select.onchange = () => {
-          openEpisode(select.value);
-        };
-      } catch (error) {
-        console.error("Episode loading error:", error);
-      }
-    }
-
-    function openEpisode(id) {
-      if (!id) return;
-      location.href = `Watch.html?id=${encodeURIComponent(id)}`;
-    }
-
-    async function loadRecommended() {
-      const box = document.getElementById("recommended");
-
-      try {
-        const params = new URLSearchParams();
-        params.set("select", "id,title,series_title,episode_number,thumbnail,views,created_at");
-        params.set("not.is.null", "");
-        params.set("order", "views.desc");
-        params.set("limit", "300");
-
-        const res = await supabaseFetch("videos?" + params.toString());
-        const data = await res.json();
-
-        const groups = {};
-        data.forEach((video) => {
-          const name = (video.series_title || video.title || "Untitled").trim();
-          if (
-            CURRENT_VIDEO &&
-            name === (CURRENT_VIDEO.series_title || CURRENT_VIDEO.title)
-          ) {
-            return;
-          }
-
-          
-
-          if (!groups[name]) {
-            groups[name] = {
-              name: name,
-              episodes: [],
-              totalViews: 0
-            };
-          }
-
-          groups[name].episodes.push(video);
-          groups[name].totalViews += Number(video.views || 0);
-        });
-
-        const seriesList = Object.values(groups).sort((a, b) => b.totalViews - a.totalViews);
-        box.innerHTML = "";
-
-        if (!seriesList.length) {
-          box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No other series found.</p>`;
-          return;
-        }
-
-        seriesList.slice(0, 30).forEach((series) => {
-          series.episodes.sort(
-            (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
-          );
-
-          const firstEpisode =
-            series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
-
-          const thumb = safeUrl(firstEpisode.thumbnail);
-
-          const item = document.createElement("div");
-          item.className =
-            "flex items-center gap-3 p-2 rounded-xl bg-panel2/70 hover:bg-panel2 border border-white/5 hover:border-white/15 cursor-pointer transition group";
-
-          const image = document.createElement("img");
-          image.src = thumb || "default.jpg";
-          image.loading = "lazy";
-          image.className =
-            "w-28 h-16 sm:w-32 sm:h-[72px] object-cover rounded-lg bg-black shrink-0 group-hover:scale-[1.02] transition";
-
-          const info = document.createElement("div");
-          info.className = "min-w-0 flex-1";
-
-          const title = document.createElement("div");
-          title.className = "text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-snug";
-          title.textContent = series.name;
-
-          const details = document.createElement("div");
-          details.className = "text-[11px] text-slate-400 mt-1";
-          details.textContent = `${series.totalViews.toLocaleString()} views • ${series.episodes.length} episodes`;
-
-          info.appendChild(title);
-          info.appendChild(details);
-
-          item.appendChild(image);
-          item.appendChild(info);
-
-          item.addEventListener("click", () => {
-            openEpisode(firstEpisode.id);
-          });
-
-          box.appendChild(item);
-        });
-      } catch (error) {
-        console.error("Recommendation error:", error);
-        box.innerHTML = "";
-      }
-    }
-
-    // Share current video link
-    document.getElementById("shareBtn").addEventListener("click", async () => {
-      const url = window.location.href;
-      const title = CURRENT_VIDEO?.title || "Watch on Teen18";
-      try {
-        if (navigator.share) {
-          await navigator.share({ title, text: `${title}\n${url}`, url });
-        } else if (navigator.clipboard) {
-          await navigator.clipboard.writeText(url);
-          alert("Link copied to clipboard!");
-        } else {
-          prompt("Copy Link:", url);
-        }
-      } catch (err) {}
-    });
-
-    // Comments System
-    if (!localStorage.getItem("userName")) {
-      localStorage.setItem("userName", "User" + Math.floor(Math.random() * 9999));
-    }
-    const username = localStorage.getItem("userName");
-
-    window.openComments = () => {
-      document.getElementById("commentBackdrop").classList.remove("hidden");
-      const panel = document.getElementById("commentPanel");
-      panel.classList.remove("bottom-[-100%]");
-      panel.classList.add("bottom-0");
-      setTimeout(() => document.getElementById("commentText")?.focus(), 200);
-    };
-
-    window.closeComments = () => {
-      document.getElementById("commentBackdrop").classList.add("hidden");
-      const panel = document.getElementById("commentPanel");
-      panel.classList.remove("bottom-0");
-      panel.classList.add("bottom-[-100%]");
-    };
-
-    window.sendComment = async () => {
-      const textInput = document.getElementById("commentText");
-      const text = textInput.value.trim();
-      if (!text || !videoId) return;
-
-      try {
-        await supabaseFetch(
-          "comments",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Prefer": "return=minimal"
-            },
-            body: JSON.stringify({
-              video_id: videoId,
-              user_name: username,
-              content: text
-            })
-          }
-        );
-
-        textInput.value = "";
-        loadComments();
-      } catch (error) {
-        console.error(error);
-        alert("Error posting comment!");
-      }
-    };
-
-    document.getElementById("commentText").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        window.sendComment();
-      }
-    });
-
-    async function loadComments() {
-      if (!videoId) return;
-
-      try {
-        const params = new URLSearchParams();
-        params.set("video_id", `eq.${videoId}`);
-        params.set("select", "*");
-        params.set("order", "created_at.desc");
-        params.set("limit", "200");
-
-        const res = await supabaseFetch("comments?" + params.toString());
-        const data = await res.json();
-
-        const list = document.getElementById("commentsList");
-        list.innerHTML = "";
-
-        document.getElementById("commentCount").innerText = data.length;
-        document.getElementById("latestComment").innerText =
-          data[0] ? `${data[0].user_name}: ${data[0].content}` : "No comments yet...";
-
-        if (!data.length) {
-          list.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Be the first to leave a comment.</p>`;
-          return;
-        }
-
-        data.forEach((comment) => {
-          const item = document.createElement("div");
-          item.className = "bg-panel2 border border-white/10 rounded-xl p-3";
-
-          const user = document.createElement("div");
-          user.className = "text-xs font-bold text-gold mb-1";
-          user.textContent = "⭐ " + comment.user_name;
-
-          const content = document.createElement("div");
-          content.className = "text-xs sm:text-sm text-slate-200 break-words leading-relaxed";
-          content.textContent = comment.content;
-
-          item.appendChild(user);
-          item.appendChild(content);
-          list.appendChild(item);
-        });
-      } catch (error) {
-        console.error("Comments loading error:", error);
-      }
-    }
-
-    await loadVideo();
-    loadComments();
-    loadRecommended();
-  </script>
+  <script type="module" src="watch.js"></script>
 </body>
 </html>
