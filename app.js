@@ -150,8 +150,9 @@ async function fetchVideos() {
     console.error("Supabase Error:", err);
     const track = document.getElementById("heroTrack");
     if (track) {
+      track.style.width = "100%";
       track.innerHTML = `
-        <div class="w-full h-full flex-none flex items-center px-5 bg-surface">
+        <div class="relative w-full h-full flex-none flex items-center px-5 bg-surface">
           <h1 class="font-black uppercase text-xl text-white">Unable to load</h1>
         </div>
       `;
@@ -173,16 +174,16 @@ function renderHeroSlides() {
 
     return `
       <div style="width:${slideWidthPercent}%" class="relative h-full flex-none overflow-hidden bg-surface">
-        <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.series_title)}" class="w-full h-full object-cover object-center block" />
+        <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.series_title)}" class="absolute inset-0 w-full h-full object-cover object-center block" />
         <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent z-[1]"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-bg/65 via-transparent to-black/20 z-[1]"></div>
 
-        <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[74%]">
-          <h1 class="font-black uppercase text-[clamp(20px,5.2vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] line-clamp-3">
+        <div class="absolute inset-y-0 left-0 z-[2] flex flex-col justify-center px-5 max-w-[74%]">
+          <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] line-clamp-3">
             ${escapeHtml(item.series_title)}
           </h1>
 
-          <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
             <span class="text-gold inline-flex items-center gap-1">★ ${escapeHtml(item.rating)}</span>
             <span class="text-white/95">${escapeHtml(item.year)}</span>
           </div>
