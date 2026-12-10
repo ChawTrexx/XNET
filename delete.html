@@ -76,6 +76,7 @@ const headers = {
 
 let allVideos = [];
 let openSeriesSet = new Set();
+let isBusy = false;
 const preselectedSeries = new URLSearchParams(window.location.search).get("series") || "";
 
 function escapeHTML(value){
@@ -98,7 +99,7 @@ function showToast(msg, isError = false){
     window._toastTimer = setTimeout(() => {
         toast.classList.remove("opacity-100", "translate-y-0");
         toast.classList.add("opacity-0", "translate-y-5");
-    }, 3000);
+    }, 3200);
 }
 
 async function loadAllData(){
@@ -115,54 +116,71 @@ async function loadAllData(){
         allVideos = await res.json();
         renderList();
     } catch(err){
-        console.error(err);
+        console.error("Load error:", err);
         container.innerHTML = `<p class="text-center text-slate-400 py-[30px] text-sm">Failed to load data: ${escapeHTML(err.message)}</p>`;
     }
+}
+
+function getGroupKey(v){
+    const rawSeries = (v.series_title || "").trim();
+    if(rawSeries) return { key: `series:${rawSeries}`, displayName: rawSeries, rawSeries };
+    const rawTitle = (v.title || "Untitled").trim();
+    return { key: `standalone:${v.id}`, displayName: rawTitle, rawSeries: null };
 }
 
 function renderList(){
     const container = document.getElementById("seriesContainer");
     const query = (document.getElementById("searchSeries").value || "").trim().toLowerCase();
 
-    const groups = {};
+    const groups = new Map();
     allVideos.forEach(v => {
-        const name = (v.series_title || v.title || "Untitled").trim();
-        if(!groups[name]) groups[name] = [];
-        groups[name].push(v);
+        const info = getGroupKey(v);
+        if(!groups.has(info.key)){
+            groups.set(info.key, {
+                key: info.key,
+                displayName: info.displayName,
+                rawSeries: info.rawSeries,
+                items: []
+            });
+        }
+        groups.get(info.key).items.push(v);
     });
 
-    const names = Object.keys(groups).filter(name =>
-        !query || name.toLowerCase().includes(query)
+    const groupList = Array.from(groups.values()).filter(g =>
+        !query || g.displayName.toLowerCase().includes(query)
     );
 
-    if(!names.length){
+    if(!groupList.length){
         container.innerHTML = '<p class="text-center text-slate-400 py-[30px] text-sm">No series found.</p>';
         return;
     }
 
-    container.innerHTML = names.map((name, index) => {
-        const episodes = groups[name].sort((a, b) =>
+    container.innerHTML = groupList.map((group, index) => {
+        const episodes = [...group.items].sort((a, b) =>
             Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
         );
         const totalViews = episodes.reduce((sum, e) => sum + Number(e.views || 0), 0);
         const thumb = episodes.find(e => e.thumbnail)?.thumbnail || "";
-        const isPreselected = preselectedSeries && preselectedSeries.toLowerCase() === name.toLowerCase();
-        const isOpen = openSeriesSet.has(name) || isPreselected;
+        const isPreselected = preselectedSeries && preselectedSeries.toLowerCase() === group.displayName.toLowerCase();
+        const isOpen = openSeriesSet.has(group.key) || isPreselected;
 
-        if(isPreselected) openSeriesSet.add(name);
+        if(isPreselected) openSeriesSet.add(group.key);
 
         const episodesHTML = episodes.map(ep => `
             <div class="flex items-center justify-between gap-3 px-3 py-2.5 bg-panel2 border border-white/10 rounded-[10px] mt-2">
                 <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-semibold text-white break-words">${escapeHTML(ep.title)}</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">ID #${ep.id} • ${Number(ep.views || 0).toLocaleString()} views • ${escapeHTML(ep.type || "video")}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">ID #${escapeHTML(ep.id)} • ${Number(ep.views || 0).toLocaleString()} views • ${escapeHTML(ep.type || "video")}</div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                    <span class="bg-gold/15 text-gold px-2 py-1 rounded-md text-[11px] font-bold">EP ${ep.episode_number ?? "-"}</span>
+                    <span class="bg-gold/15 text-gold px-2 py-1 rounded-md text-[11px] font-bold">EP ${escapeHTML(ep.episode_number ?? "-")}</span>
                     <button
                         type="button"
-                        onclick="deleteSingleEpisode(${ep.id}, ${JSON.stringify(ep.title)}, ${JSON.stringify(name)})"
-                        class="border-0 rounded-[9px] font-semibold bg-danger hover:bg-dangerDark text-white px-[11px] py-[7px] text-xs cursor-pointer transition">
+                        data-action="delete-episode"
+                        data-id="${escapeHTML(ep.id)}"
+                        data-title="${escapeHTML(ep.title)}"
+                        data-series="${escapeHTML(group.displayName)}"
+                        class="border-0 rounded-[9px] font-semibold bg-danger hover:bg-dangerDark disabled:opacity-50 text-white px-[11px] py-[7px] text-xs cursor-pointer transition">
                         Delete
                     </button>
                 </div>
@@ -174,13 +192,25 @@ function renderList(){
                 <div class="flex items-center gap-3.5 p-3.5">
                     <img src="${escapeHTML(thumb)}" onerror="this.src='https://placehold.co/88x64?text=No+Img'" alt="" class="w-[88px] h-[64px] object-cover rounded-[9px] bg-black shrink-0">
                     <div class="flex-1 min-w-0">
-                        <div class="text-[15px] font-bold text-white break-words mb-1">${escapeHTML(name)}</div>
+                        <div class="text-[15px] font-bold text-white break-words mb-1">${escapeHTML(group.displayName)}</div>
                         <div class="text-xs text-slate-400">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
                         <div class="flex gap-2 flex-wrap mt-2.5">
-                            <button type="button" onclick="togglePanel(${index}, ${JSON.stringify(name)})" class="rounded-[9px] font-semibold bg-panel2 hover:bg-[#20273b] text-white border border-white/10 px-3 py-2 text-xs cursor-pointer transition">
+                            <button
+                                type="button"
+                                data-action="toggle-panel"
+                                data-index="${index}"
+                                data-key="${escapeHTML(group.key)}"
+                                class="rounded-[9px] font-semibold bg-panel2 hover:bg-[#20273b] text-white border border-white/10 px-3 py-2 text-xs cursor-pointer transition">
                                 ${isOpen ? "Hide Episodes" : `Manage Episodes (${episodes.length})`}
                             </button>
-                            <button type="button" onclick="deleteEntireSeries(${JSON.stringify(name)})" class="rounded-[9px] font-semibold bg-danger/15 hover:bg-danger text-red-300 hover:text-white border border-danger/40 px-3 py-2 text-xs cursor-pointer transition">
+                            <button
+                                type="button"
+                                data-action="delete-series"
+                                data-key="${escapeHTML(group.key)}"
+                                data-name="${escapeHTML(group.displayName)}"
+                                data-raw-series="${escapeHTML(group.rawSeries ?? "")}"
+                                data-ids="${escapeHTML(episodes.map(e => e.id).join(","))}"
+                                class="rounded-[9px] font-semibold bg-danger/15 hover:bg-danger disabled:opacity-50 text-red-300 hover:text-white border border-danger/40 px-3 py-2 text-xs cursor-pointer transition">
                                 Delete Entire Series
                             </button>
                         </div>
@@ -194,26 +224,51 @@ function renderList(){
     }).join("");
 }
 
-window.togglePanel = function(index, seriesName){
-    const panel = document.getElementById(`panel-${index}`);
-    if(!panel) return;
-    const willOpen = panel.classList.contains("hidden");
-    panel.classList.toggle("hidden", !willOpen);
-    panel.classList.toggle("block", willOpen);
-    if(willOpen) openSeriesSet.add(seriesName);
-    else openSeriesSet.delete(seriesName);
-    renderList();
-};
+async function reorderRemainingEpisodes(seriesTitle){
+    if(!seriesTitle) return;
 
-window.deleteSingleEpisode = async function(videoId, epTitle, seriesName){
+    const listRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/videos?series_title=eq.${encodeURIComponent(seriesTitle)}&select=id,episode_number,created_at&order=episode_number.asc.nullslast,created_at.asc`,
+        { headers }
+    );
+    if(!listRes.ok) throw new Error(await listRes.text());
+
+    const remaining = await listRes.json();
+    for(let i = 0; i < remaining.length; i++){
+        const ep = remaining[i];
+        const nextNum = i + 1;
+        if(Number(ep.episode_number) !== nextNum){
+            const patchRes = await fetch(
+                `${SUPABASE_URL}/rest/v1/videos?id=eq.${encodeURIComponent(ep.id)}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        ...headers,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+                    body: JSON.stringify({ episode_number: nextNum })
+                }
+            );
+            if(!patchRes.ok) throw new Error(await patchRes.text());
+        }
+    }
+}
+
+async function handleDeleteSingleEpisode(videoId, epTitle, seriesName){
+    if(isBusy) return;
     const shouldReorder = document.getElementById("reorderCheckbox").checked;
     const confirmed = confirm(
         `Delete this episode?\n\nSeries: ${seriesName}\nEpisode: ${epTitle} (ID #${videoId})\n${shouldReorder ? "Remaining episodes will be re-numbered (1..N)." : "Episode numbers will remain unchanged."}`
     );
     if(!confirmed) return;
 
+    isBusy = true;
     try{
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_series_episode`, {
+        let deletedOk = false;
+
+        // 1. Try RPC first if it exists
+        const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_series_episode`, {
             method: "POST",
             headers: {
                 ...headers,
@@ -225,49 +280,111 @@ window.deleteSingleEpisode = async function(videoId, epTitle, seriesName){
             })
         });
 
-        if(!res.ok) throw new Error(await res.text());
-        const deleted = await res.json();
-
-        if(!deleted){
-            showToast("Episode not found or already deleted", true);
-            return;
+        if(rpcRes.ok){
+            const rpcResult = await rpcRes.json();
+            if(rpcResult === false){
+                showToast("Episode not found or already deleted", true);
+                return;
+            }
+            deletedOk = true;
+        } else {
+            // 2. Fallback to direct REST DELETE if RPC is missing or fails
+            const delRes = await fetch(
+                `${SUPABASE_URL}/rest/v1/videos?id=eq.${encodeURIComponent(videoId)}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        ...headers,
+                        "Prefer": "return=representation"
+                    }
+                }
+            );
+            if(!delRes.ok) throw new Error(await delRes.text());
+            const deletedRows = await delRes.json();
+            if(!Array.isArray(deletedRows) || deletedRows.length === 0){
+                throw new Error("0 rows deleted (check Supabase RLS DELETE policy or ID)");
+            }
+            if(shouldReorder){
+                await reorderRemainingEpisodes(seriesName);
+            }
+            deletedOk = true;
         }
 
-        showToast(`Deleted "${epTitle}"`);
-        await loadAllData();
+        if(deletedOk){
+            showToast(`Deleted "${epTitle}"`);
+            await loadAllData();
+        }
     } catch(err){
-        console.error(err);
+        console.error("Delete episode error:", err);
         showToast("Failed to delete episode: " + err.message, true);
+    } finally {
+        isBusy = false;
     }
-};
+}
 
-window.deleteEntireSeries = async function(seriesName){
+async function handleDeleteEntireSeries(groupKey, displayName, rawSeries, idsCsv){
+    if(isBusy) return;
     const confirmed = confirm(
-        `DELETE COMPLETE SERIES?\n\n"${seriesName}"\n\nAll episodes and their comments will be deleted permanently!`
+        `DELETE COMPLETE SERIES?\n\n"${displayName}"\n\nAll episodes and their comments will be deleted permanently!`
     );
     if(!confirmed) return;
 
+    isBusy = true;
     try{
+        const ids = idsCsv
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        const filterQuery = rawSeries
+            ? `series_title=eq.${encodeURIComponent(rawSeries)}`
+            : `id=in.(${ids.map(id => encodeURIComponent(id)).join(",")})`;
+
         const res = await fetch(
-            `${SUPABASE_URL}/rest/v1/videos?series_title=eq.${encodeURIComponent(seriesName)}`,
+            `${SUPABASE_URL}/rest/v1/videos?${filterQuery}`,
             {
                 method: "DELETE",
                 headers: {
                     ...headers,
-                    "Prefer": "return=minimal"
+                    "Prefer": "return=representation"
                 }
             }
         );
 
         if(!res.ok) throw new Error(await res.text());
-        openSeriesSet.delete(seriesName);
-        showToast(`Deleted series "${seriesName}"`);
+        const deletedRows = await res.json();
+
+        if(!Array.isArray(deletedRows) || deletedRows.length === 0){
+            throw new Error("0 rows deleted — check Supabase RLS policy for DELETE on 'videos'");
+        }
+
+        openSeriesSet.delete(groupKey);
+        showToast(`Deleted "${displayName}" (${deletedRows.length} item${deletedRows.length > 1 ? "s" : ""})`);
         await loadAllData();
     } catch(err){
-        console.error(err);
+        console.error("Delete series error:", err);
         showToast("Failed to delete series: " + err.message, true);
+    } finally {
+        isBusy = false;
     }
-};
+}
+
+document.getElementById("seriesContainer").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if(!btn) return;
+
+    const action = btn.dataset.action;
+    if(action === "toggle-panel"){
+        const key = btn.dataset.key;
+        if(openSeriesSet.has(key)) openSeriesSet.delete(key);
+        else openSeriesSet.add(key);
+        renderList();
+    } else if(action === "delete-episode"){
+        handleDeleteSingleEpisode(btn.dataset.id, btn.dataset.title, btn.dataset.series);
+    } else if(action === "delete-series"){
+        handleDeleteEntireSeries(btn.dataset.key, btn.dataset.name, btn.dataset.rawSeries, btn.dataset.ids);
+    }
+});
 
 document.getElementById("searchSeries").addEventListener("input", renderList);
 
