@@ -206,7 +206,6 @@ async function loadEpisodes() {
       EPISODES = [CURRENT_VIDEO];
     }
 
-    // Populate Dropdown
     select.innerHTML = "";
     EPISODES.forEach((episode, idx) => {
       const option = document.createElement("option");
@@ -219,7 +218,6 @@ async function loadEpisodes() {
       select.appendChild(option);
     });
 
-    // Populate Episode Number Tiles
     renderEpisodeGrid();
 
     const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
@@ -247,23 +245,27 @@ function openEpisode(id) {
   location.href = `Watch.html?id=${encodeURIComponent(id)}`;
 }
 
+// Load Top 10 Most Watched Other Series (Horizontal Scroll)
 async function loadRecommended() {
   const box = document.getElementById("recommended");
 
   try {
     const params = new URLSearchParams();
     params.set("select", "id,title,series_title,episode_number,thumbnail,views,created_at");
-    params.set("not.is.null", "");
     params.set("order", "views.desc");
-    params.set("limit", "300");
+    params.set("limit", "500");
 
     const res = await supabaseFetch("videos?" + params.toString());
     const data = await res.json();
 
+    const currentSeriesKey = CURRENT_VIDEO
+      ? (CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "").trim().toLowerCase()
+      : "";
+
     const groups = {};
     data.forEach((video) => {
       const name = (video.series_title || video.title || "Untitled").trim();
-      if (CURRENT_VIDEO && name === (CURRENT_VIDEO.series_title || CURRENT_VIDEO.title)) {
+      if (currentSeriesKey && name.toLowerCase() === currentSeriesKey) {
         return;
       }
 
@@ -279,15 +281,18 @@ async function loadRecommended() {
       groups[name].totalViews += Number(video.views || 0);
     });
 
-    const seriesList = Object.values(groups).sort((a, b) => b.totalViews - a.totalViews);
+    const top10Series = Object.values(groups)
+      .sort((a, b) => b.totalViews - a.totalViews)
+      .slice(0, 10);
+
     box.innerHTML = "";
 
-    if (!seriesList.length) {
+    if (!top10Series.length) {
       box.innerHTML = `<p class="text-xs text-gray-400 py-6">No other series found.</p>`;
       return;
     }
 
-    seriesList.slice(0, 20).forEach((series) => {
+    top10Series.forEach((series, idx) => {
       series.episodes.sort(
         (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
       );
@@ -296,10 +301,10 @@ async function loadRecommended() {
         series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
 
       const thumb = safeUrl(firstEpisode.thumbnail);
-      const pseudoRating = (8.0 + ((series.totalViews % 15) / 10)).toFixed(1);
+      const rank = idx + 1;
 
       const card = document.createElement("div");
-      card.className = "w-[155px] sm:w-[170px] lg:w-full shrink-0 cursor-pointer group";
+      card.className = "w-[155px] sm:w-[180px] shrink-0 snap-start cursor-pointer group";
 
       card.innerHTML = `
         <div class="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-surface border border-white/10">
@@ -309,10 +314,10 @@ async function loadRecommended() {
             loading="lazy"
             class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
           >
-          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-accent/40 text-accent text-[11px] font-bold">
-            ★ ${pseudoRating}
+          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-xs border border-accent/40 text-accent text-[11px] font-bold">
+            #${rank}
           </span>
-          <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold uppercase">
+          <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-xs text-white text-[10px] font-bold uppercase">
             TV
           </span>
           <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
@@ -324,10 +329,10 @@ async function loadRecommended() {
           ${series.name}
         </h3>
         <p class="mt-1 text-[11px] text-gray-400">
-          ${series.episodes.length} ep • ${series.totalViews.toLocaleString()} views
+          ${series.episodes.length} ep | ${series.totalViews.toLocaleString()} views
         </p>
         <div class="mt-1.5 flex items-center gap-1.5">
-          <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Anime</span>
+          <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Popular</span>
           <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Series</span>
         </div>
       `;
@@ -366,6 +371,20 @@ document.getElementById("toggleNamesBtn").addEventListener("click", () => {
   SHOW_EPISODE_NAMES = !SHOW_EPISODE_NAMES;
   document.getElementById("toggleNamesLabel").textContent = SHOW_EPISODE_NAMES ? "Numbers" : "Names";
   renderEpisodeGrid();
+});
+
+// Toggle Comments Box on "Episode X Comments" Click
+const toggleCommentsBtn = document.getElementById("toggleCommentsBtn");
+const commentsContainer = document.getElementById("commentsContainer");
+const commentChevron = document.getElementById("commentChevron");
+
+toggleCommentsBtn.addEventListener("click", () => {
+  const isHidden = commentsContainer.classList.toggle("hidden");
+  toggleCommentsBtn.setAttribute("aria-expanded", String(!isHidden));
+  commentChevron.classList.toggle("rotate-180", !isHidden);
+  if (!isHidden) {
+    document.getElementById("commentText")?.focus();
+  }
 });
 
 // Comments System
@@ -476,4 +495,3 @@ async function loadComments() {
 await loadVideo();
 loadComments();
 loadRecommended();
-                            
