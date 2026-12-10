@@ -81,7 +81,7 @@ function renderVideo(video) {
           <video
             src="${escaped}"
             autoplay
-            
+            muted
             playsinline
             preload="metadata">
           </video>
@@ -93,6 +93,33 @@ function renderVideo(video) {
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
 
+function triggerAutoPlay(container) {
+  const videoEl = container?.querySelector("video");
+  if (!videoEl) return;
+
+  videoEl.autoplay = true;
+  videoEl.muted = true;
+  const playPromise = videoEl.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {});
+  }
+}
+
+function attachNextEpisodeAutoPlay(container) {
+  const videoEl = container?.querySelector("video");
+  if (!videoEl) return;
+
+  videoEl.addEventListener("ended", () => {
+    if (!Array.isArray(EPISODES) || !EPISODES.length) return;
+    const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
+    if (currentIndex !== -1 && currentIndex < EPISODES.length - 1) {
+      const nextEp = EPISODES[currentIndex + 1];
+      if (nextEp?.id) {
+        openEpisode(nextEp.id);
+      }
+    }
+  });
+}
 
 async function loadVideo() {
   const playerEl = document.getElementById("player");
@@ -126,6 +153,8 @@ async function loadVideo() {
 
     document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
     playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
+    triggerAutoPlay(playerEl);
+    attachNextEpisodeAutoPlay(playerEl);
 
     seriesHeadingEl.innerText = seriesName;
     episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
@@ -274,7 +303,6 @@ async function loadEpisodes() {
     console.error("Episode loading error:", error);
   }
 }
-
 
 function openEpisode(id) {
   if (!id) return;
