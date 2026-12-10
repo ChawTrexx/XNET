@@ -6,12 +6,45 @@ const HEADERS = {
   "Authorization": "Bearer " + API_KEY
 };
 
+const HOME_PAGE_URL = "index.html";
+
 const rawId = new URLSearchParams(location.search).get("id");
 const videoId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
 
 let CURRENT_VIDEO = null;
 let EPISODES = [];
 let SHOW_EPISODE_NAMES = false;
+
+let activePiPVideo = null;
+let pipListenersAttached = false;
+let backGuardAttached = false;
+
+function goHome() {
+  location.replace(HOME_PAGE_URL);
+}
+
+function setupBackToHome() {
+  if (backGuardAttached) return;
+  backGuardAttached = true;
+
+  // Agar koi in-page back button ho to usse bhi seedha home pe bhejein
+  const pageBackBtn =
+    document.getElementById("backBtn") || document.querySelector("[data-back-home]");
+  if (pageBackBtn) {
+    pageBackBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      goHome();
+    });
+  }
+
+  // Browser back press par Episode 1 ke bajay seedha index.html pe le jaane ki koshish
+  try {
+    history.pushState({ watchHomeGuard: true }, "", location.href);
+    window.addEventListener("popstate", () => {
+      goHome();
+    });
+  } catch (e) {}
+}
 
 function safeUrl(value) {
   try {
@@ -81,7 +114,6 @@ function renderVideo(video) {
           <video
             src="${escaped}"
             autoplay
-            
             playsinline
             preload="metadata">
           </video>
@@ -121,6 +153,54 @@ function attachNextEpisodeAutoPlay(container) {
   });
 }
 
+async function enterPiPIfPlaying(videoEl) {
+  if (!videoEl) return;
+  if (!("pictureInPictureEnabled" in document)) return;
+  if (typeof videoEl.requestPictureInPicture !== "function") return;
+  if (videoEl.paused || videoEl.readyState === 0) return;
+  if (document.pictureInPictureElement === videoEl) return;
+
+  try {
+    await videoEl.requestPictureInPicture();
+  } catch (err) {
+    console.debug("PiP skipped:", err);
+  }
+}
+
+function setupAutoPiP(container) {
+  const videoEl = container?.querySelector("video");
+  activePiPVideo = videoEl || null;
+  if (!activePiPVideo) return;
+
+  if ("mediaSession" in navigator && CURRENT_VIDEO) {
+    const epNum = CURRENT_VIDEO.episode_number || 1;
+    const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
+    const thumb = safeUrl(CURRENT_VIDEO.thumbnail);
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `${seriesName} — Ep ${epNum}`,
+      artist: "AnimeHub",
+      artwork: thumb ? [{ src: thumb, sizes: "512x512", type: "image/jpeg" }] : []
+    });
+  }
+
+  if (!pipListenersAttached) {
+    pipListenersAttached = true;
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && activePiPVideo) {
+        enterPiPIfPlaying(activePiPVideo);
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (activePiPVideo) {
+        enterPiPIfPlaying(activePiPVideo);
+      }
+    });
+  }
+}
+
 async function loadVideo() {
   const playerEl = document.getElementById("player");
   const seriesHeadingEl = document.getElementById("seriesHeading");
@@ -155,6 +235,7 @@ async function loadVideo() {
     playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
     triggerAutoPlay(playerEl);
     attachNextEpisodeAutoPlay(playerEl);
+    setupAutoPiP(playerEl);
 
     seriesHeadingEl.innerText = seriesName;
     episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
@@ -304,9 +385,10 @@ async function loadEpisodes() {
   }
 }
 
+// Episode switch karne par history stack mein extra episode entry add nahi hogi
 function openEpisode(id) {
   if (!id) return;
-  location.href = `Watch.html?id=${encodeURIComponent(id)}`;
+  location.replace(`Watch.html?id=${encodeURIComponent(id)}`);
 }
 
 // Load Top 10 Most Watched Other Series (Horizontal Scroll)
@@ -556,46 +638,7 @@ async function loadComments() {
   }
 }
 
-async function enterPiPIfPlaying(videoEl) {
-  if (!videoEl) return;
-  if (!("pictureInPictureEnabled" in document)) return;
-  if (typeof videoEl.requestPictureInPicture !== "function") return;
-  if (videoEl.paused || videoEl.readyState === 0) return;
-  if (document.pictureInPictureElement === videoEl) return;
-
-  try {
-    await videoEl.requestPictureInPicture();
-  } catch (err) {
-    // Browser ne gesture/policy ki wajah se block kiya ho to silently ignore karein
-    console.debug("PiP skipped:", err);
-  }
-}
-
-function setupAutoPiP(container) {
-  const videoEl = container?.querySelector("video");
-  if (!videoEl) return;
-
-  // Media Session metadata (lock screen / PiP controls ke liye helpful)
-  if ("mediaSession" in navigator && CURRENT_VIDEO) {
-    const epNum = CURRENT_VIDEO.episode_number || 1;
-    const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
-    const thumb = safeUrl(CURRENT_VIDEO.thumbnail);
-
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${seriesName} — Ep ${epNum}`,
-      artist: "AnimeHub",
-      artwork: thumb ? [{ src: thumb, sizes: "512x512", type: "image/jpeg" }] : []
-    });
-  }
-
-  // User jab tab chhode ya window minimize kare
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      enterPiPIfPlaying(videoEl);
-    }
-  });
-}
-
+setupBackToHome();
 await loadVideo();
 loadComments();
 loadRecommended();
