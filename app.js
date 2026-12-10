@@ -1,0 +1,528 @@
+// Preserved Video Ad Script
+(function (oxb) {
+  const d = document;
+  const s = d.createElement("script");
+  const l = d.scripts[d.scripts.length - 1];
+
+  s.settings = oxb || {};
+  s.src = "//bogustrouble.com/bOXfVIs.dEGel/0yYMW/cd/Eesmx9VuvZEUNlJkGPWTAYc3/MzTfI/z/N/jugPt/NTjRc_xNMJjgMk2cOQQp";
+  s.async = true;
+  s.referrerPolicy = "no-referrer-when-downgrade";
+
+  l.parentNode.insertBefore(s, l);
+})({});
+
+// Supabase & UI Logic
+const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
+const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
+const FALLBACK_THUMB = "https://via.placeholder.com/600x400/141923/f4b41a?text=Anime+Hub";
+const PAGE_SIZE = 6;
+
+let VIDEOS = [];
+let SERIES = [];
+let ORDERED_SERIES = [];
+let HERO_LIST = [];
+let heroIndex = 0;
+let heroTimer = null;
+let currentPage = 1;
+let myList = loadMyList();
+
+function loadMyList() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("animehub_mylist") || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMyList() {
+  try {
+    localStorage.setItem("animehub_mylist", JSON.stringify(myList));
+  } catch {}
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function safeImage(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {}
+  return FALLBACK_THUMB;
+}
+
+function formatRating(views) {
+  const v = Number(views || 0);
+  if (v <= 0) return "8.5";
+  const score = Math.min(9.7, 6.5 + Math.log10(v + 1) * 0.65);
+  return score.toFixed(1);
+}
+
+function formatViews(views) {
+  const v = Number(views || 0);
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
+  return String(v);
+}
+
+function timeAgo(timestamp) {
+  if (!timestamp) return "New";
+  const diff = Math.floor((Date.now() - timestamp) / 1000);
+  if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+function updateWatchlistCountUI() {
+  const el = document.getElementById("drawerListCount");
+  if (el) el.textContent = String(myList.length);
+}
+
+function groupSeries() {
+  const groups = {};
+
+  for (const video of VIDEOS) {
+    const seriesName = (video.series_title || video.title || "Untitled").trim();
+
+    if (!groups[seriesName]) {
+      groups[seriesName] = {
+        series_title: seriesName,
+        episodes: [],
+        total_views: 0,
+        latest_date: 0,
+        oldest_date: Infinity
+      };
+    }
+
+    const group = groups[seriesName];
+    group.episodes.push(video);
+    group.total_views += Number(video.views || 0);
+
+    const ts = new Date(video.created_at).getTime() || 0;
+    group.latest_date = Math.max(group.latest_date, ts);
+    group.oldest_date = Math.min(group.oldest_date, ts);
+  }
+
+  SERIES = Object.values(groups).map(group => {
+    group.episodes.sort((a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999));
+    const firstEpisode = group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
+    const latestEpisode = group.episodes[group.episodes.length - 1];
+    const safeOldest = Number.isFinite(group.oldest_date) ? group.oldest_date : 0;
+
+    return {
+      ...group,
+      oldest_date: safeOldest,
+      firstEpisode,
+      latestEpisode,
+      rating: formatRating(group.total_views),
+      year: group.latest_date ? new Date(group.latest_date).getFullYear() : "2026"
+    };
+  });
+}
+
+async function fetchVideos() {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/videos?select=*&order=created_at.desc&limit=1000`,
+      {
+        headers: {
+          apikey: API_KEY,
+          Authorization: `Bearer ${API_KEY}`
+        }
+      }
+    );
+
+    if (!res.ok) throw new Error(await res.text());
+    VIDEOS = await res.json();
+    groupSeries();
+    initUI();
+  } catch (err) {
+    console.error("Supabase Error:", err);
+    document.getElementById("heroTitle").textContent = "Unable to load";
+  }
+}
+
+function updateHero(index) {
+  if (!HERO_LIST.length) return;
+  heroIndex = (index + HERO_LIST.length) % HERO_LIST.length;
+  const item = HERO_LIST[heroIndex];
+  const ep = item.firstEpisode;
+  const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
+
+  document.getElementById("heroBg").src = safeImage(ep.thumbnail);
+  document.getElementById("heroTitle").textContent = item.series_title;
+  document.getElementById("heroRating").textContent = `★ ${item.rating}`;
+  document.getElementById("heroYear").textContent = item.year;
+  document.getElementById("heroPlayBtn").href = watchUrl;
+  document.getElementById("heroDetailsBtn").onclick = () => openDetailsModal(item);
+}
+
+function startHeroAutoSlide() {
+  clearInterval(heroTimer);
+  heroTimer = setInterval(() => updateHero(heroIndex + 1), 6000);
+}
+
+function createTop10VideoCard(video, rank) {
+  const url = `Watch.html?id=${encodeURIComponent(video.id)}`;
+  const title = (video.series_title || video.title || "Untitled").trim();
+  const epTag = video.episode_number ? `Ep ${video.episode_number}` : "";
+  const viewsCount = Number(video.views || 0);
+  const rating = formatRating(viewsCount);
+  const rankSizeClass = rank >= 10 ? "text-[52px] -left-2.5" : "text-[62px] -left-1.5";
+
+  return `
+    <a href="${url}" title="${escapeHtml(title)}${epTag ? ` - ${epTag}` : ""} (${viewsCount.toLocaleString()} views)" class="relative flex-none w-[124px] snap-start no-underline text-inherit group pl-3">
+      <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface border border-white/10">
+        <img src="${escapeHtml(safeImage(video.thumbnail))}" loading="lazy" alt="${escapeHtml(title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+        <div class="absolute top-1.5 left-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-extrabold text-white border border-white/15">
+          ${rating}
+        </div>
+        <div class="absolute top-1.5 right-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-bold text-gold border border-white/15">
+          👁 ${formatViews(viewsCount)}
+        </div>
+        ${epTag ? `<div class="absolute bottom-1.5 right-1.5 bg-black/80 px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-200">${escapeHtml(epTag)}</div>` : ""}
+      </div>
+      <span class="rank-num absolute -bottom-1.5 ${rankSizeClass} z-10">${rank}</span>
+    </a>
+  `;
+}
+
+function createCatalogCard(series) {
+  const ep = series.latestEpisode || series.firstEpisode;
+  const url = `Watch.html?id=${encodeURIComponent(ep.id)}`;
+  const epNum = ep.episode_number
+    ? String(ep.episode_number).padStart(2, "0")
+    : String(series.episodes.length).padStart(2, "0");
+  const subtitle = `${series.series_title} (Season 1) [Ep${epNum} Added]`;
+
+  return `
+    <a href="${url}" class="no-underline text-inherit flex flex-col group">
+      <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface mb-2 border border-white/10">
+        <img src="${escapeHtml(safeImage(ep.thumbnail))}" loading="lazy" alt="${escapeHtml(series.series_title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+      </div>
+      <div class="text-xs font-semibold text-gray-100 leading-[1.35] line-clamp-3">
+        ${escapeHtml(subtitle)}
+      </div>
+    </a>
+  `;
+}
+
+function renderCatalogPage(page = 1) {
+  const totalPages = Math.max(1, Math.ceil(ORDERED_SERIES.length / PAGE_SIZE));
+  currentPage = Math.min(Math.max(1, page), totalPages);
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = ORDERED_SERIES.slice(start, start + PAGE_SIZE);
+
+  document.getElementById("latestPopularGrid").innerHTML = slice.length
+    ? slice.map(createCatalogCard).join("")
+    : `<p class="text-gray-400 col-span-2 text-sm">No anime found.</p>`;
+
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const bar = document.getElementById("paginationBar");
+  if (totalPages <= 1) {
+    bar.innerHTML = "";
+    return;
+  }
+
+  const pages = totalPages <= 5
+    ? Array.from({ length: totalPages }, (_, i) => i + 1)
+    : [1, 2, 3, "...", totalPages];
+
+  const btnBase = "min-w-[36px] h-9 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center border cursor-pointer transition";
+  let html = pages.map(p => {
+    if (p === "...") {
+      return `<span class="px-1.5 text-gray-400 text-xs font-bold">...</span>`;
+    }
+    const active = p === currentPage;
+    return `
+      <button type="button" data-page="${p}" class="${btnBase} ${active
+        ? "bg-gold text-gray-950 border-gold"
+        : "bg-surface text-gray-200 border-white/10 hover:border-white/25"}">
+        ${p}
+      </button>
+    `;
+  }).join("");
+
+  if (currentPage < totalPages) {
+    html += `
+      <button type="button" data-page="${currentPage + 1}" class="${btnBase} bg-surface text-gray-200 border-white/10 hover:border-white/25 gap-1">
+        <span>Next</span>
+        <span>»</span>
+      </button>
+    `;
+  }
+
+  bar.innerHTML = html;
+  bar.querySelectorAll("button[data-page]").forEach(btn => {
+    btn.onclick = () => {
+      renderCatalogPage(Number(btn.dataset.page));
+      document.getElementById("latestPopularHeading").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  });
+}
+
+function initUI() {
+  updateWatchlistCountUI();
+  if (!VIDEOS.length) return;
+
+  const byRecent = [...SERIES].sort((a, b) => b.latest_date - a.latest_date);
+  const byTrendingSeries = [...SERIES].sort((a, b) => b.total_views - a.total_views);
+  const top10VideosByViews = [...VIDEOS]
+    .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
+    .slice(0, 10);
+
+  document.getElementById("top10Carousel").innerHTML = top10VideosByViews
+    .map((video, idx) => createTop10VideoCard(video, idx + 1))
+    .join("");
+
+  HERO_LIST = byTrendingSeries.slice(0, 6);
+  updateHero(0);
+  startHeroAutoSlide();
+
+  const latestSeries = byRecent[0];
+  if (latestSeries) {
+    const epNum = latestSeries.latestEpisode.episode_number || latestSeries.episodes.length;
+    document.getElementById("nextUpText").textContent =
+      `${latestSeries.series_title} · Ep ${epNum} (${timeAgo(latestSeries.latest_date)})`;
+  }
+
+  ORDERED_SERIES = byRecent;
+  renderCatalogPage(1);
+}
+
+function toggleMyList(title) {
+  myList = myList.includes(title)
+    ? myList.filter(t => t !== title)
+    : [...myList, title];
+  saveMyList();
+  updateWatchlistCountUI();
+}
+
+function openDetailsModal(series) {
+  const ep = series.firstEpisode;
+  document.getElementById("modalTitle").textContent = series.series_title;
+  document.getElementById("modalMeta").textContent = `★ ${series.rating} • ${series.year} • ${series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
+  document.getElementById("modalDesc").textContent = ep.description || "Click Watch Now to start streaming episodes from this series.";
+  document.getElementById("modalWatchLink").href = `Watch.html?id=${encodeURIComponent(ep.id)}`;
+
+  const listBtn = document.getElementById("modalListBtn");
+  const refreshListBtn = () => {
+    listBtn.textContent = myList.includes(series.series_title) ? "✓ Saved" : "+ List";
+  };
+  refreshListBtn();
+  listBtn.onclick = () => {
+    toggleMyList(series.series_title);
+    refreshListBtn();
+  };
+
+  document.getElementById("modalShareBtn").onclick = () => shareSeries(series);
+
+  const modal = document.getElementById("detailsModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+document.getElementById("closeModalBtn").onclick = () => {
+  const modal = document.getElementById("detailsModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+};
+
+async function shareSeries(series) {
+  const url = `${window.location.origin}/Watch.html?id=${encodeURIComponent(series.firstEpisode.id)}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: series.series_title, text: `${series.series_title}\n${url}` });
+    } else {
+      prompt("Copy Link:", url);
+    }
+  } catch {}
+}
+
+function showGrid(title, items) {
+  document.getElementById("homeView").classList.add("hidden");
+  const gridView = document.getElementById("gridView");
+  gridView.classList.remove("hidden");
+  document.getElementById("gridViewTitle").textContent = title;
+  document.getElementById("gridContainer").innerHTML = items.length
+    ? items.map(createCatalogCard).join("")
+    : `<p class="text-gray-400 col-span-2 text-sm">No anime found.</p>`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showHome() {
+  document.getElementById("gridView").classList.add("hidden");
+  document.getElementById("homeView").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// Drawer Controls
+const drawer = document.getElementById("sideDrawer");
+const backdrop = document.getElementById("drawerBackdrop");
+
+function openDrawer() {
+  backdrop.classList.remove("hidden");
+  drawer.classList.remove("translate-x-full");
+}
+
+function closeDrawer() {
+  drawer.classList.add("translate-x-full");
+  backdrop.classList.add("hidden");
+}
+
+document.getElementById("openMenuBtn").onclick = openDrawer;
+document.getElementById("closeMenuBtn").onclick = closeDrawer;
+backdrop.onclick = closeDrawer;
+
+function navigateSection(tab) {
+  closeDrawer();
+  const routes = {
+    home: () => showHome(),
+    anime: () => showGrid("All Anime", [...SERIES].sort((a, b) => a.series_title.localeCompare(b.series_title))),
+    recent: () => showGrid("Recently Added", [...SERIES].sort((a, b) => b.latest_date - a.latest_date)),
+    classic: () => showGrid("Popular & Classic", [...SERIES].sort((a, b) => a.oldest_date - b.oldest_date)),
+    mylist: () => showGrid("My Watchlist", SERIES.filter(s => myList.includes(s.series_title))),
+    trending: () => showGrid("Trending & Top 10", [...SERIES].sort((a, b) => b.total_views - a.total_views))
+  };
+  routes[tab]?.();
+}
+
+document.querySelectorAll(".drawer-nav, footer [data-nav]").forEach(el => {
+  el.onclick = e => {
+    const tab = el.dataset.nav;
+    if (!tab) return;
+    if (el.tagName === "A") e.preventDefault();
+    navigateSection(tab);
+  };
+});
+
+function applyCatalogSort(sorter, headingHtml) {
+  ORDERED_SERIES = [...SERIES].sort(sorter);
+  document.getElementById("latestPopularHeading").innerHTML = headingHtml;
+  renderCatalogPage(1);
+}
+
+document.querySelectorAll(".chip-btn").forEach(btn => {
+  btn.onclick = () => {
+    const chip = btn.dataset.chip;
+    if (chip === "all") {
+      applyCatalogSort(
+        (a, b) => a.series_title.localeCompare(b.series_title),
+        `ALL <span class="text-gray-400 font-bold">/</span> ANIME`
+      );
+    } else if (chip === "trending") {
+      applyCatalogSort(
+        (a, b) => b.total_views - a.total_views,
+        `TRENDING <span class="text-gray-400 font-bold">/</span> POPULAR`
+      );
+    } else if (chip === "recent") {
+      applyCatalogSort(
+        (a, b) => b.latest_date - a.latest_date,
+        `LATEST <span class="text-gray-400 font-bold">/</span> POPULAR`
+      );
+    } else if (chip === "mylist") {
+      navigateSection("mylist");
+    }
+  };
+});
+
+document.getElementById("heroPrev").onclick = () => { updateHero(heroIndex - 1); startHeroAutoSlide(); };
+document.getElementById("heroNext").onclick = () => { updateHero(heroIndex + 1); startHeroAutoSlide(); };
+document.getElementById("homeLogoBtn").onclick = e => { e.preventDefault(); showHome(); };
+document.getElementById("backToHomeBtn").onclick = showHome;
+
+const top10Carousel = document.getElementById("top10Carousel");
+document.getElementById("top10Prev").onclick = () => top10Carousel.scrollBy({ left: -280, behavior: "smooth" });
+document.getElementById("top10Next").onclick = () => top10Carousel.scrollBy({ left: 280, behavior: "smooth" });
+
+document.querySelectorAll(".view-all").forEach(btn => {
+  btn.onclick = () => navigateSection("recent");
+});
+
+const searchWrap = document.getElementById("searchBarWrap");
+const searchInput = document.getElementById("searchInput");
+
+function openSearch() {
+  searchWrap.classList.remove("hidden");
+  searchInput.focus();
+}
+
+document.getElementById("toggleSearchBtn").onclick = () => {
+  searchWrap.classList.toggle("hidden");
+  if (!searchWrap.classList.contains("hidden")) searchInput.focus();
+};
+
+document.getElementById("footerSearchLink").onclick = e => {
+  e.preventDefault();
+  openSearch();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+document.getElementById("closeSearchBtn").onclick = () => {
+  searchWrap.classList.add("hidden");
+  searchInput.value = "";
+  showHome();
+};
+
+searchInput.addEventListener("input", () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) {
+    showHome();
+    return;
+  }
+  const filtered = SERIES.filter(s => s.series_title.toLowerCase().includes(q));
+  showGrid(`Search: "${searchInput.value}"`, filtered);
+});
+
+// Subtle Snow Particles
+const canvas = document.getElementById("snowCanvas");
+const ctx = canvas.getContext("2d");
+
+function resizeSnow() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeSnow);
+resizeSnow();
+
+const flakes = Array.from({ length: 24 }, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * canvas.height,
+  r: Math.random() * 2 + 1,
+  d: Math.random() * 0.5 + 0.2
+}));
+
+function drawSnow() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.beginPath();
+  for (const f of flakes) {
+    ctx.moveTo(f.x, f.y);
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    f.y += f.d;
+    if (f.y > canvas.height) {
+      f.y = -5;
+      f.x = Math.random() * canvas.width;
+    }
+  }
+  ctx.fill();
+  requestAnimationFrame(drawSnow);
+}
+drawSnow();
+
+fetchVideos();
+      
