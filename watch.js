@@ -81,7 +81,7 @@ function renderVideo(video) {
           <video
             src="${escaped}"
             autoplay
-            muted
+            
             playsinline
             preload="metadata">
           </video>
