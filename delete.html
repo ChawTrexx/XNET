@@ -16,137 +16,110 @@ tailwind.config = {
         extend: {
             colors: {
                 bg: '#07090e',
-                surface: '#0e121b',
-                surface2: '#151b28',
-                surface3: '#1c2436',
+                panel: '#101520',
+                panel2: '#161c2b',
+                panel3: '#1e263b',
                 primary: '#635bff',
                 danger: '#ef4444',
-                dangerHover: '#dc2626',
+                dangerDark: '#b91c1c',
                 gold: '#f59e0b',
                 emerald: '#10b981'
             },
             fontFamily: {
                 sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
-            },
-            boxShadow: {
-                panel: '0 10px 30px -10px rgba(0, 0, 0, 0.55)',
-                modal: '0 25px 60px -12px rgba(0, 0, 0, 0.8)'
             }
         }
     }
 }
 </script>
-<style>
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #07090e; }
-    ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-</style>
 </head>
 
-<body class="min-h-screen bg-[radial-gradient(ellipse_80%_45%_at_50%_-10%,rgba(239,68,68,0.14),transparent),radial-gradient(circle_at_85%_15%,rgba(99,91,255,0.09),transparent),#07090e] text-slate-100 font-sans antialiased selection:bg-danger/30 selection:text-white pb-16">
+<body class="min-h-screen bg-[radial-gradient(ellipse_80%_45%_at_50%_-10%,rgba(239,68,68,0.16),transparent),radial-gradient(circle_at_85%_15%,rgba(99,91,255,0.08),transparent),#07090e] text-gray-100 font-sans antialiased px-3.5 py-5 pb-16">
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 backdrop-blur-xl bg-bg/80 border-b border-white/[0.07]">
-        <div class="max-w-[880px] mx-auto px-4 py-3.5 flex items-center justify-between gap-4 flex-wrap">
-            <div class="flex items-center gap-3.5">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-danger via-red-600 to-rose-900 flex items-center justify-center shadow-lg shadow-danger/20 ring-1 ring-white/15 shrink-0">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-[16px] sm:text-[17px] font-bold tracking-tight text-white">Studio Content Removal</h1>
-                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-danger/15 text-red-300 border border-danger/30">Destructive</span>
-                    </div>
-                    <p class="text-xs text-slate-400 mt-0.5">Remove individual episodes or purge an entire series cleanly</p>
-                </div>
+    <!-- Top Header -->
+    <header class="max-w-[840px] mx-auto mb-5 bg-panel/90 backdrop-blur-md border border-white/10 rounded-2xl px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap shadow-xl">
+        <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-danger to-red-800 flex items-center justify-center font-extrabold text-sm text-white shadow-lg shadow-danger/25 ring-1 ring-white/15 shrink-0">
+                DEL
             </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="m-0 text-[16px] sm:text-[17px] font-bold tracking-tight text-white">Episode &amp; Series Delete Panel</h1>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-danger/15 text-red-300 border border-danger/30">Studio Admin</span>
+                </div>
+                <small class="block text-slate-400 text-xs mt-0.5">Manage individual episodes or remove full series</small>
+            </div>
+        </div>
 
-            <div class="flex items-center gap-2.5">
-                <button id="refreshBtn" type="button" title="Reload latest data" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-surface2 hover:bg-surface3 border border-white/[0.08] transition cursor-pointer">
-                    <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                    </svg>
-                    <span>Refresh</span>
-                </button>
-                <a href="admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-surface2 hover:bg-surface3 border border-white/[0.08] transition no-underline">
-                    <span>← Back to Upload</span>
-                </a>
-            </div>
+        <div class="flex items-center gap-2">
+            <button id="refreshBtn" type="button" title="Reload series and episodes" class="inline-flex items-center gap-1.5 text-slate-200 bg-panel2 hover:bg-panel3 border border-white/10 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+                <svg id="refreshIcon" class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Refresh</span>
+            </button>
+            <a href="admin.html" class="no-underline text-white bg-panel2 hover:bg-panel3 border border-white/10 px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition">
+                ← Back to Upload (admin.html)
+            </a>
         </div>
     </header>
 
-    <main class="max-w-[880px] mx-auto px-4 pt-6">
+    <div class="max-w-[840px] mx-auto">
 
-        <!-- Summary Metrics Row -->
-        <section class="grid grid-cols-3 gap-3 mb-5">
-            <div class="bg-surface/90 border border-white/[0.07] rounded-2xl px-4 py-3.5 shadow-panel">
-                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Series / Groups</div>
-                <div id="statSeries" class="text-xl sm:text-2xl font-extrabold text-white mt-1 tabular-nums">—</div>
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5 mb-4">
+            <div class="bg-panel/90 border border-white/10 rounded-2xl px-3.5 py-3">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Series</div>
+                <div id="statSeries" class="text-lg sm:text-xl font-extrabold text-white mt-0.5 tabular-nums">—</div>
             </div>
-            <div class="bg-surface/90 border border-white/[0.07] rounded-2xl px-4 py-3.5 shadow-panel">
-                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Total Episodes</div>
-                <div id="statEpisodes" class="text-xl sm:text-2xl font-extrabold text-white mt-1 tabular-nums">—</div>
+            <div class="bg-panel/90 border border-white/10 rounded-2xl px-3.5 py-3">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Episodes</div>
+                <div id="statEpisodes" class="text-lg sm:text-xl font-extrabold text-white mt-0.5 tabular-nums">—</div>
             </div>
-            <div class="bg-surface/90 border border-white/[0.07] rounded-2xl px-4 py-3.5 shadow-panel">
-                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Combined Views</div>
-                <div id="statViews" class="text-xl sm:text-2xl font-extrabold text-gold mt-1 tabular-nums">—</div>
+            <div class="bg-panel/90 border border-white/10 rounded-2xl px-3.5 py-3">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Total Views</div>
+                <div id="statViews" class="text-lg sm:text-xl font-extrabold text-gold mt-0.5 tabular-nums">—</div>
             </div>
-        </section>
+        </div>
 
-        <!-- Search & Reorder Toolbar -->
-        <section class="bg-surface/90 border border-white/[0.07] rounded-2xl p-3.5 mb-5 shadow-panel flex items-center justify-between gap-3 flex-wrap">
-            <div class="relative flex-1 min-w-[220px]">
+        <!-- Search & Reorder Bar -->
+        <div class="bg-panel/95 border border-white/10 rounded-2xl p-3.5 sm:px-[18px] sm:py-[15px] mb-4 flex items-center justify-between gap-3 flex-wrap shadow-lg">
+            <div class="relative flex-1 min-w-[210px]">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
                 </svg>
                 <input
                     type="text"
                     id="searchSeries"
-                    placeholder="Search series or title..."
-                    class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-surface2 border border-white/[0.08] text-sm text-white placeholder-slate-500 outline-none focus:border-danger/70 focus:ring-2 focus:ring-danger/20 transition">
+                    placeholder="Search series by name..."
+                    class="w-full pl-9 pr-8 py-2.5 rounded-xl border border-white/10 bg-panel2 text-white placeholder-slate-500 text-[13px] outline-none focus:border-danger focus:ring-2 focus:ring-danger/20 transition">
                 <button
                     type="button"
                     id="clearSearchBtn"
                     title="Clear search"
-                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
 
-            <label title="Automatically re-number remaining episodes 1, 2, 3... after deleting an episode" class="flex items-center gap-2.5 text-xs font-medium text-slate-300 bg-surface2 hover:bg-surface3 border border-white/[0.08] px-3.5 py-2.5 rounded-xl cursor-pointer select-none transition">
-                <input type="checkbox" id="reorderCheckbox" checked class="w-4 h-4 rounded accent-danger cursor-pointer">
-                <span>Auto-reorder episodes (1..N)</span>
+            <label title="Automatically re-number remaining episodes 1, 2, 3... after deleting an episode" class="flex items-center gap-2 text-xs font-medium text-slate-200 bg-panel2 hover:bg-panel3 border border-white/10 px-3.5 py-2.5 rounded-xl cursor-pointer select-none transition">
+                <input type="checkbox" id="reorderCheckbox" checked class="w-4 h-4 accent-danger cursor-pointer rounded">
+                <span>Auto-reorder remaining episodes (1..N)</span>
             </label>
-        </section>
+        </div>
 
-        <!-- Series List Container -->
-        <section id="seriesContainer" class="space-y-3.5">
-            <!-- Skeleton Loading -->
-            <div class="bg-surface border border-white/[0.07] rounded-2xl p-4 animate-pulse">
-                <div class="flex items-center gap-4">
-                    <div class="w-24 h-16 rounded-xl bg-surface2 shrink-0"></div>
-                    <div class="flex-1 space-y-2.5">
-                        <div class="h-4 bg-surface2 rounded w-2/5"></div>
-                        <div class="h-3 bg-surface2 rounded w-1/4"></div>
-                        <div class="flex gap-2 pt-1">
-                            <div class="h-8 bg-surface2 rounded-lg w-32"></div>
-                            <div class="h-8 bg-surface2 rounded-lg w-32"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
+        <!-- Series List -->
+        <div id="seriesContainer">
+            <p class="text-center text-slate-400 py-[30px] text-sm">Loading series and episodes...</p>
+        </div>
+    </div>
 
-    <!-- Custom Confirmation Modal -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm opacity-0 transition-opacity duration-150">
-        <div id="confirmBox" class="w-full max-w-md bg-surface border border-white/10 rounded-2xl p-5 shadow-modal scale-95 transition-transform duration-150">
-            <div class="flex items-start gap-3.5">
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-panel border border-white/15 rounded-2xl p-5 shadow-2xl">
+            <div class="flex items-start gap-3">
                 <div class="w-10 h-10 rounded-xl bg-danger/15 border border-danger/30 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8 14A2 2 0 004 21h16a2 2 0 001.71-3.14l-8-14a2 2 0 00-3.42 0z"/>
@@ -154,27 +127,24 @@ tailwind.config = {
                 </div>
                 <div class="min-w-0 flex-1">
                     <h2 id="modalTitle" class="text-base font-bold text-white">Confirm Deletion</h2>
-                    <p id="modalDescription" class="text-xs sm:text-[13px] text-slate-300 mt-1.5 leading-relaxed whitespace-pre-line"></p>
-                    <div id="modalNote" class="mt-3 text-xs px-3 py-2 rounded-xl bg-surface2 border border-white/[0.07] text-slate-400"></div>
+                    <p id="modalBody" class="text-xs sm:text-[13px] text-slate-300 mt-1.5 leading-relaxed whitespace-pre-line"></p>
+                    <p id="modalSubnote" class="text-xs text-slate-400 mt-2.5 bg-panel2 border border-white/10 rounded-xl px-3 py-2"></p>
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 mt-5 pt-4 border-t border-white/[0.07]">
-                <button type="button" id="modalCancelBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-surface2 hover:bg-surface3 border border-white/[0.08] transition cursor-pointer">
+            <div class="flex items-center justify-end gap-2.5 mt-5 pt-3.5 border-t border-white/10">
+                <button type="button" id="modalCancel" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-200 bg-panel2 hover:bg-panel3 border border-white/10 transition cursor-pointer">
                     Cancel
                 </button>
-                <button type="button" id="modalConfirmBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-danger hover:bg-dangerHover shadow-lg shadow-danger/25 transition cursor-pointer">
-                    Yes, Delete
+                <button type="button" id="modalConfirm" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-danger hover:bg-dangerDark transition cursor-pointer">
+                    Delete
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-5 bg-surface2/95 backdrop-blur-md text-white border border-white/15 px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-semibold opacity-0 pointer-events-none transition-all duration-200 z-50 shadow-modal flex items-center gap-2 max-w-[92vw]">
-        <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald shrink-0"></span>
-        <span id="toastText"></span>
-    </div>
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-[22px] left-1/2 -translate-x-1/2 translate-y-5 bg-panel2 text-white border border-white/15 px-[18px] py-[11px] rounded-xl text-[13px] font-semibold opacity-0 pointer-events-none transition-all duration-200 z-50 shadow-[0_12px_30px_rgba(0,0,0,0.5)] max-w-[92vw] text-center"></div>
 
 <script type="module">
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -202,13 +172,8 @@ function escapeHTML(value){
 
 function showToast(msg, isError = false){
     const toast = document.getElementById("toast");
-    const toastText = document.getElementById("toastText");
-    const toastDot = document.getElementById("toastDot");
-
-    toastText.textContent = msg;
-    toastDot.className = `w-2 h-2 rounded-full shrink-0 ${isError ? "bg-danger" : "bg-emerald"}`;
-    toast.style.borderColor = isError ? "rgba(239,68,68,0.55)" : "rgba(16,185,129,0.45)";
-
+    toast.textContent = msg;
+    toast.style.borderColor = isError ? "rgba(239,68,68,0.6)" : "rgba(34,197,94,0.5)";
     toast.classList.remove("opacity-0", "translate-y-5");
     toast.classList.add("opacity-100", "translate-y-0");
     clearTimeout(window._toastTimer);
@@ -218,87 +183,52 @@ function showToast(msg, isError = false){
     }, 3200);
 }
 
-function openConfirmModal({ title, description, note, confirmLabel = "Delete" }){
+function confirmAction({ title, body, subnote, confirmText = "Delete" }){
     return new Promise((resolve) => {
         const modal = document.getElementById("confirmModal");
-        const box = document.getElementById("confirmBox");
         const titleEl = document.getElementById("modalTitle");
-        const descEl = document.getElementById("modalDescription");
-        const noteEl = document.getElementById("modalNote");
-        const cancelBtn = document.getElementById("modalCancelBtn");
-        const confirmBtn = document.getElementById("modalConfirmBtn");
+        const bodyEl = document.getElementById("modalBody");
+        const subnoteEl = document.getElementById("modalSubnote");
+        const cancelBtn = document.getElementById("modalCancel");
+        const confirmBtn = document.getElementById("modalConfirm");
 
         titleEl.textContent = title;
-        descEl.textContent = description;
-        noteEl.textContent = note;
-        confirmBtn.textContent = confirmLabel;
+        bodyEl.textContent = body;
+        subnoteEl.textContent = subnote;
+        confirmBtn.textContent = confirmText;
 
         modal.classList.remove("hidden");
         modal.classList.add("flex");
-        requestAnimationFrame(() => {
-            modal.classList.remove("opacity-0");
-            box.classList.remove("scale-95");
-            box.classList.add("scale-100");
-        });
 
-        function cleanup(result){
-            modal.classList.add("opacity-0");
-            box.classList.remove("scale-100");
-            box.classList.add("scale-95");
-            setTimeout(() => {
-                modal.classList.add("hidden");
-                modal.classList.remove("flex");
-            }, 150);
+        function finish(val){
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
             cancelBtn.removeEventListener("click", onCancel);
             confirmBtn.removeEventListener("click", onConfirm);
             modal.removeEventListener("click", onBackdrop);
-            document.removeEventListener("keydown", onEsc);
-            resolve(result);
+            document.removeEventListener("keydown", onKey);
+            resolve(val);
         }
 
-        function onCancel(){ cleanup(false); }
-        function onConfirm(){ cleanup(true); }
-        function onBackdrop(e){ if(e.target === modal) cleanup(false); }
-        function onEsc(e){ if(e.key === "Escape") cleanup(false); }
+        function onCancel(){ finish(false); }
+        function onConfirm(){ finish(true); }
+        function onBackdrop(e){ if(e.target === modal) finish(false); }
+        function onKey(e){ if(e.key === "Escape") finish(false); }
 
         cancelBtn.addEventListener("click", onCancel);
         confirmBtn.addEventListener("click", onConfirm);
         modal.addEventListener("click", onBackdrop);
-        document.addEventListener("keydown", onEsc);
+        document.addEventListener("keydown", onKey);
     });
 }
 
-function updateStats(groupCount){
+function updateStats(seriesCount){
     const totalEpisodes = allVideos.length;
     const totalViews = allVideos.reduce((sum, v) => sum + Number(v.views || 0), 0);
 
-    document.getElementById("statSeries").textContent = groupCount.toLocaleString();
+    document.getElementById("statSeries").textContent = seriesCount.toLocaleString();
     document.getElementById("statEpisodes").textContent = totalEpisodes.toLocaleString();
     document.getElementById("statViews").textContent = totalViews.toLocaleString();
-}
-
-function getGroupKey(v){
-    const rawSeries = (v.series_title || "").trim();
-    if(rawSeries) return { key: `series:${rawSeries}`, displayName: rawSeries, rawSeries };
-    const rawTitle = (v.title || "Untitled").trim();
-    return { key: `standalone:${v.id}`, displayName: rawTitle, rawSeries: null };
-}
-
-function buildGroups(){
-    const groups = new Map();
-    allVideos.forEach(v => {
-        const info = getGroupKey(v);
-        if(!groups.has(info.key)){
-            groups.set(info.key, {
-                key: info.key,
-                displayName: info.displayName,
-                rawSeries: info.rawSeries,
-                items: []
-            });
-        }
-        groups.get(info.key).items.push(v);
-    });
-    return Array.from(groups.values());
 }
 
 async function loadAllData(){
@@ -317,15 +247,17 @@ async function loadAllData(){
         renderList();
     } catch(err){
         console.error("Load error:", err);
-        container.innerHTML = `
-            <div class="bg-surface border border-danger/30 rounded-2xl p-6 text-center">
-                <p class="text-sm font-semibold text-red-300">Failed to load content</p>
-                <p class="text-xs text-slate-400 mt-1">${escapeHTML(err.message)}</p>
-            </div>
-        `;
+        container.innerHTML = `<p class="text-center text-red-300 bg-panel border border-danger/30 rounded-2xl py-[30px] px-4 text-sm">Failed to load data: ${escapeHTML(err.message)}</p>`;
     } finally {
         refreshIcon.classList.remove("animate-spin");
     }
+}
+
+function getGroupKey(v){
+    const rawSeries = (v.series_title || "").trim();
+    if(rawSeries) return { key: `series:${rawSeries}`, displayName: rawSeries, rawSeries };
+    const rawTitle = (v.title || "Untitled").trim();
+    return { key: `standalone:${v.id}`, displayName: rawTitle, rawSeries: null };
 }
 
 function renderList(){
@@ -336,22 +268,31 @@ function renderList(){
 
     clearBtn.classList.toggle("hidden", !query);
 
-    const allGroups = buildGroups();
-    updateStats(allGroups.length);
+    const groups = new Map();
+    allVideos.forEach(v => {
+        const info = getGroupKey(v);
+        if(!groups.has(info.key)){
+            groups.set(info.key, {
+                key: info.key,
+                displayName: info.displayName,
+                rawSeries: info.rawSeries,
+                items: []
+            });
+        }
+        groups.get(info.key).items.push(v);
+    });
 
-    const groupList = allGroups.filter(g =>
+    const allGroupList = Array.from(groups.values());
+    updateStats(allGroupList.length);
+
+    const groupList = allGroupList.filter(g =>
         !query ||
         g.displayName.toLowerCase().includes(query) ||
         g.items.some(ep => (ep.title || "").toLowerCase().includes(query))
     );
 
     if(!groupList.length){
-        container.innerHTML = `
-            <div class="bg-surface/80 border border-white/[0.07] rounded-2xl py-12 px-4 text-center">
-                <p class="text-sm font-semibold text-slate-300">No matching series or episodes found</p>
-                <p class="text-xs text-slate-500 mt-1">Try adjusting your search filter or refresh the list.</p>
-            </div>
-        `;
+        container.innerHTML = '<p class="text-center text-slate-400 bg-panel/70 border border-white/10 rounded-2xl py-[34px] px-4 text-sm">No series found.</p>';
         return;
     }
 
@@ -367,24 +308,250 @@ function renderList(){
         if(isPreselected) openSeriesSet.add(group.key);
 
         const episodesHTML = episodes.map(ep => `
-            <div class="group/ep flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface2/90 hover:bg-surface3/90 border border-white/[0.06] rounded-xl transition">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <span class="px-2 py-1 rounded-lg bg-gold/15 text-gold border border-gold/25 text-[11px] font-bold shrink-0 tabular-nums">
-                        EP ${escapeHTML(ep.episode_number ?? "-")}
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[13px] font-semibold text-white truncate">${escapeHTML(ep.title)}</div>
-                        <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap tabular-nums">
-                            <span>#${escapeHTML(ep.id)}</span>
-                            <span>•</span>
-                            <span>${Number(ep.views || 0).toLocaleString()} views</span>
-                            <span>•</span>
-                            <span class="uppercase tracking-wide text-[10px] text-slate-500">${escapeHTML(ep.type || "video")}</span>
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-panel2 hover:bg-panel3/80 border border-white/10 rounded-xl mt-2 transition">
+                <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-semibold text-white break-words">${escapeHTML(ep.title)}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">ID #${escapeHTML(ep.id)} • ${Number(ep.views || 0).toLocaleString()} views • ${escapeHTML(ep.type || "video")}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="bg-gold/15 text-gold border border-gold/25 px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums">EP ${escapeHTML(ep.episode_number ?? "-")}</span>
+                    <button
+                        type="button"
+                        data-action="delete-episode"
+                        data-id="${escapeHTML(ep.id)}"
+                        data-title="${escapeHTML(ep.title)}"
+                        data-series="${escapeHTML(group.displayName)}"
+                        ${isBusy ? "disabled" : ""}
+                        class="border-0 rounded-[9px] font-semibold bg-danger hover:bg-dangerDark disabled:opacity-50 text-white px-[11px] py-[7px] text-xs cursor-pointer transition">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        `).join("");
+
+        return `
+            <div class="bg-panel/95 border ${isPreselected ? "border-danger/60 ring-2 ring-danger/20" : "border-white/10"} rounded-2xl mb-3.5 overflow-hidden shadow-lg transition">
+                <div class="flex items-center gap-3.5 p-3.5 sm:p-4">
+                    <img src="${escapeHTML(thumb)}" onerror="this.src='https://placehold.co/88x64/161c2b/94a3b8?text=No+Img'" alt="" class="w-[92px] h-[66px] object-cover rounded-xl bg-black border border-white/10 shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[15px] font-bold text-white break-words mb-1">${escapeHTML(group.displayName)}</div>
+                        <div class="text-xs text-slate-400 tabular-nums">${episodes.length} Episodes • ${totalViews.toLocaleString()} Total Views</div>
+                        <div class="flex gap-2 flex-wrap mt-2.5">
+                            <button
+                                type="button"
+                                data-action="toggle-panel"
+                                data-index="${index}"
+                                data-key="${escapeHTML(group.key)}"
+                                class="rounded-[9px] font-semibold bg-panel2 hover:bg-panel3 text-white border border-white/10 px-3 py-2 text-xs cursor-pointer transition">
+                                ${isOpen ? "Hide Episodes" : `Manage Episodes (${episodes.length})`}
+                            </button>
+                            <button
+                                type="button"
+                                data-action="delete-series"
+                                data-key="${escapeHTML(group.key)}"
+                                data-name="${escapeHTML(group.displayName)}"
+                                data-raw-series="${escapeHTML(group.rawSeries ?? "")}"
+                                data-ids="${escapeHTML(episodes.map(e => e.id).join(","))}"
+                                ${isBusy ? "disabled" : ""}
+                                class="rounded-[9px] font-semibold bg-danger/15 hover:bg-danger disabled:opacity-50 text-red-300 hover:text-white border border-danger/40 px-3 py-2 text-xs cursor-pointer transition">
+                                Delete Entire Series
+                            </button>
                         </div>
                     </div>
                 </div>
-                <button
-                    type="button"
-                    data-action="delete-episode"
-                    data-id="${escapeHTML(ep.id)}"
-                  
+                <div id="panel-${index}" class="${isOpen ? "block" : "hidden"} px-3.5 sm:px-4 pb-4 pt-3 border-t border-white/10 bg-bg/50">
+                    ${episodesHTML}
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+async function reorderRemainingEpisodes(seriesTitle){
+    if(!seriesTitle) return;
+
+    const listRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/videos?series_title=eq.${encodeURIComponent(seriesTitle)}&select=id,episode_number,created_at&order=episode_number.asc.nullslast,created_at.asc`,
+        { headers }
+    );
+    if(!listRes.ok) throw new Error(await listRes.text());
+
+    const remaining = await listRes.json();
+    for(let i = 0; i < remaining.length; i++){
+        const ep = remaining[i];
+        const nextNum = i + 1;
+        if(Number(ep.episode_number) !== nextNum){
+            const patchRes = await fetch(
+                `${SUPABASE_URL}/rest/v1/videos?id=eq.${encodeURIComponent(ep.id)}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        ...headers,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+                    body: JSON.stringify({ episode_number: nextNum })
+                }
+            );
+            if(!patchRes.ok) throw new Error(await patchRes.text());
+        }
+    }
+}
+
+async function handleDeleteSingleEpisode(videoId, epTitle, seriesName){
+    if(isBusy) return;
+    const shouldReorder = document.getElementById("reorderCheckbox").checked;
+    const confirmed = await confirmAction({
+        title: "Delete Episode?",
+        body: `Series: ${seriesName}\nEpisode: ${epTitle} (ID #${videoId})`,
+        subnote: shouldReorder
+            ? "Remaining episodes will be re-numbered (1..N)."
+            : "Episode numbers will remain unchanged.",
+        confirmText: "Delete Episode"
+    });
+    if(!confirmed) return;
+
+    isBusy = true;
+    renderList();
+    try{
+        let deletedOk = false;
+
+        // 1. Try RPC first if it exists
+        const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_series_episode`, {
+            method: "POST",
+            headers: {
+                ...headers,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                p_video_id: Number(videoId),
+                p_reorder: shouldReorder
+            })
+        });
+
+        if(rpcRes.ok){
+            const rpcResult = await rpcRes.json();
+            if(rpcResult === false){
+                showToast("Episode not found or already deleted", true);
+                return;
+            }
+            deletedOk = true;
+        } else {
+            // 2. Fallback to direct REST DELETE if RPC is missing or fails
+            const delRes = await fetch(
+                `${SUPABASE_URL}/rest/v1/videos?id=eq.${encodeURIComponent(videoId)}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        ...headers,
+                        "Prefer": "return=representation"
+                    }
+                }
+            );
+            if(!delRes.ok) throw new Error(await delRes.text());
+            const deletedRows = await delRes.json();
+            if(!Array.isArray(deletedRows) || deletedRows.length === 0){
+                throw new Error("0 rows deleted (check Supabase RLS DELETE policy or ID)");
+            }
+            if(shouldReorder){
+                await reorderRemainingEpisodes(seriesName);
+            }
+            deletedOk = true;
+        }
+
+        if(deletedOk){
+            showToast(`Deleted "${epTitle}"`);
+            await loadAllData();
+        }
+    } catch(err){
+        console.error("Delete episode error:", err);
+        showToast("Failed to delete episode: " + err.message, true);
+    } finally {
+        isBusy = false;
+        renderList();
+    }
+}
+
+async function handleDeleteEntireSeries(groupKey, displayName, rawSeries, idsCsv){
+    if(isBusy) return;
+    const confirmed = await confirmAction({
+        title: "Delete Complete Series?",
+        body: `"${displayName}"`,
+        subnote: "All episodes and their comments will be deleted permanently!",
+        confirmText: "Delete Series"
+    });
+    if(!confirmed) return;
+
+    isBusy = true;
+    renderList();
+    try{
+        const ids = idsCsv
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        const filterQuery = rawSeries
+            ? `series_title=eq.${encodeURIComponent(rawSeries)}`
+            : `id=in.(${ids.map(id => encodeURIComponent(id)).join(",")})`;
+
+        const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/videos?${filterQuery}`,
+            {
+                method: "DELETE",
+                headers: {
+                    ...headers,
+                    "Prefer": "return=representation"
+                }
+            }
+        );
+
+        if(!res.ok) throw new Error(await res.text());
+        const deletedRows = await res.json();
+
+        if(!Array.isArray(deletedRows) || deletedRows.length === 0){
+            throw new Error("0 rows deleted — check Supabase RLS policy for DELETE on 'videos'");
+        }
+
+        openSeriesSet.delete(groupKey);
+        showToast(`Deleted "${displayName}" (${deletedRows.length} item${deletedRows.length > 1 ? "s" : ""})`);
+        await loadAllData();
+    } catch(err){
+        console.error("Delete series error:", err);
+        showToast("Failed to delete series: " + err.message, true);
+    } finally {
+        isBusy = false;
+        renderList();
+    }
+}
+
+document.getElementById("seriesContainer").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if(!btn) return;
+
+    const action = btn.dataset.action;
+    if(action === "toggle-panel"){
+        const key = btn.dataset.key;
+        if(openSeriesSet.has(key)) openSeriesSet.delete(key);
+        else openSeriesSet.add(key);
+        renderList();
+    } else if(action === "delete-episode"){
+        handleDeleteSingleEpisode(btn.dataset.id, btn.dataset.title, btn.dataset.series);
+    } else if(action === "delete-series"){
+        handleDeleteEntireSeries(btn.dataset.key, btn.dataset.name, btn.dataset.rawSeries, btn.dataset.ids);
+    }
+});
+
+document.getElementById("searchSeries").addEventListener("input", renderList);
+document.getElementById("clearSearchBtn").addEventListener("click", () => {
+    const input = document.getElementById("searchSeries");
+    input.value = "";
+    renderList();
+    input.focus();
+});
+document.getElementById("refreshBtn").addEventListener("click", loadAllData);
+
+loadAllData();
+</script>
+
+</body>
+</html>
