@@ -113,50 +113,35 @@
 <body class="min-h-screen bg-bg text-gray-100 font-sans antialiased selection:bg-accent selection:text-black">
 
   <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-40 bg-bg/85 backdrop-blur-xl border-b border-white/[0.07]">
-    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-15 flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-2 no-underline group">
-        <span class="w-2 h-2 rounded-full bg-accent shadow-glowAccent group-hover:scale-125 transition"></span>
-        <span class="text-xl font-black tracking-tight">
-          <span class="text-white">Anime</span><span class="text-accent">Hub</span>
-        </span>
+  
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-bg/95 backdrop-blur-md border-b border-white/5">
+    <div class="max-w-[1280px] mx-auto px-4 h-14 flex items-center justify-between">
+      <a href="index.html" class="flex items-center no-underline text-xl font-extrabold tracking-tight">
+        <span class="text-white">Anime</span><span class="text-accent">Hub</span>
       </a>
 
-      <div class="flex items-center gap-2.5 sm:gap-3">
-        <a
-          href="index.html"
-          aria-label="Search"
-          class="w-9 h-9 rounded-xl bg-card/90 hover:bg-surface border border-white/[0.08] flex items-center justify-center text-gray-300 hover:text-accent transition"
-        >
-          <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <div class="flex items-center gap-4">
+        <a href="index.html" aria-label="Search" class=" hidden text-gray-200 hover:text-accent transition p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="7"></circle>
             <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
           </svg>
         </a>
 
-        <button
-          id="menuBtn"
-          type="button"
-          aria-label="Menu"
-          class="w-9 h-9 rounded-xl bg-card/90 hover:bg-surface border border-white/[0.08] flex items-center justify-center text-gray-200 hover:text-accent transition cursor-pointer"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <button id="menuBtn" type="button" aria-label="Menu" class="text-gray-200 hover:text-accent transition p-1 cursor-pointer">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
           </svg>
         </button>
       </div>
     </div>
 
-    <!-- Collapsible Navigation Drawer -->
-    <div id="mobileMenu" class="hidden border-t border-white/[0.07] bg-card/95 backdrop-blur-xl px-4 sm:px-6 py-3">
-      <div class="max-w-[1280px] mx-auto flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-semibold">
-        <a href="index.html" class="px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceHover border border-white/[0.06] text-gray-200 transition">
-          Home
-        </a>
-        <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-accentSoft hover:bg-accent/25 border border-accent/30 text-accent transition">
-          Upload
-        </a>
-        <button id="shareBtn" type="button" class="px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceHover border border-white/[0.06] text-gray-200 transition cursor-pointer">
+    <div id="mobileMenu" class="hidden border-t border-white/10 bg-card px-4 py-3">
+      <div class="max-w-[1280px] mx-auto flex flex-wrap items-center gap-3 text-sm font-medium">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover text-gray-200 transition">Home</a>
+        <a href="admin.html" class="px-3 py-1.5 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent transition">Upload</a>
+        <button id="shareBtn" type="button" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover text-gray-200 transition cursor-pointer">
           Share Link
         </button>
       </div>
