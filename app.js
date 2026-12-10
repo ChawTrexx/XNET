@@ -148,29 +148,80 @@ async function fetchVideos() {
     initUI();
   } catch (err) {
     console.error("Supabase Error:", err);
-    document.getElementById("heroTitle").textContent = "Unable to load";
+    const track = document.getElementById("heroTrack");
+    if (track) {
+      track.innerHTML = `
+        <div class="relative w-full h-full shrink-0 flex items-center px-5 bg-surface">
+          <h1 class="font-black uppercase text-xl text-white">Unable to load</h1>
+        </div>
+      `;
+    }
   }
+}
+
+function renderHeroSlides() {
+  const track = document.getElementById("heroTrack");
+  if (!track || !HERO_LIST.length) return;
+
+  track.innerHTML = HERO_LIST.map(item => {
+    const ep = item.firstEpisode || item.latestEpisode;
+    const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
+    const thumbUrl = safeImage(ep.thumbnail);
+
+    return `
+      <div class="relative w-full h-full shrink-0 overflow-hidden">
+        <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.series_title)}" class="w-full h-full object-cover object-center block" />
+        <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent z-[1]"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-bg/65 via-transparent to-black/20 z-[1]"></div>
+
+        <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[74%]">
+          <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] line-clamp-3">
+            ${escapeHtml(item.series_title)}
+          </h1>
+
+          <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+            <span class="text-gold inline-flex items-center gap-1">★ ${escapeHtml(item.rating)}</span>
+            <span class="text-white/95">${escapeHtml(item.year)}</span>
+          </div>
+
+          <div>
+            <a href="${escapeHtml(watchUrl)}" class="inline-flex items-center gap-2.5 bg-gold hover:bg-goldDark text-gray-950 font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-lg active:scale-[0.98] transition">
+              <span class="text-xs">▶</span>
+              <span>Watch Now</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  updateHero(0);
 }
 
 function updateHero(index) {
   if (!HERO_LIST.length) return;
   heroIndex = (index + HERO_LIST.length) % HERO_LIST.length;
-  const item = HERO_LIST[heroIndex];
-  const ep = item.firstEpisode;
-  const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
-
-  document.getElementById("heroBg").src = safeImage(ep.thumbnail);
-  document.getElementById("heroTitle").textContent = item.series_title;
-  document.getElementById("heroRating").textContent = `★ ${item.rating}`;
-  document.getElementById("heroYear").textContent = item.year;
-  document.getElementById("heroPlayBtn").href = watchUrl;
-  document.getElementById("heroDetailsBtn").onclick = () => openDetailsModal(item);
+  const track = document.getElementById("heroTrack");
+  if (track) {
+    track.style.transform = `translate3d(-${heroIndex * 100}%, 0, 0)`;
+  }
 }
 
 function startHeroAutoSlide() {
   clearInterval(heroTimer);
-  heroTimer = setInterval(() => updateHero(heroIndex + 1), 6000);
+  if (HERO_LIST.length > 1) {
+    heroTimer = setInterval(() => updateHero(heroIndex + 1), 4500);
+  }
 }
+
+// Pause auto-slide while tab is hidden
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    clearInterval(heroTimer);
+  } else if (HERO_LIST.length) {
+    startHeroAutoSlide();
+  }
+});
 
 // High-quality Top 10 Full Series Card
 function createTop10SeriesCard(series, rank) {
@@ -302,7 +353,7 @@ function initUI() {
     .join("");
 
   HERO_LIST = byTrendingSeries.slice(0, 6);
-  updateHero(0);
+  renderHeroSlides();
   startHeroAutoSlide();
 
   const latestSeries = byRecent[0];
