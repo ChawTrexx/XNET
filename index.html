@@ -95,41 +95,81 @@
   <!-- Subtle Winter Snow Canvas -->
   <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-40"></canvas>
 
-  <!-- Top Sticky Header -->
-  <header class="sticky top-0 w-full bg-bg/95 backdrop-blur-md border-b border-white/10 z-50">
-    <div class="max-w-[720px] mx-auto px-4 h-14 flex items-center justify-between">
-      <a href="#" id="homeLogoBtn" class="flex items-baseline gap-0.5 font-black text-[22px] tracking-tight">
-        <span class="text-white">Anime</span>
-        <span class="text-gold">Hub</span>
-      </a>
 
-      <div class="flex items-center gap-3">
-        <button type="button" id="toggleSearchBtn" aria-label="Search" class="text-white hover:text-gold p-1.5 transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7.5" />
-            <path d="m20 20-3.8-3.8" />
-          </svg>
-        </button>
-        <button type="button" id="openMenuBtn" aria-label="Menu" class="text-white hover:text-gold p-1.5 transition">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </div>
-    </div>
 
-    <!-- Expandable Search Bar -->
-    <div id="searchBarWrap" class="hidden max-w-[720px] mx-auto px-4 pb-3">
-      <div class="bg-surface border border-white/15 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-xl">
-        <svg class="w-4 h-4 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
+  
+
+<!-- Top Sticky Header -->
+<header class="sticky top-0 w-full bg-[#09090b]/90 backdrop-blur-xl border-b border-white/[0.08] z-50 transition-colors">
+  <div class="max-w-[720px] mx-auto px-4 h-14 flex items-center justify-between">
+    <!-- Brand Logo -->
+    <a href="#" id="homeLogoBtn" class="group flex items-baseline gap-0.5 font-black text-[22px] tracking-tight select-none focus:outline-none">
+      <span class="text-zinc-100 group-hover:text-white transition-colors">Anime</span>
+      <span class="text-gold drop-shadow-[0_0_12px_rgba(245,176,65,0.25)]">Hub</span>
+    </a>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        id="toggleSearchBtn"
+        aria-label="Search"
+        aria-expanded="false"
+        class="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-200 hover:text-gold hover:bg-white/[0.06] active:scale-95 transition"
+      >
+        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="m20 20-3.8-3.8" />
         </svg>
-        <input type="text" id="searchInput" placeholder="Search anime series..." autocomplete="off" class="flex-1 bg-transparent text-white text-sm outline-none placeholder:text-gray-500" />
-        <button type="button" id="closeSearchBtn" aria-label="Close search" class="text-gray-400 hover:text-white text-sm px-1">✕</button>
-      </div>
+      </button>
+
+      <button
+        type="button"
+        id="openMenuBtn"
+        aria-label="Menu"
+        class="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-200 hover:text-gold hover:bg-white/[0.06] active:scale-95 transition"
+      >
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
     </div>
-  </header>
+  </div>
+
+  <!-- Expandable Search Bar -->
+  <div id="searchBarWrap" class="hidden max-w-[720px] mx-auto px-4 pb-3 pt-0.5">
+    <div class="group/search bg-surface/95 border border-white/[0.12] focus-within:border-gold/50 focus-within:ring-2 focus-within:ring-gold/15 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.6)] transition-all">
+      <svg class="w-4 h-4 text-zinc-400 group-focus-within/search:text-gold shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search anime series, dub, episodes..."
+        autocomplete="off"
+        class="flex-1 bg-transparent text-zinc-100 text-sm outline-none placeholder:text-zinc-500"
+      />
+
+      <button
+        type="button"
+        id="closeSearchBtn"
+        aria-label="Close search"
+        class="h-6 w-6 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] text-xs transition"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+</header>
+
+
+
+
+
+
+  
 
   <!-- Slide-out Drawer Menu -->
   <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-[60]"></div>
