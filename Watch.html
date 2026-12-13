@@ -179,22 +179,48 @@
 
     
 
-    <!-- Title, Metadata & Prev / Next Controls -->
-<section class="-mx-3.5 sm:-mx-6 bg-card/80 backdrop-blur-sm border-y border-white/[0.07] rounded-none p-4 sm:p-5 space-y-4">
-  <div class="flex items-start justify-between gap-4">
-    <div class="min-w-0 flex-1 space-y-1">
-      <h1 id="seriesHeading" class="text-[14px] sm:text-xl font-extrabold text-white tracking-tight leading-snug break-words">
+    <!-- Premium Series & Episode Header Card -->
+<section class="relative w-full overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-4 sm:py-5">
+  <!-- Subtle Top Ambient Glow -->
+  <div class="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-3/4 h-20 bg-accent/10 blur-2xl rounded-full"></div>
+
+  <div class="relative flex items-start justify-between gap-3.5">
+    <!-- Left: Series Title & Episode Subtitle -->
+    <div class="min-w-0 flex-1 space-y-1.5">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(245,176,65,0.9)]"></span>
+        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-accent/90">
+          Now Streaming
+        </span>
+      </div>
+
+      <h1
+        id="seriesHeading"
+        class="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug break-words"
+      >
         Loading series...
       </h1>
-      <p id="episodeSubheading" class="text-[8px] sm:text-sm text-gray-400 truncate">
+
+      <p
+        id="episodeSubheading"
+        class="text-xs sm:text-sm font-medium text-gray-400 leading-relaxed line-clamp-2"
+      >
         Loading episode details...
       </p>
     </div>
-    <span id="vbadge" class="hidden shrink-0 px-3 py-1.5 rounded-full bg-accentSoft border border-accent/40 text-accent text-xs font-bold tracking-wide">
-      EP1
-    </span>
+
+    <!-- Right: Premium Episode Pill Badge -->
+    <div class="shrink-0 pt-0.5">
+      <span
+        id="vbadge"
+        class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-accent/20 to-amber-500/10 border border-accent/40 text-accent text-xs font-extrabold tracking-wide shadow-[0_4px_16px_rgba(245,176,65,0.16)]"
+      >
+        EP 1
+      </span>
+    </div>
   </div>
 </section>
+
 
 
 
