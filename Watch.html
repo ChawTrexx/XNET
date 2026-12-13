@@ -67,55 +67,63 @@
     }
 
     .player-frame {
-      border-radius: 14px !important;
-      overflow: hidden !important;
-      transform: translateZ(0);
-      -webkit-mask-image: -webkit-radial-gradient(white, black);
-    }
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 75vh;
+  background: #000;
+  border-radius: 0px !important;
+  overflow: hidden !important;
+  transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+}
 
-    #player,
-    #player > *,
-    #player video-player,
-    #player video-skin,
-    #player video,
-    #player iframe {
-      width: 100% !important;
-      height: 100% !important;
-      display: block !important;
-      border: 0 !important;
-      border-radius: 0px !important;
-      overflow: hidden !important;
-      --media-border-radius: 0px;
-      --border-radius: 0px;
-    }
+#player,
+#player > *,
+#player .video-js,
+#player video-player,
+#player video-skin,
+#player video,
+#player iframe {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  display: block !important;
+  border: 0 !important;
+  border-radius: 0px !important;
+  overflow: hidden !important;
+  --media-border-radius: 0px;
+  --border-radius: 0px;
+}
 
-    #player video {
-      object-fit: contain;
-      border-radius: 0px !important;
-    }
+#player video {
+  object-fit: contain;
+  border-radius: 0px !important;
+}
 
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(245, 176, 65, 0.4);
-    }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 176, 65, 0.4);
+}
+
   </style>
 </head>
 
