@@ -68,8 +68,9 @@
 
 .player-frame {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 75vh;
+  aspect-ratio: 1 / 1; /* 4/3 se thoda lamba */
+  min-height: 290px;  /* zaroorat ke hisaab se 300px-340px kar sakte hain */
+  max-height: 79vh;
   background: #000;
   margin: 0 !important;
   border-radius: 0px !important;
@@ -80,8 +81,10 @@
 @media (min-width: 640px) {
   .player-frame {
     aspect-ratio: 16 / 9;
+    min-height: 0;
   }
 }
+
 
 #player,
 #player > *,
