@@ -132,38 +132,66 @@
   <!-- Top Navigation Bar -->
   
   <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-40 bg-bg/95 backdrop-blur-md border-b border-white/5">
-    <div class="max-w-[1280px] mx-auto px-4 h-14 flex items-center justify-between">
-      <a href="index.html" class="flex items-center no-underline text-xl font-extrabold tracking-tight">
-        <span class="text-white">Anime</span><span class="text-accent">Hub</span>
+<header class="sticky top-0 z-40 bg-bg/90 backdrop-blur-md border-b border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+    <a href="index.html" class="group flex items-center gap-2 no-underline text-xl font-extrabold tracking-tight">
+      <span class="w-2 h-2 rounded-full bg-accent shadow-[0_0_10px_rgba(245,176,65,0.85)]"></span>
+      <span>
+        <span class="text-white group-hover:text-gray-100 transition-colors">Anime</span><span class="text-accent">Hub</span>
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2.5">
+      <a
+        href="index.html"
+        aria-label="Search"
+        class="hidden items-center justify-center w-9 h-9 rounded-xl bg-surface/80 hover:bg-surfaceHover border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent transition-all"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+        </svg>
       </a>
 
-      <div class="flex items-center gap-4">
-        <a href="index.html" aria-label="Search" class=" hidden text-gray-200 hover:text-accent transition p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="7"></circle>
-            <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
-          </svg>
-        </a>
-
-        <button id="menuBtn" type="button" aria-label="Menu" class="text-gray-200 hover:text-accent transition p-1 cursor-pointer">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
-          </svg>
-        </button>
-      </div>
+      <button
+        id="menuBtn"
+        type="button"
+        aria-label="Menu"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent active:scale-[0.97] transition-all cursor-pointer"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
     </div>
+  </div>
 
-    <div id="mobileMenu" class="hidden border-t border-white/10 bg-card px-4 py-3">
-      <div class="max-w-[1280px] mx-auto flex flex-wrap items-center gap-3 text-sm font-medium">
-        <a href="index.html" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover text-gray-200 transition">Home</a>
-        <a href="admin.html" class="hidden px-3 py-1.5 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent transition">Upload</a>
-        <button id="shareBtn" type="button" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover text-gray-200 transition cursor-pointer">
-          Share Link
-        </button>
-      </div>
+  <div id="mobileMenu" class="hidden border-t border-white/[0.08] bg-gradient-to-b from-card to-bg/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_12px_28px_rgba(0,0,0,0.55)]">
+    <div class="max-w-[1280px] mx-auto flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-semibold">
+      <a
+        href="index.html"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface/90 hover:bg-surfaceHover border border-white/[0.08] hover:border-accent/35 text-gray-100 hover:text-white transition-all"
+      >
+        <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3m10-11v10a1 1 0 01-1 1h-3m-6 0h6"></path>
+        </svg>
+        <span>Home</span>
+      </a>
+
+      <button
+        id="shareBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/15 hover:bg-accent/25 border border-accent/35 text-accent active:scale-[0.98] transition-all cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+        </svg>
+        <span>Share Link</span>
+      </button>
     </div>
-  </header>
+  </div>
+</header>
+
 
   <!-- Main Content Layout -->
 <main class="w-full max-w-[1280px] mx-auto px-0 pt-0 pb-0 space-y-3 overflow-x-hidden">
@@ -447,7 +475,8 @@
   </div>
 </section>
 
-
+<section class="relative overflow-hidden bg-gradient-to-b from-card/85 via-card/75 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 sm:p-5 pb-3 sm:pb-4 space-y-3 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+</section>
 
   </main>
 
