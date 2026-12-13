@@ -110,19 +110,20 @@ function renderVideo(video) {
 
     return `
       <video
-        src="${escaped}"
-        autoplay
-        muted
-        playsinline
+        class="video-js vjs-big-play-centered vjs-fluid"
         controls
+        playsinline
         preload="metadata"
-        style="width: 100%; height: 100%; max-height: 460px; background: #000; border-radius: 12px;"
-      ></video>
+        data-setup="{}"
+      >
+        <source src="${escaped}" type="video/mp4" />
+      </video>
     `;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 function attachVideoErrorHandler(container) {
   const videoEl = container?.querySelector("video");
