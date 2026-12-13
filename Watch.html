@@ -71,10 +71,10 @@
   aspect-ratio: 16 / 9;
   max-height: 75vh;
   background: #000;
+  margin: 0 !important;
   border-radius: 0px !important;
   overflow: hidden !important;
-  transform: translateZ(0);
-  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  box-sizing: border-box;
 }
 
 #player,
@@ -88,6 +88,8 @@
   height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
   display: block !important;
   border: 0 !important;
   border-radius: 0px !important;
@@ -123,6 +125,7 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(245, 176, 65, 0.4);
 }
+
 
   </style>
 </head>
@@ -203,20 +206,17 @@
 
 
 
-  <!-- Main Content Layout -->
-<main class="w-full max-w-[1280px] mx-auto px-0 pt-0 pb-0 space-y-3 overflow-x-hidden">
+<main class="w-full max-w-[1280px] mx-auto px-0 pt-0 pb-0 overflow-x-hidden">
+  <!-- 16:9 Cinema Video Player Stage -->
+  <div class="player-frame group relative w-full max-w-full aspect-video bg-black border-t-2 border-b-2 border-[rgb(255,0,0)] rounded-none overflow-hidden select-none">
+    <!-- Subtle Top & Bottom Cinema Vignette -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/55 to-transparent z-10"></div>
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 to-transparent z-10"></div>
 
+    <!-- Player Mount Target -->
+    <div id="player" class="relative z-0 w-full h-full flex items-center justify-center text-gray-400 text-sm"></div>
+  </div>
 
-
-<!-- 16:9 Cinema Video Player Stage -->
-<div class="player-frame group relative w-full max-w-full aspect-video bg-black border-t-2 border-b-2 border-[rgb(255,0,0)] rounded-none overflow-hidden select-none">
-  <!-- Subtle Top & Bottom Cinema Vignette -->
-  <div class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/55 to-transparent z-10"></div>
-  <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 to-transparent z-10"></div>
-
-  <!-- Player Mount Target -->
-  <div id="player" class="relative z-0 w-full h-full flex items-center justify-center text-gray-400 text-sm"></div>
-</div>
 
 
 
