@@ -109,21 +109,37 @@ function renderVideo(video) {
     const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
     return `
-      <video-player>
-        <video-skin>
-          <movi-player
-            src="${escaped}"
-            sw="auto"
-            autoplay
-            playsinline
-            controls>
-          </movi-player>
-        </video-skin>
-      </video-player>
+      <video
+        src="${escaped}"
+        autoplay
+        muted
+        playsinline
+        controls
+        preload="metadata"
+        style="width: 100%; height: 100%; max-height: 460px; background: #000; border-radius: 12px;"
+      ></video>
     `;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
+}
+
+function attachVideoErrorHandler(container) {
+  const videoEl = container?.querySelector("video");
+  if (!videoEl) return;
+
+  videoEl.addEventListener("error", () => {
+    const code = videoEl.error?.code;
+    console.error("Video playback error:", {
+      code,
+      src: videoEl.currentSrc || videoEl.src
+    });
+    container.innerHTML = `
+      <div class="p-4 text-center text-xs sm:text-sm text-red-400">
+        Video stream load nahi ho pa raha hai (Error code: ${code || "unknown"}). Link public/direct video file ka hona chahiye.
+      </div>
+    `;
+  });
 }
 
 function triggerAutoPlay(container) {
@@ -131,7 +147,7 @@ function triggerAutoPlay(container) {
   if (!videoEl) return;
 
   videoEl.autoplay = true;
-  videoEl.muted = false;
+  videoEl.muted = true;
   const playPromise = videoEl.play();
   if (playPromise && typeof playPromise.catch === "function") {
     playPromise.catch(() => {});
@@ -234,6 +250,7 @@ async function loadVideo() {
 
     document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
     playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
+    attachVideoErrorHandler(playerEl);
     triggerAutoPlay(playerEl);
     attachNextEpisodeAutoPlay(playerEl);
     setupAutoPiP(playerEl);
