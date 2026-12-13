@@ -179,21 +179,31 @@
 
     
 
-    <!-- Premium Series & Episode Header Card -->
+<!-- Premium Series & Episode Header Card -->
 <section class="relative w-full overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-4 sm:py-5">
   <!-- Subtle Top Ambient Glow -->
   <div class="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-3/4 h-20 bg-accent/10 blur-2xl rounded-full"></div>
 
-  <div class="relative flex items-start justify-between gap-3.5">
-    <!-- Left: Series Title & Episode Subtitle -->
-    <div class="min-w-0 flex-1 space-y-1.5">
-      <div class="flex items-center gap-2">
-        <span class="inline-block w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(245,176,65,0.9)]"></span>
-        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-accent/90">
+  <div class="relative space-y-2">
+    <!-- Top Horizontal Row: Now Streaming + Episode Badge Same Line -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(245,176,65,0.9)] shrink-0"></span>
+        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-accent/90 truncate">
           Now Streaming
         </span>
       </div>
 
+      <span
+        id="vbadge"
+        class="hidden shrink-0 inline-flex items-center px-2 py-0.5 rounded-md bg-accent/15 border border-accent/35 text-accent text-[10px] sm:text-xs font-bold uppercase tracking-widest leading-none whitespace-nowrap"
+      >
+        EP 1
+      </span>
+    </div>
+
+    <!-- Series Title & Episode Subtitle -->
+    <div class="min-w-0 space-y-1">
       <h1
         id="seriesHeading"
         class="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug break-words"
@@ -208,48 +218,32 @@
         Loading episode details...
       </p>
     </div>
-
-    <!-- Right: Premium Episode Pill Badge -->
-    <div class="shrink-0 pt-0.5">
-      <span
-        id="vbadge"
-        class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-accent/20 to-amber-500/10 border border-accent/40 text-accent text-xs font-extrabold tracking-wide shadow-[0_4px_16px_rgba(245,176,65,0.16)]"
-      >
-        EP 1
-      </span>
-    </div>
   </div>
 </section>
 
+<!-- Previous & Next Episode Bar (Episode Select Removed) -->
+<div class="grid grid-cols-2 gap-3 pt-1 border-t border-white/[0.06]">
+  <button
+    id="prevEpisode"
+    type="button"
+    disabled
+    class="flex items-center justify-center gap-2 bg-surface hover:bg-surfaceHover border border-white/[0.08] text-gray-100 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+  >
+    <span class="text-accent font-bold">‹</span>
+    <span>Previous</span>
+  </button>
 
+  <button
+    id="nextEpisode"
+    type="button"
+    disabled
+    class="flex items-center justify-center gap-2 bg-surface hover:bg-surfaceHover border border-white/[0.08] text-gray-100 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+  >
+    <span>Next</span>
+    <span class="font-extrabold">›</span>
+  </button>
+</div>
 
-
-
-
-    
-    <!-- Previous & Next Episode Bar (Episode Select Removed) -->
-      
-      <div class="grid grid-cols-2 gap-3 pt-1 border-t border-white/[0.06]">
-        <button
-          id="prevEpisode"
-          type="button"
-          disabled
-          class="flex items-center justify-center gap-2 bg-surface hover:bg-surfaceHover border border-white/[0.08] text-gray-100 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
-        >
-          <span class="text-accent font-bold">‹</span>
-          <span>Previous</span>
-        </button>
-
-        <button
-          id="nextEpisode"
-          type="button"
-          disabled
-          class="flex items-center justify-center gap-2 bg-surface hover:bg-surfaceHover border border-white/[0.08] text-gray-100 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
-       >
-          <span>Next</span>
-          <span class="font-extrabold">›</span>
-        </button>
-      </div>
 
 
 
