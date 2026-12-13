@@ -419,16 +419,34 @@
   
 
     <!-- Bottom Section: More Like This -->
-    <section class="pt-1 space-y-3.5">
-      <div class="flex items-center justify-between px-0.5">
-        <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">More Like This</h2>
-        <span class="text-xs font-medium text-accent/90">Top 10 Most Watched →</span>
-      </div>
+<section class="relative overflow-hidden bg-gradient-to-b from-card/85 via-card/75 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+  <div class="pointer-events-none absolute -top-10 right-12 w-48 h-16 bg-accent/10 blur-2xl rounded-full"></div>
 
-      <div id="recommended" class="flex flex-row gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
-        <p class="text-xs text-gray-400 py-6">Loading top series...</p>
-      </div>
-    </section>
+  <div class="relative flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="w-1.5 h-4 rounded-full bg-accent shadow-[0_0_10px_rgba(245,176,65,0.6)] shrink-0"></span>
+      <h2 class="text-sm sm:text-lg font-extrabold text-white tracking-tight truncate">
+        More Like This
+      </h2>
+    </div>
+
+    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/10 border border-accent/25 text-[11px] sm:text-xs font-semibold text-accent whitespace-nowrap shrink-0">
+      <span>Top 10 Most Watched</span>
+      <span>→</span>
+    </span>
+  </div>
+
+  <div
+    id="recommended"
+    class="relative flex flex-row gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar pb-2 pt-0.5 snap-x snap-mandatory"
+  >
+    <div class="flex items-center gap-2 text-xs font-medium text-gray-400 py-6 px-1">
+      <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+      <span>Loading top series...</span>
+    </div>
+  </div>
+</section>
+
 
   </main>
 
