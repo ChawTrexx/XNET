@@ -106,24 +106,26 @@ function renderVideo(video) {
   }
 
   const safeLink = safeUrl(link);
-  if (safeLink) {
-    const escaped = safeLink.replace(/"/g, "&quot;");
-    return `
-      <video-player>
-        <video-skin>
-          <video
-            src="${escaped}"
-            autoplay
-            playsinline
-            preload="metadata">
-          </video>
-        </video-skin>
-      </video-player>
-    `;
-  }
 
-  return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
+if (safeLink) {
+  const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
+  return `
+    <video-player>
+      <video-skin>
+        <movi-player
+          src="${escaped}"
+          sw="auto"
+          autoplay
+          playsinline
+          controls>
+        </movi-player>
+      </video-skin>
+    </video-player>
+  `;
 }
+
+return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 
 function triggerAutoPlay(container) {
   const videoEl = container?.querySelector("video");
