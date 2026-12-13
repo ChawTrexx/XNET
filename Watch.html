@@ -25,6 +25,10 @@
 
 
 
+  <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
+
+  
+
   <!-- Watch.html ke <head> mein -->
 <link href="https://vjs.zencdn.net/8.16.1/video-js.css" rel="stylesheet" />
 <script src="https://vjs.zencdn.net/8.16.1/video.min.js"></script>
@@ -222,7 +226,11 @@
 <div id="playerStage" class="player-frame group relative w-full max-w-full aspect-video bg-black border-t-2 border-b-2 border-[rgb(60,60,60)] rounded-none overflow-hidden select-none">
   <!-- Player Mount Target -->
   <div id="player" class="relative z-0 w-full h-full flex items-center justify-center text-gray-400 text-sm"></div>
+
+  <!-- Google IMA SDK Ad Container -->
+  <div id="imaAdContainer" class="hidden absolute inset-0 z-20 w-full h-full"></div>
 </div>
+
 
 
 
