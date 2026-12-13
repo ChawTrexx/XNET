@@ -172,64 +172,139 @@
   
 
   <!-- Slide-out Drawer Menu -->
-  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-[60]"></div>
-  <aside id="sideDrawer" class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-surface border-l border-white/10 z-[70] translate-x-full transition-transform duration-200 p-5 flex flex-col justify-between shadow-2xl">
-    <div>
-      <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-        <div class="font-black text-lg text-white">Anime<span class="text-gold">Hub</span></div>
-        <button type="button" id="closeMenuBtn" aria-label="Close menu" class="bg-surfaceLight text-gray-300 hover:text-white border border-white/10 rounded-lg w-8 h-8 flex items-center justify-center">✕</button>
+<div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] transition-opacity"></div>
+
+<aside
+  id="sideDrawer"
+  class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-[#0e0e12]/95 backdrop-blur-xl border-l border-white/[0.08] z-[70] translate-x-full transition-transform duration-200 ease-out p-5 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.85)]"
+>
+  <div>
+    <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
+      <div class="font-black text-lg tracking-tight text-zinc-100">
+        Anime<span class="text-gold drop-shadow-[0_0_10px_rgba(245,176,65,0.22)]">Hub</span>
       </div>
-      <nav class="flex flex-col gap-1.5">
-        <button type="button" data-nav="home" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gold bg-gold/15">Home</button>
-        <button type="button" data-nav="trending" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">Top 10 &amp; Trending</button>
-        <button type="button" data-nav="anime" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">All Anime (A–Z)</button>
-        <button type="button" data-nav="recent" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">Recently Added</button>
-        <button type="button" data-nav="mylist" class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-200 hover:bg-surfaceLight">My Watchlist (<span id="drawerListCount">0</span>)</button>
-      </nav>
+      <button
+        type="button"
+        id="closeMenuBtn"
+        aria-label="Close menu"
+        class="bg-surfaceLight/80 hover:bg-surfaceLight text-zinc-300 hover:text-zinc-100 border border-white/10 rounded-lg w-8 h-8 flex items-center justify-center text-xs transition active:scale-95"
+      >
+        ✕
+      </button>
     </div>
-    <div class="text-xs text-gray-400 pt-4 border-t border-white/10">
-      © 2026 Anime Hub
-    </div>
-  </aside>
 
-  <!-- HOME VIEW -->
-  <div id="homeView" class="max-w-[720px] mx-auto">
+    <nav class="flex flex-col gap-1.5" aria-label="Primary navigation">
+      <button
+        type="button"
+        data-nav="home"
+        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gold bg-gold/15 border border-gold/20 transition"
+      >
+        Home
+      </button>
+      <button
+        type="button"
+        data-nav="trending"
+        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
+      >
+        Top 10 &amp; Trending
+      </button>
+      <button
+        type="button"
+        data-nav="anime"
+        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
+      >
+        All Anime (A–Z)
+      </button>
+      <button
+        type="button"
+        data-nav="recent"
+        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
+      >
+        Recently Added
+      </button>
+      <button
+        type="button"
+        data-nav="mylist"
+        class="drawer-nav flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
+      >
+        <span>My Watchlist</span>
+        <span id="drawerListCount" class="px-2 py-0.5 text-xs font-bold rounded-full bg-white/[0.08] text-gold">0</span>
+      </button>
+    </nav>
+  </div>
 
-    <!-- Landscape Banner Hero Sliding Spotlight -->
-    <section id="heroSection" class="relative w-full aspect-[16/9.5] min-h-[220px] max-h-[340px] overflow-hidden bg-surface select-none">
-      <div id="heroTrack" class="flex h-full transition-transform duration-500 ease-out will-change-transform">
-        <!-- Initial placeholder slide before data loads -->
-        <div class="relative w-full h-full shrink-0">
-          <div class="w-full h-full bg-surface"></div>
-          <div class="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent z-[1]"></div>
-          <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[74%]">
-            <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5">
-              Loading...
-            </h1>
-            <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold">
-              <span class="text-gold">★ 8.5</span>
-              <span class="text-white/95">2026</span>
-            </div>
-            <div>
-              <a href="#" class="inline-flex items-center gap-2.5 bg-gold hover:bg-goldDark text-gray-950 font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-lg transition">
-                <span class="text-xs">▶</span>
-                <span>Watch Now</span>
-              </a>
-            </div>
+  <div class="text-xs text-zinc-400 pt-4 border-t border-white/[0.08] flex items-center justify-between">
+    <span>© 2026 Anime Hub</span>
+    <span class="text-[11px] text-zinc-500">HD Stream</span>
+  </div>
+</aside>
+
+<!-- HOME VIEW -->
+<div id="homeView" class="max-w-[720px] mx-auto">
+
+  <!-- Landscape Banner Hero Sliding Spotlight -->
+  <section
+    id="heroSection"
+    class="relative w-full aspect-[16/9.5] min-h-[220px] max-h-[340px] overflow-hidden bg-surface border-b border-white/[0.06] select-none"
+  >
+    <div id="heroTrack" class="flex h-full transition-transform duration-500 ease-out will-change-transform">
+      <!-- Initial placeholder slide before data loads -->
+      <div class="relative w-full h-full shrink-0">
+        <div class="w-full h-full bg-gradient-to-br from-surface via-[#14141a] to-[#09090b] animate-pulse"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/60 to-transparent z-[1]"></div>
+        <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#09090b]/85 to-transparent z-[1]"></div>
+
+        <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[76%]">
+          <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-zinc-100 mb-2.5 drop-shadow-sm">
+            Loading...
+          </h1>
+          <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold">
+            <span class="text-gold">★ 8.5</span>
+            <span class="text-zinc-300">2026</span>
+          </div>
+          <div>
+            <a
+              href="#"
+              class="inline-flex items-center gap-2.5 bg-gold hover:bg-goldDark text-zinc-950 font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-[0_8px_20px_rgba(245,176,65,0.22)] hover:shadow-[0_10px_24px_rgba(245,176,65,0.3)] active:scale-[0.98] transition"
+            >
+              <span class="text-xs">▶</span>
+              <span>Watch Now</span>
+            </a>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Frosted Prev / Next Controls -->
-      <div class="absolute bottom-3.5 right-3.5 z-[3] flex items-center gap-2">
-        <button type="button" id="heroPrev" aria-label="Previous spotlight" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center text-lg font-bold leading-none transition active:scale-95">
-          ‹
-        </button>
-        <button type="button" id="heroNext" aria-label="Next spotlight" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center text-lg font-bold leading-none transition active:scale-95">
-          ›
-        </button>
-      </div>
-    </section>
+    <!-- Frosted Prev / Next Controls -->
+    <div class="absolute bottom-3.5 right-3.5 z-[3] flex items-center gap-2">
+      <button
+        type="button"
+        id="heroPrev"
+        aria-label="Previous spotlight"
+        class="w-9 h-9 rounded-lg bg-[#09090b]/65 hover:bg-[#09090b]/85 backdrop-blur-md border border-white/15 hover:border-gold/40 text-zinc-200 hover:text-gold flex items-center justify-center text-lg font-bold leading-none transition active:scale-95"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        id="heroNext"
+        aria-label="Next spotlight"
+        class="w-9 h-9 rounded-lg bg-[#09090b]/65 hover:bg-[#09090b]/85 backdrop-blur-md border border-white/15 hover:border-gold/40 text-zinc-200 hover:text-gold flex items-center justify-center text-lg font-bold leading-none transition active:scale-95"
+      >
+        ›
+      </button>
+    </div>
+  </section>
+
+
+
+
+
+
+
+
+
+  
 
     <main class="px-4 pt-4">
 
