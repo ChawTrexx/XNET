@@ -226,11 +226,8 @@
     
 
 <!-- Premium Series & Episode Header Card -->
-<section class="relative w-full overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-4 sm:py-5">
-  <!-- Subtle Top Ambient Glow -->
-  <div class="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-3/4 h-20 bg-accent/10 blur-2xl rounded-full"></div>
-
-  <div class="relative space-y-2">
+<section class="relative w-full overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 pt-0 pb-4 sm:pt-0 sm:pb-5 mt-0">
+  <div class="relative space-y-2 pt-3 sm:pt-4">
     <!-- Top Horizontal Row: Now Streaming + Episode Badge Same Line -->
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
@@ -248,24 +245,18 @@
       </span>
     </div>
 
-    <!-- Series Title & Episode Subtitle -->
-    <div class="min-w-0 space-y-1">
+    <!-- Series Title -->
+    <div class="min-w-0">
       <h1
         id="seriesHeading"
         class="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug break-words"
       >
         Loading series...
       </h1>
-
-      <p
-        id="episodeSubheading"
-        class="text-sm font-medium text-gray-400 leading-relaxed line-clamp-2"
-      >
-        Loading episode details...
-      </p>
     </div>
   </div>
 </section>
+
 
 <!-- Premium Previous & Next Episode Bar -->
 <div class="px-4 sm:px-6 pt-1">
