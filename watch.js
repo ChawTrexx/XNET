@@ -2,8 +2,8 @@ const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
 const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
 
 const HEADERS = {
-  "apikey": API_KEY,
-  "Authorization": "Bearer " + API_KEY
+  apikey: API_KEY,
+  Authorization: "Bearer " + API_KEY
 };
 
 const HOME_PAGE_URL = "index.html";
@@ -27,7 +27,6 @@ function setupBackToHome() {
   if (backGuardAttached) return;
   backGuardAttached = true;
 
-  // Agar koi in-page back button ho to usse bhi seedha home pe bhejein
   const pageBackBtn =
     document.getElementById("backBtn") || document.querySelector("[data-back-home]");
   if (pageBackBtn) {
@@ -37,7 +36,6 @@ function setupBackToHome() {
     });
   }
 
-  // Browser back press par Episode 1 ke bajay seedha index.html pe le jaane ki koshish
   try {
     history.pushState({ watchHomeGuard: true }, "", location.href);
     window.addEventListener("popstate", () => {
@@ -107,25 +105,26 @@ function renderVideo(video) {
 
   const safeLink = safeUrl(link);
 
-if (safeLink) {
-  const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  if (safeLink) {
+    const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
-  return `
-    <video-player>
-      <video-skin>
-        <movi-player
-          src="${escaped}"
-          sw="auto"
-          autoplay
-          playsinline
-          controls>
-        </movi-player>
-      </video-skin>
-    </video-player>
-  `;
+    return `
+      <video-player>
+        <video-skin>
+          <movi-player
+            src="${escaped}"
+            sw="auto"
+            autoplay
+            playsinline
+            controls>
+          </movi-player>
+        </video-skin>
+      </video-player>
+    `;
+  }
+
+  return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
-
-return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 
 function triggerAutoPlay(container) {
   const videoEl = container?.querySelector("video");
@@ -243,21 +242,29 @@ async function loadVideo() {
     episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
 
     const badge = document.getElementById("vbadge");
-    badge.textContent = `Episode ${epNum}`;
-    badge.classList.remove("hidden");
+    if (badge) {
+      badge.textContent = `Episode ${epNum}`;
+      badge.classList.remove("hidden");
+    }
 
-    document.getElementById("commentHeaderLabel").innerText = `Episode ${epNum} Comments`;
+    const commentHeader = document.getElementById("commentHeaderLabel");
+    if (commentHeader) {
+      commentHeader.innerText = `Episode ${epNum} Comments`;
+    }
 
     await incrementViews();
 
     const currentViews = Number(CURRENT_VIDEO.views || 0) + 1;
-    document.getElementById("vmeta").innerHTML = `
-      <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
-        <circle cx="12" cy="12" r="3"></circle>
-      </svg>
-      <span>${currentViews.toLocaleString()} </span>
-    `;
+    const vmeta = document.getElementById("vmeta");
+    if (vmeta) {
+      vmeta.innerHTML = `
+        <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span>${currentViews.toLocaleString()}</span>
+      `;
+    }
 
     await loadEpisodes();
   } catch (error) {
@@ -284,6 +291,7 @@ async function incrementViews() {
 
 function renderEpisodeGrid() {
   const grid = document.getElementById("episodeGrid");
+  if (!grid) return;
   grid.innerHTML = "";
 
   if (SHOW_EPISODE_NAMES) {
@@ -387,15 +395,14 @@ async function loadEpisodes() {
   }
 }
 
-// Episode switch karne par history stack mein extra episode entry add nahi hogi
 function openEpisode(id) {
   if (!id) return;
   location.replace(`Watch.html?id=${encodeURIComponent(id)}`);
 }
 
-// Load Top 10 Most Watched Other Series (Horizontal Scroll)
 async function loadRecommended() {
   const box = document.getElementById("recommended");
+  if (!box) return;
 
   try {
     const params = new URLSearchParams();
@@ -494,12 +501,11 @@ async function loadRecommended() {
   }
 }
 
-// Header Menu & Share
-document.getElementById("menuBtn").addEventListener("click", () => {
-  document.getElementById("mobileMenu").classList.toggle("hidden");
+document.getElementById("menuBtn")?.addEventListener("click", () => {
+  document.getElementById("mobileMenu")?.classList.toggle("hidden");
 });
 
-document.getElementById("shareBtn").addEventListener("click", async () => {
+document.getElementById("shareBtn")?.addEventListener("click", async () => {
   const url = window.location.href;
   const title = CURRENT_VIDEO?.title || "Watch on AnimeHub";
   try {
@@ -514,54 +520,54 @@ document.getElementById("shareBtn").addEventListener("click", async () => {
   } catch (err) {}
 });
 
-// Toggle Episode Names vs Numbers
-document.getElementById("toggleNamesBtn").addEventListener("click", () => {
+document.getElementById("toggleNamesBtn")?.addEventListener("click", () => {
   SHOW_EPISODE_NAMES = !SHOW_EPISODE_NAMES;
-  document.getElementById("toggleNamesLabel").textContent = SHOW_EPISODE_NAMES ? "Numbers" : "Names";
+  const label = document.getElementById("toggleNamesLabel");
+  if (label) label.textContent = SHOW_EPISODE_NAMES ? "Numbers" : "Names";
   renderEpisodeGrid();
 });
 
-// Toggle Comments Box on "Episode X Comments" Click
 const toggleCommentsBtn = document.getElementById("toggleCommentsBtn");
 const commentsContainer = document.getElementById("commentsContainer");
 const commentChevron = document.getElementById("commentChevron");
 
-toggleCommentsBtn.addEventListener("click", () => {
+toggleCommentsBtn?.addEventListener("click", () => {
+  if (!commentsContainer) return;
   const isHidden = commentsContainer.classList.toggle("hidden");
   toggleCommentsBtn.setAttribute("aria-expanded", String(!isHidden));
-  commentChevron.classList.toggle("rotate-180", !isHidden);
+  commentChevron?.classList.toggle("rotate-180", !isHidden);
   if (!isHidden) {
     document.getElementById("commentText")?.focus();
   }
 });
 
-// Comments System
 if (!localStorage.getItem("userName")) {
   localStorage.setItem("userName", "User" + Math.floor(Math.random() * 9999));
 }
 
 const editNameBtn = document.getElementById("editNameBtn");
-editNameBtn.textContent = localStorage.getItem("userName");
-
-editNameBtn.addEventListener("click", () => {
-  const current = localStorage.getItem("userName") || "";
-  const updated = prompt("Enter your display name:", current);
-  if (updated && updated.trim()) {
-    const clean = updated.trim().slice(0, 24);
-    localStorage.setItem("userName", clean);
-    editNameBtn.textContent = clean;
-  }
-});
+if (editNameBtn) {
+  editNameBtn.textContent = localStorage.getItem("userName");
+  editNameBtn.addEventListener("click", () => {
+    const current = localStorage.getItem("userName") || "";
+    const updated = prompt("Enter your display name:", current);
+    if (updated && updated.trim()) {
+      const clean = updated.trim().slice(0, 24);
+      localStorage.setItem("userName", clean);
+      editNameBtn.textContent = clean;
+    }
+  });
+}
 
 const commentInput = document.getElementById("commentText");
 const charCountEl = document.getElementById("charCount");
 
-commentInput.addEventListener("input", () => {
-  charCountEl.textContent = `${commentInput.value.length}/500`;
+commentInput?.addEventListener("input", () => {
+  if (charCountEl) charCountEl.textContent = `${commentInput.value.length}/500`;
 });
 
 async function sendComment() {
-  const text = commentInput.value.trim();
+  const text = commentInput?.value.trim();
   if (!text || !videoId) return;
 
   const username = localStorage.getItem("userName") || "Guest";
@@ -571,7 +577,7 @@ async function sendComment() {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Prefer": "return=minimal"
+        Prefer: "return=minimal"
       },
       body: JSON.stringify({
         video_id: videoId,
@@ -581,16 +587,16 @@ async function sendComment() {
     });
 
     commentInput.value = "";
-    charCountEl.textContent = "0/500";
-    loadComments();
+    if (charCountEl) charCountEl.textContent = "0/500";
+    await loadComments();
   } catch (error) {
     console.error(error);
     alert("Error posting comment!");
   }
 }
 
-document.getElementById("postCommentBtn").addEventListener("click", sendComment);
-commentInput.addEventListener("keydown", (e) => {
+document.getElementById("postCommentBtn")?.addEventListener("click", sendComment);
+commentInput?.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     sendComment();
@@ -611,8 +617,11 @@ async function loadComments() {
     const data = await res.json();
 
     const list = document.getElementById("commentsList");
+    if (!list) return;
     list.innerHTML = "";
-    document.getElementById("commentCount").innerText = data.length;
+
+    const countEl = document.getElementById("commentCount");
+    if (countEl) countEl.innerText = data.length;
 
     if (!data.length) {
       list.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">No comments yet. Be the first to comment!</p>`;
@@ -624,7 +633,7 @@ async function loadComments() {
       item.className = "bg-card border border-white/10 rounded-xl p-3.5";
 
       const user = document.createElement("div");
-      user.className = "text-[4px] font-bold text-accent mb-1";
+      user.className = "text-xs font-bold text-accent mb-1";
       user.textContent = comment.user_name;
 
       const content = document.createElement("div");
@@ -640,7 +649,11 @@ async function loadComments() {
   }
 }
 
-setupBackToHome();
-await loadVideo();
-loadComments();
-loadRecommended();
+async function initPage() {
+  setupBackToHome();
+  await loadVideo();
+  await loadComments();
+  await loadRecommended();
+}
+
+initPage();
