@@ -44,12 +44,17 @@ function setupBackToHome() {
   } catch (e) {}
 }
 
-function safeUrl(value) {
+function normalizeMediaUrl(value) {
   try {
     const url = new URL(value);
-    if (url.protocol === "https:" || url.protocol === "http:") {
-      return url.href;
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return "";
     }
+    if (url.hostname.endsWith("dropbox.com")) {
+      url.searchParams.set("raw", "1");
+      url.searchParams.delete("dl");
+    }
+    return url.href;
   } catch (e) {}
   return "";
 }
@@ -103,20 +108,21 @@ function renderVideo(video) {
       : link.replace("<iframe", `<iframe allow="autoplay; fullscreen; encrypted-media"`);
   }
 
-  const safeLink = safeUrl(link);
+  const safeLink = normalizeMediaUrl(link);
 
   if (safeLink) {
     const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const isHls = /\.m3u8(\?|$)/i.test(safeLink);
+    const mimeType = isHls ? "application/x-mpegURL" : "video/mp4";
 
     return `
       <video
-        class="video-js vjs-big-play-centered vjs-fluid"
+        class="video-js vjs-big-play-centered"
         controls
         playsinline
         preload="metadata"
-        data-setup="{}"
       >
-        <source src="${escaped}" type="video/mp4" />
+        <source src="${escaped}" type="${mimeType}" />
       </video>
     `;
   }
@@ -124,6 +130,42 @@ function renderVideo(video) {
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
 
+function triggerAutoPlay(container) {
+  const videoEl = container?.querySelector("video");
+  if (!videoEl) return;
+
+  videoEl.autoplay = true;
+  videoEl.muted = true;
+  const playPromise = videoEl.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {});
+  }
+}
+
+function initVideoJsPlayer(container) {
+  const videoEl = container?.querySelector("video.video-js");
+  if (!videoEl || typeof window.videojs !== "function") return;
+
+  try {
+    const existing = window.videojs.getPlayer?.(videoEl);
+    if (existing) {
+      existing.dispose();
+    }
+
+    const vjsPlayer = window.videojs(videoEl, {
+      controls: true,
+      playsinline: true,
+      preload: "metadata",
+      fluid: true
+    });
+
+    vjsPlayer.ready(() => {
+      triggerAutoPlay(container);
+    });
+  } catch (err) {
+    console.error("Video.js init error:", err);
+  }
+}
 
 function attachVideoErrorHandler(container) {
   const videoEl = container?.querySelector("video");
@@ -137,22 +179,10 @@ function attachVideoErrorHandler(container) {
     });
     container.innerHTML = `
       <div class="p-4 text-center text-xs sm:text-sm text-red-400">
-        Video stream load nahi ho pa raha hai (Error code: ${code || "unknown"}). Link public/direct video file ka hona chahiye.
+        Video stream load nahi ho pa raha hai (Error code: ${code || "unknown"}). Link public/direct media file ka hona chahiye aur browser-supported codec mein hona chahiye.
       </div>
     `;
   });
-}
-
-function triggerAutoPlay(container) {
-  const videoEl = container?.querySelector("video");
-  if (!videoEl) return;
-
-  videoEl.autoplay = true;
-  videoEl.muted = true;
-  const playPromise = videoEl.play();
-  if (playPromise && typeof playPromise.catch === "function") {
-    playPromise.catch(() => {});
-  }
 }
 
 function attachNextEpisodeAutoPlay(container) {
@@ -193,7 +223,7 @@ function setupAutoPiP(container) {
   if ("mediaSession" in navigator && CURRENT_VIDEO) {
     const epNum = CURRENT_VIDEO.episode_number || 1;
     const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
-    const thumb = safeUrl(CURRENT_VIDEO.thumbnail);
+    const thumb = normalizeMediaUrl(CURRENT_VIDEO.thumbnail);
 
     navigator.mediaSession.metadata = new MediaMetadata({
       title: `${seriesName} — Ep ${epNum}`,
@@ -251,8 +281,8 @@ async function loadVideo() {
 
     document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
     playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
+    initVideoJsPlayer(playerEl);
     attachVideoErrorHandler(playerEl);
-    triggerAutoPlay(playerEl);
     attachNextEpisodeAutoPlay(playerEl);
     setupAutoPiP(playerEl);
 
@@ -473,7 +503,7 @@ async function loadRecommended() {
       const firstEpisode =
         series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
 
-      const thumb = safeUrl(firstEpisode.thumbnail);
+      const thumb = normalizeMediaUrl(firstEpisode.thumbnail);
       const rank = idx + 1;
 
       const card = document.createElement("div");
