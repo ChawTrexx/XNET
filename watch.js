@@ -1,6 +1,9 @@
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
 const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
 
+const IMA_AD_TAG_URL =
+  "https://delicious-group.com/dBm.FOzhdoG/N/v/ZsGfU_/seVms9fulZ/UJl/k/PATFck3wMojzchyIN/TCMMtdNJzIcQyTNKzcIH1/NgydZisUaTWa1/pYdWD/0BxU";
+
 const HEADERS = {
   apikey: API_KEY,
   Authorization: "Bearer " + API_KEY
@@ -18,6 +21,13 @@ let SHOW_EPISODE_NAMES = false;
 let activePiPVideo = null;
 let pipListenersAttached = false;
 let backGuardAttached = false;
+
+// Google IMA SDK state
+let imaAdDisplayContainer = null;
+let imaAdsLoader = null;
+let imaAdsManager = null;
+let imaOnCompleteCallback = null;
+let imaFinished = false;
 
 function goHome() {
   location.replace(HOME_PAGE_URL);
@@ -98,6 +108,154 @@ async function supabaseFetch(url, options = {}) {
 
   return response;
 }
+
+function getPlayerStageElement(playerEl) {
+  return (
+    document.getElementById("playerStage") ||
+    playerEl?.parentElement ||
+    playerEl
+  );
+}
+
+function getOrCreateImaContainer(playerEl) {
+  let container = document.getElementById("imaAdContainer");
+  if (container) return container;
+
+  const stage = getPlayerStageElement(playerEl);
+  if (!stage) return null;
+
+  container = document.createElement("div");
+  container.id = "imaAdContainer";
+  container.className = "hidden absolute inset-0 z-20 w-full h-full bg-black";
+  stage.appendChild(container);
+  return container;
+}
+
+function finishImaAd(containerEl) {
+  if (imaFinished) return;
+  imaFinished = true;
+
+  if (containerEl) {
+    containerEl.classList.add("hidden");
+  }
+
+  if (imaAdsManager) {
+    try {
+      imaAdsManager.destroy();
+    } catch (_) {}
+    imaAdsManager = null;
+  }
+
+  const cb = imaOnCompleteCallback;
+  imaOnCompleteCallback = null;
+  if (typeof cb === "function") {
+    cb();
+  }
+}
+
+function initImaSdkOnce(containerEl) {
+  if (imaAdsLoader || !window.google || !google.ima) return;
+
+  imaAdDisplayContainer = new google.ima.AdDisplayContainer(containerEl);
+  imaAdsLoader = new google.ima.AdsLoader(imaAdDisplayContainer);
+
+  imaAdsLoader.addEventListener(
+    google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED,
+    (event) => {
+      if (imaFinished) return;
+
+      const renderingSettings = new google.ima.AdsRenderingSettings();
+      imaAdsManager = event.getAdsManager({ currentTime: 0 }, renderingSettings);
+
+      imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, () => {
+        finishImaAd(containerEl);
+      });
+
+      imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+        finishImaAd(containerEl);
+      });
+
+      imaAdsManager.addEventListener(google.ima.AdEvent.Type.USER_CLOSE, () => {
+        finishImaAd(containerEl);
+      });
+
+      try {
+        const stage = getPlayerStageElement();
+        const width = stage?.clientWidth || containerEl.clientWidth || 640;
+        const height = stage?.clientHeight || containerEl.clientHeight || 360;
+        imaAdsManager.init(width, height, google.ima.ViewMode.NORMAL);
+        imaAdsManager.start();
+      } catch (_) {
+        finishImaAd(containerEl);
+      }
+    },
+    false
+  );
+
+  imaAdsLoader.addEventListener(
+    google.ima.AdErrorEvent.Type.AD_ERROR,
+    () => {
+      finishImaAd(containerEl);
+    },
+    false
+  );
+}
+
+function playImaPreroll(playerEl, onDone, adTagUrl = IMA_AD_TAG_URL) {
+  imaFinished = false;
+  imaOnCompleteCallback = onDone;
+
+  const containerEl = getOrCreateImaContainer(playerEl);
+
+  if (!window.google || !google.ima || !adTagUrl || !containerEl) {
+    finishImaAd(containerEl);
+    return;
+  }
+
+  containerEl.classList.remove("hidden");
+  initImaSdkOnce(containerEl);
+
+  try {
+    imaAdDisplayContainer.initialize();
+  } catch (_) {}
+
+  if (imaAdsManager) {
+    try {
+      imaAdsManager.destroy();
+    } catch (_) {}
+    imaAdsManager = null;
+  }
+
+  const stage = getPlayerStageElement(playerEl);
+  const width = stage?.clientWidth || containerEl.clientWidth || 640;
+  const height = stage?.clientHeight || containerEl.clientHeight || 360;
+
+  const adsRequest = new google.ima.AdsRequest();
+  adsRequest.adTagUrl = adTagUrl;
+  adsRequest.linearAdSlotWidth = width;
+  adsRequest.linearAdSlotHeight = height;
+  adsRequest.nonLinearAdSlotWidth = width;
+  adsRequest.nonLinearAdSlotHeight = 150;
+
+  try {
+    imaAdsLoader.requestAds(adsRequest);
+  } catch (_) {
+    finishImaAd(containerEl);
+  }
+}
+
+window.addEventListener("resize", () => {
+  const stage = getPlayerStageElement();
+  if (imaAdsManager && stage) {
+    try {
+      imaAdsManager.resize(
+        stage.clientWidth || 640,
+        stage.clientHeight || 360,
+        google.ima.ViewMode.NORMAL
+      );
+    } catch (_) {}
+  }
+});
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
@@ -249,6 +407,16 @@ function setupAutoPiP(container) {
   }
 }
 
+function startMainPlayer(playerEl, videoData) {
+  if (!playerEl || !videoData) return;
+
+  playerEl.innerHTML = renderVideo(videoData);
+  initVideoJsPlayer(playerEl);
+  attachVideoErrorHandler(playerEl);
+  attachNextEpisodeAutoPlay(playerEl);
+  setupAutoPiP(playerEl);
+}
+
 async function loadVideo() {
   const playerEl = document.getElementById("player");
   const seriesHeadingEl = document.getElementById("seriesHeading");
@@ -280,11 +448,6 @@ async function loadVideo() {
     const epTitle = CURRENT_VIDEO.title || `Episode ${epNum}`;
 
     document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
-    playerEl.innerHTML = renderVideo(CURRENT_VIDEO);
-    initVideoJsPlayer(playerEl);
-    attachVideoErrorHandler(playerEl);
-    attachNextEpisodeAutoPlay(playerEl);
-    setupAutoPiP(playerEl);
 
     seriesHeadingEl.innerText = seriesName;
     episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
@@ -315,6 +478,11 @@ async function loadVideo() {
     }
 
     await loadEpisodes();
+
+    // Video start hone se pehle IMA pre-roll ad chalayein
+    playImaPreroll(playerEl, () => {
+      startMainPlayer(playerEl, CURRENT_VIDEO);
+    });
   } catch (error) {
     console.error(error);
     seriesHeadingEl.innerText = "Unable to load video";
@@ -706,6 +874,5 @@ async function initPage() {
   await loadComments();
   await loadRecommended();
 }
-
 
 initPage();
