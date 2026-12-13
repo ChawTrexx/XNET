@@ -291,7 +291,7 @@ async function loadVideo() {
 
     const badge = document.getElementById("vbadge");
     if (badge) {
-      badge.textContent = `Episode ${epNum}`;
+      badge.textContent = `EP${epNum}`;
       badge.classList.remove("hidden");
     }
 
