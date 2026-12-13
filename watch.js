@@ -673,16 +673,17 @@ async function loadComments() {
 
     if (!data.length) {
       list.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">No comments yet. Be the first to comment!</p>`;
+      list.scrollTop = 0;
       return;
     }
 
     data.forEach((comment) => {
       const item = document.createElement("div");
-      item.className = "bg-card border border-white/10 rounded-xl p-3.5";
+      item.className = "bg-card/90 border border-white/[0.08] rounded-xl p-3.5 shadow-sm";
 
       const user = document.createElement("div");
       user.className = "text-xs font-bold text-accent mb-1";
-      user.textContent = comment.user_name;
+      user.textContent = comment.user_name || "Guest";
 
       const content = document.createElement("div");
       content.className = "text-xs sm:text-sm text-gray-200 break-words leading-relaxed";
@@ -692,6 +693,8 @@ async function loadComments() {
       item.appendChild(content);
       list.appendChild(item);
     });
+
+    list.scrollTop = 0;
   } catch (error) {
     console.error("Comments loading error:", error);
   }
@@ -703,5 +706,6 @@ async function initPage() {
   await loadComments();
   await loadRecommended();
 }
+
 
 initPage();
