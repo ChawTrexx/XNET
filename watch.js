@@ -262,7 +262,8 @@ window.addEventListener("resize", () => {
 
 
 
-let activeVjsPlayer = null;
+
+        let activeVjsPlayer = null;
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
@@ -294,7 +295,7 @@ function renderVideo(video) {
 
       activeVjsPlayer = window.videojs(el, {
         autoplay: "muted",
-        controls: true,
+        controls: false,
         preload: "metadata",
         fluid: true
       });
@@ -305,13 +306,127 @@ function renderVideo(video) {
         const boostRate = 2.0;
         const longPressDelay = 450;
 
+        let hasFirstFrameLoaded = false;
+        let isSeekingSkip = false;
+        let seekTimer = null;
+
         let lastTapTime = 0;
+        let singleTapTimer = null;
         let pressTimer = null;
         let isSpeedBoosting = false;
         let previousRate = 1;
 
+        // Center Play/Pause + First-Load Overlay
+        const overlay = document.createElement("div");
+        overlay.className = "pointer-events-none absolute inset-0 z-10 flex items-center justify-center";
+
+        const loaderEl = document.createElement("div");
+        loaderEl.className =
+          "flex flex-col items-center justify-center gap-2.5 rounded-full bg-black/55 backdrop-blur-md p-4 border border-white/10 transition-opacity duration-300";
+        loaderEl.innerHTML = `
+          <span class="block w-8 h-8 rounded-full border-2 border-white/20 border-t-amber-400 animate-spin"></span>
+        `;
+
+        const centerBtn = document.createElement("button");
+        centerBtn.type = "button";
+        centerBtn.ariaLabel = "Play or Pause";
+        centerBtn.className =
+          "pointer-events-auto hidden items-center justify-center w-14 h-14 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white shadow-lg transition-transform duration-150 active:scale-90";
+
+        function updateCenterIcon() {
+          if (activeVjsPlayer.paused()) {
+            centerBtn.innerHTML = `
+              <svg class="w-6 h-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/>
+              </svg>
+            `;
+          } else {
+            centerBtn.innerHTML = `
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1"/>
+                <rect x="14" y="5" width="4" height="14" rx="1"/>
+              </svg>
+            `;
+          }
+        }
+
+        function syncOverlayState() {
+          if (!hasFirstFrameLoaded) {
+            loaderEl.style.display = "flex";
+            loaderEl.style.opacity = "1";
+            centerBtn.classList.add("hidden");
+            centerBtn.classList.remove("flex");
+            return;
+          }
+
+          loaderEl.style.opacity = "0";
+          setTimeout(() => {
+            if (hasFirstFrameLoaded) loaderEl.style.display = "none";
+          }, 250);
+
+          if (!isSeekingSkip) {
+            updateCenterIcon();
+            centerBtn.classList.remove("hidden");
+            centerBtn.classList.add("flex");
+          }
+        }
+
+        overlay.appendChild(loaderEl);
+        overlay.appendChild(centerBtn);
+        playerEl.appendChild(overlay);
+        syncOverlayState();
+
+        centerBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!hasFirstFrameLoaded) return;
+          if (activeVjsPlayer.paused()) {
+            const p = activeVjsPlayer.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } else {
+            activeVjsPlayer.pause();
+          }
+          updateCenterIcon();
+        });
+
+        activeVjsPlayer.on("loadeddata", () => {
+          hasFirstFrameLoaded = true;
+          syncOverlayState();
+        });
+
+        activeVjsPlayer.on("canplay", () => {
+          hasFirstFrameLoaded = true;
+          syncOverlayState();
+        });
+
+        activeVjsPlayer.on("play", updateCenterIcon);
+        activeVjsPlayer.on("pause", updateCenterIcon);
+
+        activeVjsPlayer.on("seeking", () => {
+          // Skip ke waqt loading spinner na dikhe
+          loaderEl.style.display = "none";
+        });
+
+        function triggerSkip(deltaSeconds) {
+          isSeekingSkip = true;
+          loaderEl.style.display = "none";
+          if (seekTimer) clearTimeout(seekTimer);
+
+          const current = activeVjsPlayer.currentTime() || 0;
+          const duration = activeVjsPlayer.duration() || Infinity;
+          const nextTime =
+            deltaSeconds < 0
+              ? Math.max(0, current + deltaSeconds)
+              : Math.min(duration, current + deltaSeconds);
+
+          activeVjsPlayer.currentTime(nextTime);
+
+          seekTimer = setTimeout(() => {
+            isSeekingSkip = false;
+            syncOverlayState();
+          }, 500);
+        }
+
         playerEl.addEventListener("contextmenu", (e) => {
-          if (e.target.closest(".vjs-control-bar")) return;
           e.preventDefault();
         });
 
@@ -326,33 +441,45 @@ function renderVideo(video) {
           }
         }
 
-        playerEl.addEventListener("touchstart", (e) => {
-          if (e.target.closest(".vjs-control-bar, .vjs-big-play-button")) return;
-          if (e.touches.length !== 1) return;
+        playerEl.addEventListener(
+          "touchstart",
+          (e) => {
+            if (e.target.closest("button")) return;
+            if (e.touches.length !== 1) return;
 
-          stopSpeedBoost();
-          previousRate = activeVjsPlayer.playbackRate() || 1;
+            stopSpeedBoost();
+            previousRate = activeVjsPlayer.playbackRate() || 1;
 
-          pressTimer = setTimeout(() => {
-            isSpeedBoosting = true;
-            lastTapTime = 0;
-            activeVjsPlayer.playbackRate(boostRate);
-            if (activeVjsPlayer.paused()) {
-              const p = activeVjsPlayer.play();
-              if (p && typeof p.catch === "function") p.catch(() => {});
+            pressTimer = setTimeout(() => {
+              isSpeedBoosting = true;
+              lastTapTime = 0;
+              if (singleTapTimer) {
+                clearTimeout(singleTapTimer);
+                singleTapTimer = null;
+              }
+              activeVjsPlayer.playbackRate(boostRate);
+              if (activeVjsPlayer.paused()) {
+                const p = activeVjsPlayer.play();
+                if (p && typeof p.catch === "function") p.catch(() => {});
+              }
+            }, longPressDelay);
+          },
+          { passive: true }
+        );
+
+        playerEl.addEventListener(
+          "touchmove",
+          () => {
+            if (pressTimer && !isSpeedBoosting) {
+              clearTimeout(pressTimer);
+              pressTimer = null;
             }
-          }, longPressDelay);
-        }, { passive: true });
-
-        playerEl.addEventListener("touchmove", () => {
-          if (pressTimer && !isSpeedBoosting) {
-            clearTimeout(pressTimer);
-            pressTimer = null;
-          }
-        }, { passive: true });
+          },
+          { passive: true }
+        );
 
         playerEl.addEventListener("touchend", (e) => {
-          if (e.target.closest(".vjs-control-bar, .vjs-big-play-button")) return;
+          if (e.target.closest("button")) return;
 
           if (isSpeedBoosting) {
             e.preventDefault();
@@ -371,15 +498,18 @@ function renderVideo(video) {
 
           if (now - lastTapTime < 300) {
             e.preventDefault();
+            if (singleTapTimer) {
+              clearTimeout(singleTapTimer);
+              singleTapTimer = null;
+            }
+
             const rect = playerEl.getBoundingClientRect();
             const tapX = touch.clientX - rect.left;
-            const current = activeVjsPlayer.currentTime() || 0;
-            const duration = activeVjsPlayer.duration() || Infinity;
 
             if (tapX < rect.width * 0.4) {
-              activeVjsPlayer.currentTime(Math.max(0, current - skipSeconds));
+              triggerSkip(-skipSeconds);
             } else if (tapX > rect.width * 0.6) {
-              activeVjsPlayer.currentTime(Math.min(duration, current + skipSeconds));
+              triggerSkip(skipSeconds);
             }
             lastTapTime = 0;
           } else {
@@ -394,10 +524,9 @@ function renderVideo(video) {
     return `
       <video
         id="${id}"
-        class="video-js vjs-big-play-centered"
+        class="video-js"
         autoplay
         muted
-        controls
         playsinline
         preload="metadata"
       >
@@ -408,6 +537,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
