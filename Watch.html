@@ -88,6 +88,10 @@
   }
 }
 
+#playerStage {
+  position: relative;
+}
+
 #playerStage,
 #player,
 #player > *,
@@ -141,6 +145,39 @@
   filter: none !important;
   opacity: 1 !important;
 }
+
+/* Loading ke waqt grey/blurred icon chhupane ke liye dark cover mask */
+#playerCoverMask {
+  position: absolute;
+  inset: 0;
+  background: #090a0d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  transition: opacity 0.25s ease;
+}
+
+#playerCoverMask.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#playerCoverSpinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #f59e0b;
+  border-radius: 50%;
+  animation: playerCoverSpin 0.8s linear infinite;
+}
+
+@keyframes playerCoverSpin {
+  to {
+    transform: rotate(360deg);
+  }
+    }
+    
 
 
 
