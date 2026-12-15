@@ -263,7 +263,9 @@ window.addEventListener("resize", () => {
 
 
 
-        let activeVjsPlayer = null;
+        
+            
+let activeVjsPlayer = null;
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
@@ -316,46 +318,22 @@ function renderVideo(video) {
         let isSpeedBoosting = false;
         let previousRate = 1;
 
-        // Center Play/Pause + First-Load Overlay
-        const overlay = document.createElement("div");
-        overlay.className = "pointer-events-none absolute inset-0 z-10 flex items-center justify-center";
+        // First-Load Spinner Overlay (No Play/Pause button)
+        const loaderWrap = document.createElement("div");
+        loaderWrap.className =
+          "pointer-events-none absolute inset-0 z-10 flex items-center justify-center";
 
         const loaderEl = document.createElement("div");
         loaderEl.className =
-          "flex flex-col items-center justify-center gap-2.5 rounded-full bg-black/55 backdrop-blur-md p-4 border border-white/10 transition-opacity duration-300";
+          "flex items-center justify-center rounded-full bg-black/55 backdrop-blur-md p-4 border border-white/10 transition-opacity duration-300";
         loaderEl.innerHTML = `
           <span class="block w-8 h-8 rounded-full border-2 border-white/20 border-t-amber-400 animate-spin"></span>
         `;
 
-        const centerBtn = document.createElement("button");
-        centerBtn.type = "button";
-        centerBtn.ariaLabel = "Play or Pause";
-        centerBtn.className =
-          "pointer-events-auto hidden items-center justify-center w-14 h-14 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white shadow-lg transition-transform duration-150 active:scale-90";
-
-        function updateCenterIcon() {
-          if (activeVjsPlayer.paused()) {
-            centerBtn.innerHTML = `
-              <svg class="w-6 h-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/>
-              </svg>
-            `;
-          } else {
-            centerBtn.innerHTML = `
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="5" width="4" height="14" rx="1"/>
-                <rect x="14" y="5" width="4" height="14" rx="1"/>
-              </svg>
-            `;
-          }
-        }
-
-        function syncOverlayState() {
+        function syncLoaderState() {
           if (!hasFirstFrameLoaded) {
             loaderEl.style.display = "flex";
             loaderEl.style.opacity = "1";
-            centerBtn.classList.add("hidden");
-            centerBtn.classList.remove("flex");
             return;
           }
 
@@ -363,48 +341,35 @@ function renderVideo(video) {
           setTimeout(() => {
             if (hasFirstFrameLoaded) loaderEl.style.display = "none";
           }, 250);
-
-          if (!isSeekingSkip) {
-            updateCenterIcon();
-            centerBtn.classList.remove("hidden");
-            centerBtn.classList.add("flex");
-          }
         }
 
-        overlay.appendChild(loaderEl);
-        overlay.appendChild(centerBtn);
-        playerEl.appendChild(overlay);
-        syncOverlayState();
+        loaderWrap.appendChild(loaderEl);
+        playerEl.appendChild(loaderWrap);
+        syncLoaderState();
 
-        centerBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (!hasFirstFrameLoaded) return;
+        activeVjsPlayer.on("loadeddata", () => {
+          hasFirstFrameLoaded = true;
+          syncLoaderState();
+        });
+
+        activeVjsPlayer.on("canplay", () => {
+          hasFirstFrameLoaded = true;
+          syncLoaderState();
+        });
+
+        activeVjsPlayer.on("seeking", () => {
+          // Skip ke waqt loading spinner na dikhe
+          loaderEl.style.display = "none";
+        });
+
+        function togglePlayPause() {
           if (activeVjsPlayer.paused()) {
             const p = activeVjsPlayer.play();
             if (p && typeof p.catch === "function") p.catch(() => {});
           } else {
             activeVjsPlayer.pause();
           }
-          updateCenterIcon();
-        });
-
-        activeVjsPlayer.on("loadeddata", () => {
-          hasFirstFrameLoaded = true;
-          syncOverlayState();
-        });
-
-        activeVjsPlayer.on("canplay", () => {
-          hasFirstFrameLoaded = true;
-          syncOverlayState();
-        });
-
-        activeVjsPlayer.on("play", updateCenterIcon);
-        activeVjsPlayer.on("pause", updateCenterIcon);
-
-        activeVjsPlayer.on("seeking", () => {
-          // Skip ke waqt loading spinner na dikhe
-          loaderEl.style.display = "none";
-        });
+        }
 
         function triggerSkip(deltaSeconds) {
           isSeekingSkip = true;
@@ -422,7 +387,7 @@ function renderVideo(video) {
 
           seekTimer = setTimeout(() => {
             isSeekingSkip = false;
-            syncOverlayState();
+            syncLoaderState();
           }, 500);
         }
 
@@ -444,7 +409,6 @@ function renderVideo(video) {
         playerEl.addEventListener(
           "touchstart",
           (e) => {
-            if (e.target.closest("button")) return;
             if (e.touches.length !== 1) return;
 
             stopSpeedBoost();
@@ -479,8 +443,6 @@ function renderVideo(video) {
         );
 
         playerEl.addEventListener("touchend", (e) => {
-          if (e.target.closest("button")) return;
-
           if (isSpeedBoosting) {
             e.preventDefault();
             stopSpeedBoost();
@@ -496,6 +458,7 @@ function renderVideo(video) {
           const touch = e.changedTouches && e.changedTouches[0];
           if (!touch) return;
 
+          // Double-tap check (-10s / +10s)
           if (now - lastTapTime < 300) {
             e.preventDefault();
             if (singleTapTimer) {
@@ -513,7 +476,13 @@ function renderVideo(video) {
             }
             lastTapTime = 0;
           } else {
+            // Single tap ke liye thoda wait taaki double-tap ke saath clash na ho
             lastTapTime = now;
+            if (singleTapTimer) clearTimeout(singleTapTimer);
+            singleTapTimer = setTimeout(() => {
+              togglePlayPause();
+              singleTapTimer = null;
+            }, 300);
           }
         });
 
