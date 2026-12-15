@@ -305,11 +305,12 @@ function renderVideo(video) {
       }
     });
 
-    return `<artplayer id="${id}"></artplayer>`;
+    return `<artplayer id="${id}" class="block w-full h-full"></artplayer>`;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
