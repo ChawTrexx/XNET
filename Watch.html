@@ -89,7 +89,6 @@
 }
 
 #playerStage,
-#playerStage *,
 #player,
 #player > *,
 #player .video-js,
@@ -112,19 +111,36 @@
   --border-radius: 0px;
 }
 
+#player .vjs-control-bar,
+#player .vjs-control-bar * {
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+#player .vjs-control-bar {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 3em !important;
+  display: flex !important;
+  z-index: 10 !important;
+}
+
+#player .vjs-progress-control,
+#player .vjs-progress-holder {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  height: 100% !important;
+}
+
 #player video,
 #player iframe,
 #player .video-js {
   display: block !important;
-}
-
-#player .vjs-tech {
-  position: relative !important;
-  z-index: 1 !important;
-  width: 100% !important;
-  height: 100% !important;
-  opacity: 1 !important;
-  visibility: visible !important;
 }
 
 #player video {
@@ -133,6 +149,7 @@
   filter: none !important;
   opacity: 1 !important;
 }
+
 
 
 .no-scrollbar::-webkit-scrollbar {
