@@ -264,7 +264,8 @@ window.addEventListener("resize", () => {
 
 
         
-            
+
+          
 let activeVjsPlayer = null;
 
 function renderVideo(video) {
@@ -304,6 +305,11 @@ function renderVideo(video) {
 
       activeVjsPlayer.ready(() => {
         const playerEl = activeVjsPlayer.el();
+        const techEl =
+          typeof activeVjsPlayer.tech === "function"
+            ? activeVjsPlayer.tech({ IWillNotUseThisInPlugins: true })?.el()
+            : playerEl.querySelector("video");
+
         const skipSeconds = 10;
         const boostRate = 2.0;
         const longPressDelay = 450;
@@ -360,6 +366,30 @@ function renderVideo(video) {
         activeVjsPlayer.on("seeking", () => {
           // Skip ke waqt loading spinner na dikhe
           loaderEl.style.display = "none";
+        });
+
+        // Minimize / Tab switch par PiP attempt
+        async function tryEnterPip() {
+          if (!techEl || typeof techEl.requestPictureInPicture !== "function") return;
+          if (document.pictureInPictureElement) return;
+          if (activeVjsPlayer.paused()) return;
+
+          try {
+            await techEl.requestPictureInPicture();
+          } catch (_) {
+            // Browser/OS policy block kare toh silently ignore
+          }
+        }
+
+        function handleVisibilityChange() {
+          if (document.hidden) {
+            tryEnterPip();
+          }
+        }
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        activeVjsPlayer.on("dispose", () => {
+          document.removeEventListener("visibilitychange", handleVisibilityChange);
         });
 
         function togglePlayPause() {
@@ -497,6 +527,7 @@ function renderVideo(video) {
         autoplay
         muted
         playsinline
+        autopictureinpicture
         preload="metadata"
       >
         <source src="${escaped}" type="${mimeType}" />
@@ -506,6 +537,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
