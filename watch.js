@@ -260,18 +260,64 @@ window.addEventListener("resize", () => {
 
 
 
-
-
-
-        
-
-          
 let activeVjsPlayer = null;
+const ANIMEHUB_LOGO_URL = "/Logo.png";
+
+function ensurePlayerCover() {
+  const stage = document.getElementById("playerStage") || document.getElementById("player");
+  if (!stage) return null;
+
+  let mask = document.getElementById("playerCoverMask");
+  if (!mask) {
+    mask = document.createElement("div");
+    mask.id = "playerCoverMask";
+    mask.style.cssText =
+      "position:absolute;inset:0;background:#090a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:40;transition:opacity 0.25s ease;pointer-events:none;";
+    mask.innerHTML = `
+      <img
+        src="${ANIMEHUB_LOGO_URL}"
+        alt="AnimeHub"
+        style="max-width:170px;width:45%;max-height:55%;object-fit:contain;"
+        onerror="this.style.display='none'"
+      />
+      <div style="width:32px;height:32px;border:3px solid rgba(255,255,255,0.15);border-top-color:#f59e0b;border-radius:50%;animation:playerCoverSpin 0.8s linear infinite;"></div>
+    `;
+    stage.appendChild(mask);
+  }
+
+  mask.style.opacity = "1";
+  mask.style.display = "flex";
+  return mask;
+}
+
+function hidePlayerCover() {
+  const mask = document.getElementById("playerCoverMask");
+  if (!mask) return;
+
+  mask.style.opacity = "0";
+  setTimeout(() => {
+    const currentMask = document.getElementById("playerCoverMask");
+    if (currentMask && currentMask.style.opacity === "0") {
+      currentMask.style.display = "none";
+    }
+  }, 250);
+}
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
 
   if (link.startsWith("<iframe") && link.includes("sandbox")) {
+    ensurePlayerCover();
+    requestAnimationFrame(() => {
+      const iframeEl = document.querySelector("#player iframe, #playerStage iframe");
+      if (iframeEl) {
+        iframeEl.addEventListener("load", () => {
+          setTimeout(hidePlayerCover, 1200);
+        }, { once: true });
+      }
+      setTimeout(hidePlayerCover, 4000);
+    });
+
     return link.includes("allow=")
       ? link
       : link.replace("<iframe", `<iframe allow="autoplay; fullscreen; encrypted-media"`);
@@ -280,6 +326,8 @@ function renderVideo(video) {
   const safeLink = normalizeMediaUrl(link);
 
   if (safeLink) {
+    ensurePlayerCover();
+
     const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     const isHls = /\.m3u8(\?|$)/i.test(safeLink);
     const mimeType = isHls ? "application/x-mpegURL" : "video/mp4";
@@ -287,7 +335,10 @@ function renderVideo(video) {
 
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
-      if (!el || !window.videojs) return;
+      if (!el || !window.videojs) {
+        hidePlayerCover();
+        return;
+      }
 
       if (activeVjsPlayer) {
         try {
@@ -324,48 +375,66 @@ function renderVideo(video) {
         let isSpeedBoosting = false;
         let previousRate = 1;
 
-        // First-Load Spinner Overlay (No Play/Pause button)
+        // Pure dark background ke saath spinner overlay (grey/blurred icon ko dhakne ke liye)
         const loaderWrap = document.createElement("div");
         loaderWrap.className =
-          "pointer-events-none absolute inset-0 z-10 flex items-center justify-center";
+          "pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#090a0d]";
 
         const loaderEl = document.createElement("div");
         loaderEl.className =
-          "flex items-center justify-center rounded-full bg-black/55 backdrop-blur-md p-4 border border-white/10 transition-opacity duration-300";
+          "flex items-center justify-center rounded-full bg-black/65 backdrop-blur-md p-4 border border-white/10 transition-opacity duration-300";
         loaderEl.innerHTML = `
           <span class="block w-8 h-8 rounded-full border-2 border-white/20 border-t-amber-400 animate-spin"></span>
         `;
 
         function syncLoaderState() {
-          if (!hasFirstFrameLoaded) {
+          if (!hasFirstFrameLoaded && !isSeekingSkip) {
+            loaderWrap.style.display = "flex";
+            loaderWrap.style.opacity = "1";
             loaderEl.style.display = "flex";
             loaderEl.style.opacity = "1";
             return;
           }
 
           loaderEl.style.opacity = "0";
+          loaderWrap.style.opacity = "0";
           setTimeout(() => {
-            if (hasFirstFrameLoaded) loaderEl.style.display = "none";
+            if (hasFirstFrameLoaded || isSeekingSkip) {
+              loaderEl.style.display = "none";
+              loaderWrap.style.display = "none";
+            }
           }, 250);
+          hidePlayerCover();
         }
 
         loaderWrap.appendChild(loaderEl);
         playerEl.appendChild(loaderWrap);
         syncLoaderState();
 
-        activeVjsPlayer.on("loadeddata", () => {
+        function markFrameReady() {
           hasFirstFrameLoaded = true;
           syncLoaderState();
-        });
+          hidePlayerCover();
+        }
 
-        activeVjsPlayer.on("canplay", () => {
+        activeVjsPlayer.on("loadeddata", markFrameReady);
+        activeVjsPlayer.on("canplay", markFrameReady);
+        activeVjsPlayer.on("playing", markFrameReady);
+        activeVjsPlayer.on("error", () => {
           hasFirstFrameLoaded = true;
           syncLoaderState();
+          hidePlayerCover();
         });
 
         activeVjsPlayer.on("seeking", () => {
-          // Skip ke waqt loading spinner na dikhe
+          isSeekingSkip = true;
           loaderEl.style.display = "none";
+          loaderWrap.style.display = "none";
+        });
+
+        activeVjsPlayer.on("seeked", () => {
+          isSeekingSkip = false;
+          syncLoaderState();
         });
 
         // Minimize / Tab switch par PiP attempt
@@ -390,6 +459,7 @@ function renderVideo(video) {
         document.addEventListener("visibilitychange", handleVisibilityChange);
         activeVjsPlayer.on("dispose", () => {
           document.removeEventListener("visibilitychange", handleVisibilityChange);
+          hidePlayerCover();
         });
 
         function togglePlayPause() {
@@ -404,6 +474,7 @@ function renderVideo(video) {
         function triggerSkip(deltaSeconds) {
           isSeekingSkip = true;
           loaderEl.style.display = "none";
+          loaderWrap.style.display = "none";
           if (seekTimer) clearTimeout(seekTimer);
 
           const current = activeVjsPlayer.currentTime() || 0;
@@ -535,17 +606,10 @@ function renderVideo(video) {
     `;
   }
 
+  hidePlayerCover();
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
-}
-
-
-
-
-
-
-
-
-
+          }
+              
 
 
 
