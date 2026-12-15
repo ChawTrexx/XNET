@@ -274,14 +274,12 @@ function renderVideo(video) {
     const mimeType = isHls ? "application/x-mpegURL" : "video/mp4";
 
     return `
-      <video
-        class="video-js vjs-big-play-centered"
-        controls
-        playsinline
-        preload="metadata"
-      >
-        <source src="${escaped}" type="${mimeType}" />
-      </video>
+      <movi-player
+    src="${escaped}"
+    controls
+    playsinline
+    style="width:100%; aspect-ratio:16/9;"
+></movi-player>
     `;
   }
 
