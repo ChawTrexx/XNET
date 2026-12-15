@@ -262,7 +262,7 @@ window.addEventListener("resize", () => {
 
 
 
-let activeArtInstance = null;
+let activeVjsPlayer = null;
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
@@ -276,45 +276,48 @@ function renderVideo(video) {
   const safeLink = normalizeMediaUrl(link);
 
   if (safeLink) {
-    const id = "artplayer-" + Math.random().toString(36).slice(2, 9);
+    const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const isHls = /\.m3u8(\?|$)/i.test(safeLink);
+    const mimeType = isHls ? "application/x-mpegURL" : "video/mp4";
+    const id = "vjs-" + Math.random().toString(36).slice(2, 9);
 
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
-      if (!el) return;
+      if (!el || !window.videojs) return;
 
-      if (!window.Artplayer) {
-        console.error("Artplayer script load nahi hua hai.");
-        return;
-      }
-
-      if (activeArtInstance) {
+      if (activeVjsPlayer) {
         try {
-          activeArtInstance.destroy(false);
+          activeVjsPlayer.dispose();
         } catch (_) {}
-        activeArtInstance = null;
+        activeVjsPlayer = null;
       }
 
-      activeArtInstance = new window.Artplayer({
-        container: `#${id}`,
-        url: safeLink,
-        autoplay: true,
-        muted: true,
-        playbackRate: true,
-        aspectRatio: true,
-        setting: true,
-        pip: true,
-        fullscreen: true,
-        fullscreenWeb: true,
-        playsInline: true,
-        theme: "#8b5cf6"
+      activeVjsPlayer = window.videojs(el, {
+        autoplay: "muted",
+        controls: true,
+        preload: "metadata",
+        fluid: true
       });
     });
 
-    return `<artplayer id="${id}" class="block w-full h-full"></artplayer>`;
+    return `
+      <video
+        id="${id}"
+        class="video-js vjs-big-play-centered"
+        autoplay
+        muted
+        controls
+        playsinline
+        preload="metadata"
+      >
+        <source src="${escaped}" type="${mimeType}" />
+      </video>
+    `;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
