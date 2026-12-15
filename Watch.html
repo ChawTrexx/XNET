@@ -103,15 +103,28 @@
   max-height: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  display: block !important;
   border: 0 !important;
   border-radius: 0px !important;
-  overflow: hidden !important;
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
   --media-border-radius: 0px;
   --border-radius: 0px;
+}
+
+#player video,
+#player iframe,
+#player .video-js {
+  display: block !important;
+}
+
+#player .vjs-tech {
+  position: relative !important;
+  z-index: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 #player video {
@@ -120,6 +133,7 @@
   filter: none !important;
   opacity: 1 !important;
 }
+
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
