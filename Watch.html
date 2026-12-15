@@ -62,12 +62,12 @@
 
   <style>
     body {
-      user-select: none;
+  user-select: none;
   -webkit-user-select: none;
-      background-image:
-        radial-gradient(ellipse 80% 35% at 50% -5%, rgba(245, 176, 65, 0.08), transparent 70%),
-        linear-gradient(to bottom, #0b0c10, #090a0d);
-    }
+  background-image:
+    radial-gradient(ellipse 80% 35% at 50% -5%, rgba(245, 176, 65, 0.08), transparent 70%),
+    linear-gradient(to bottom, #0b0c10, #090a0d);
+}
 
 .player-frame {
   width: 100%;
@@ -88,7 +88,8 @@
   }
 }
 
-
+#playerStage,
+#playerStage *,
 #player,
 #player > *,
 #player .video-js,
@@ -106,6 +107,9 @@
   border: 0 !important;
   border-radius: 0px !important;
   overflow: hidden !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
   --media-border-radius: 0px;
   --border-radius: 0px;
 }
@@ -139,6 +143,7 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(245, 176, 65, 0.4);
 }
+
     
 
   </style>
