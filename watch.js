@@ -302,11 +302,63 @@ function renderVideo(video) {
       activeVjsPlayer.ready(() => {
         const playerEl = activeVjsPlayer.el();
         const skipSeconds = 10;
+        const boostRate = 2.0;
+        const longPressDelay = 450; // ms
+
         let lastTapTime = 0;
+        let pressTimer = null;
+        let isSpeedBoosting = false;
+        let previousRate = 1;
+
+        function stopSpeedBoost() {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          if (isSpeedBoosting) {
+            activeVjsPlayer.playbackRate(previousRate || 1);
+            isSpeedBoosting = false;
+          }
+        }
+
+        playerEl.addEventListener("touchstart", (e) => {
+          if (e.target.closest(".vjs-control-bar, .vjs-big-play-button")) return;
+          if (e.touches.length !== 1) return;
+
+          stopSpeedBoost();
+          previousRate = activeVjsPlayer.playbackRate() || 1;
+
+          pressTimer = setTimeout(() => {
+            isSpeedBoosting = true;
+            lastTapTime = 0; // long press ke baad double-tap skip na chale
+            activeVjsPlayer.playbackRate(boostRate);
+            if (activeVjsPlayer.paused()) {
+              const p = activeVjsPlayer.play();
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            }
+          }, longPressDelay);
+        }, { passive: true });
+
+        playerEl.addEventListener("touchmove", () => {
+          if (pressTimer && !isSpeedBoosting) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        }, { passive: true });
 
         playerEl.addEventListener("touchend", (e) => {
-          // Control bar ya buttons par tap ho toh skip na karein
           if (e.target.closest(".vjs-control-bar, .vjs-big-play-button")) return;
+
+          if (isSpeedBoosting) {
+            e.preventDefault();
+            stopSpeedBoost();
+            return;
+          }
+
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
 
           const now = Date.now();
           const touch = e.changedTouches && e.changedTouches[0];
@@ -329,6 +381,8 @@ function renderVideo(video) {
             lastTapTime = now;
           }
         });
+
+        playerEl.addEventListener("touchcancel", stopSpeedBoost);
       });
     });
 
@@ -337,6 +391,7 @@ function renderVideo(video) {
         id="${id}"
         class="video-js vjs-big-play-centered"
         autoplay
+        muted
         controls
         playsinline
         preload="metadata"
@@ -348,6 +403,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
