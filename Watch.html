@@ -104,11 +104,24 @@
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0px !important;
+  background-color: #090a0d !important;
+  background-image: none !important;
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
   --media-border-radius: 0px;
   --border-radius: 0px;
+}
+
+/* Video.js ka default bada play button aur poster/loading overlay hatayein */
+#player .vjs-big-play-button,
+#player .vjs-poster,
+#player .vjs-poster img,
+#player .vjs-loading-spinner {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  background-image: none !important;
 }
 
 #player .vjs-control-bar {
@@ -124,6 +137,7 @@
 #player video {
   object-fit: contain;
   border-radius: 0px !important;
+  background-color: #090a0d !important;
   filter: none !important;
   opacity: 1 !important;
 }
