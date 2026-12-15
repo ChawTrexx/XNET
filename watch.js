@@ -280,29 +280,34 @@ function renderVideo(video) {
 
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
-      if (el && window.Artplayer) {
-        if (activeArtInstance) {
-          try {
-            activeArtInstance.destroy(false);
-          } catch (_) {}
-          activeArtInstance = null;
-        }
+      if (!el) return;
 
-        activeArtInstance = new window.Artplayer({
-          container: `#${id}`,
-          url: safeLink,
-          autoplay: true,
-          muted: true,
-          playbackRate: true,
-          aspectRatio: true,
-          setting: true,
-          pip: true,
-          fullscreen: true,
-          fullscreenWeb: true,
-          playsInline: true,
-          theme: "#8b5cf6"
-        });
+      if (!window.Artplayer) {
+        console.error("Artplayer script load nahi hua hai.");
+        return;
       }
+
+      if (activeArtInstance) {
+        try {
+          activeArtInstance.destroy(false);
+        } catch (_) {}
+        activeArtInstance = null;
+      }
+
+      activeArtInstance = new window.Artplayer({
+        container: `#${id}`,
+        url: safeLink,
+        autoplay: true,
+        muted: true,
+        playbackRate: true,
+        aspectRatio: true,
+        setting: true,
+        pip: true,
+        fullscreen: true,
+        fullscreenWeb: true,
+        playsInline: true,
+        theme: "#8b5cf6"
+      });
     });
 
     return `<artplayer id="${id}" class="block w-full h-full"></artplayer>`;
@@ -310,6 +315,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
