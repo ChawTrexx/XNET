@@ -260,6 +260,11 @@ window.addEventListener("resize", () => {
 
 
 
+
+
+
+
+let activeVjsPlayer = null;
 const ANIMEHUB_LOGO_URL = "/Logo.png";
 
 function ensurePlayerCover() {
@@ -307,7 +312,18 @@ function ensurePlayerCover() {
   return mask;
 }
 
+function hidePlayerCover() {
+  const mask = document.getElementById("playerCoverMask");
+  if (!mask) return;
 
+  mask.style.opacity = "0";
+  setTimeout(() => {
+    const currentMask = document.getElementById("playerCoverMask");
+    if (currentMask && currentMask.style.opacity === "0") {
+      currentMask.style.display = "none";
+    }
+  }, 250);
+}
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
@@ -615,6 +631,13 @@ function renderVideo(video) {
   hidePlayerCover();
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
           }
+                  
+        
+
+
+
+
+
               
 
 
