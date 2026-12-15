@@ -262,7 +262,7 @@ window.addEventListener("resize", () => {
 
 
 
-let activePlyrInstance = null;
+let activeArtInstance = null;
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
@@ -276,54 +276,41 @@ function renderVideo(video) {
   const safeLink = normalizeMediaUrl(link);
 
   if (safeLink) {
-    const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    const id = "plyr-" + Math.random().toString(36).slice(2, 9);
+    const id = "artplayer-" + Math.random().toString(36).slice(2, 9);
 
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
-      if (el && window.Plyr) {
-        if (activePlyrInstance) {
+      if (el && window.Artplayer) {
+        if (activeArtInstance) {
           try {
-            activePlyrInstance.destroy();
+            activeArtInstance.destroy(false);
           } catch (_) {}
-          activePlyrInstance = null;
+          activeArtInstance = null;
         }
-        activePlyrInstance = new window.Plyr(el, {
-          controls: [
-            "play-large",
-            "play",
-            "progress",
-            "current-time",
-            "duration",
-            "mute",
-            "volume",
-            "settings",
-            "pip",
-            "airplay",
-            "fullscreen"
-          ]
+
+        activeArtInstance = new window.Artplayer({
+          container: `#${id}`,
+          url: safeLink,
+          autoplay: true,
+          muted: true,
+          playbackRate: true,
+          aspectRatio: true,
+          setting: true,
+          pip: true,
+          fullscreen: true,
+          fullscreenWeb: true,
+          playsInline: true,
+          theme: "#8b5cf6"
         });
       }
     });
 
-    return `
-      
-        <video
-          id="${id}"
-          class="w-full h-full"
-          controls
-          autoplay
-          playsinline
-          preload="metadata"
-        >
-          <source src="${escaped}" />
-        </video>
-      
-    `;
+    return `<artplayer id="${id}"></artplayer>`;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
