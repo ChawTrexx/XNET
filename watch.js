@@ -307,7 +307,7 @@ function renderVideo(video) {
     });
 
     return `
-      <div class="w-full aspect-video rounded-xl overflow-hidden bg-black">
+      
         <video
           id="${id}"
           class="w-full h-full"
@@ -317,7 +317,7 @@ function renderVideo(video) {
         >
           <source src="${escaped}" />
         </video>
-      </div>
+      
     `;
   }
 
