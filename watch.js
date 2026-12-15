@@ -287,12 +287,12 @@ function ensurePlayerCover() {
     mask = document.createElement("div");
     mask.id = "playerCoverMask";
     mask.style.cssText =
-      "position:absolute;inset:0;background:#090a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;z-index:40;transition:opacity 0.25s ease;pointer-events:none;";
+      "position:absolute;inset:0;background:#090a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;z-index:40;transition:opacity 0.25s ease;pointer-events:none;";
     mask.innerHTML = `
       <img
         src="${ANIMEHUB_LOGO_URL}"
         alt="AnimeHub"
-        style="width:220px;max-width:62%;max-height:58%;height:auto;object-fit:contain;display:block;"
+        style="width:300px;max-width:82%;max-height:68%;height:auto;object-fit:contain;display:block;"
         onerror="this.style.display='none'"
       />
       <div style="width:150px;max-width:46%;height:3px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;position:relative;">
@@ -306,6 +306,7 @@ function ensurePlayerCover() {
   mask.style.display = "flex";
   return mask;
 }
+
 
 
 function renderVideo(video) {
