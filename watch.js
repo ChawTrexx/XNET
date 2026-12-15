@@ -303,12 +303,17 @@ function renderVideo(video) {
         const playerEl = activeVjsPlayer.el();
         const skipSeconds = 10;
         const boostRate = 2.0;
-        const longPressDelay = 450; // ms
+        const longPressDelay = 450;
 
         let lastTapTime = 0;
         let pressTimer = null;
         let isSpeedBoosting = false;
         let previousRate = 1;
+
+        playerEl.addEventListener("contextmenu", (e) => {
+          if (e.target.closest(".vjs-control-bar")) return;
+          e.preventDefault();
+        });
 
         function stopSpeedBoost() {
           if (pressTimer) {
@@ -330,7 +335,7 @@ function renderVideo(video) {
 
           pressTimer = setTimeout(() => {
             isSpeedBoosting = true;
-            lastTapTime = 0; // long press ke baad double-tap skip na chale
+            lastTapTime = 0;
             activeVjsPlayer.playbackRate(boostRate);
             if (activeVjsPlayer.paused()) {
               const p = activeVjsPlayer.play();
@@ -403,6 +408,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
