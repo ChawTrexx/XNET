@@ -257,6 +257,13 @@ window.addEventListener("resize", () => {
   }
 });
 
+
+
+
+
+
+let activePlyrInstance = null;
+
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
 
@@ -270,19 +277,55 @@ function renderVideo(video) {
 
   if (safeLink) {
     const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const id = "plyr-" + Math.random().toString(36).slice(2, 9);
+
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (el && window.Plyr) {
+        if (activePlyrInstance) {
+          try {
+            activePlyrInstance.destroy();
+          } catch (_) {}
+          activePlyrInstance = null;
+        }
+        activePlyrInstance = new window.Plyr(el, {
+          controls: [
+            "play-large",
+            "play",
+            "progress",
+            "current-time",
+            "duration",
+            "mute",
+            "volume",
+            "settings",
+            "pip",
+            "airplay",
+            "fullscreen"
+          ]
+        });
+      }
+    });
 
     return `
-      <movi-player
-        src="${escaped}"
-        controls
-        playsinline
-        preload="metadata"
-      ></movi-player>
+      <div class="w-full aspect-video rounded-xl overflow-hidden bg-black">
+        <video
+          id="${id}"
+          class="w-full h-full"
+          controls
+          playsinline
+          preload="metadata"
+        >
+          <source src="${escaped}" />
+        </video>
+      </div>
     `;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
+
+
 
 
 function triggerAutoPlay(container) {
