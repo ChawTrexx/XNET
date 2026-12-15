@@ -298,6 +298,38 @@ function renderVideo(video) {
         preload: "metadata",
         fluid: true
       });
+
+      activeVjsPlayer.ready(() => {
+        const playerEl = activeVjsPlayer.el();
+        const skipSeconds = 10;
+        let lastTapTime = 0;
+
+        playerEl.addEventListener("touchend", (e) => {
+          // Control bar ya buttons par tap ho toh skip na karein
+          if (e.target.closest(".vjs-control-bar, .vjs-big-play-button")) return;
+
+          const now = Date.now();
+          const touch = e.changedTouches && e.changedTouches[0];
+          if (!touch) return;
+
+          if (now - lastTapTime < 300) {
+            e.preventDefault();
+            const rect = playerEl.getBoundingClientRect();
+            const tapX = touch.clientX - rect.left;
+            const current = activeVjsPlayer.currentTime() || 0;
+            const duration = activeVjsPlayer.duration() || Infinity;
+
+            if (tapX < rect.width * 0.4) {
+              activeVjsPlayer.currentTime(Math.max(0, current - skipSeconds));
+            } else if (tapX > rect.width * 0.6) {
+              activeVjsPlayer.currentTime(Math.min(duration, current + skipSeconds));
+            }
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+          }
+        });
+      });
     });
 
     return `
@@ -305,7 +337,6 @@ function renderVideo(video) {
         id="${id}"
         class="video-js vjs-big-play-centered"
         autoplay
-        muted
         controls
         playsinline
         preload="metadata"
@@ -317,6 +348,7 @@ function renderVideo(video) {
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 
 
