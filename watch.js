@@ -260,27 +260,44 @@ window.addEventListener("resize", () => {
 
 
 
-let activeVjsPlayer = null;
 const ANIMEHUB_LOGO_URL = "/Logo.png";
 
 function ensurePlayerCover() {
   const stage = document.getElementById("playerStage") || document.getElementById("player");
   if (!stage) return null;
 
+  if (!document.getElementById("animehubCoverStyle")) {
+    const styleEl = document.createElement("style");
+    styleEl.id = "animehubCoverStyle";
+    styleEl.textContent = `
+      @keyframes animehubLineSlide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+    `;
+    document.head.appendChild(styleEl);
+  }
+
   let mask = document.getElementById("playerCoverMask");
   if (!mask) {
     mask = document.createElement("div");
     mask.id = "playerCoverMask";
     mask.style.cssText =
-      "position:absolute;inset:0;background:#090a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:40;transition:opacity 0.25s ease;pointer-events:none;";
+      "position:absolute;inset:0;background:#090a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;z-index:40;transition:opacity 0.25s ease;pointer-events:none;";
     mask.innerHTML = `
       <img
         src="${ANIMEHUB_LOGO_URL}"
         alt="AnimeHub"
-        style="max-width:170px;width:45%;max-height:55%;object-fit:contain;"
+        style="width:220px;max-width:62%;max-height:58%;height:auto;object-fit:contain;display:block;"
         onerror="this.style.display='none'"
       />
-      <div style="width:32px;height:32px;border:3px solid rgba(255,255,255,0.15);border-top-color:#f59e0b;border-radius:50%;animation:playerCoverSpin 0.8s linear infinite;"></div>
+      <div style="width:150px;max-width:46%;height:3px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;position:relative;">
+        <div style="width:45%;height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:999px;animation:animehubLineSlide 1.15s cubic-bezier(0.4,0,0.2,1) infinite;"></div>
+      </div>
     `;
     stage.appendChild(mask);
   }
@@ -290,18 +307,6 @@ function ensurePlayerCover() {
   return mask;
 }
 
-function hidePlayerCover() {
-  const mask = document.getElementById("playerCoverMask");
-  if (!mask) return;
-
-  mask.style.opacity = "0";
-  setTimeout(() => {
-    const currentMask = document.getElementById("playerCoverMask");
-    if (currentMask && currentMask.style.opacity === "0") {
-      currentMask.style.display = "none";
-    }
-  }, 250);
-}
 
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
