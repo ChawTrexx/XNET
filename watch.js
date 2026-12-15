@@ -278,6 +278,8 @@ function renderVideo(video) {
     src="${escaped}"
     controls
     playsinline
+    crossorigin="anonymous"
+    sw="auto"
     style="width:100%; aspect-ratio:16/9;"
 ></movi-player>
     `;
