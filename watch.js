@@ -312,6 +312,7 @@ function renderVideo(video) {
           id="${id}"
           class="w-full h-full"
           controls
+          autoplay
           playsinline
           preload="metadata"
         >
