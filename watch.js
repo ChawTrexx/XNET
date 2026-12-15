@@ -270,23 +270,20 @@ function renderVideo(video) {
 
   if (safeLink) {
     const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    const isHls = /\.m3u8(\?|$)/i.test(safeLink);
-    const mimeType = isHls ? "application/x-mpegURL" : "video/mp4";
 
     return `
       <movi-player
-    src="${escaped}"
-    controls
-    playsinline
-    crossorigin="anonymous"
-    sw="auto"
-    style="width:100%; aspect-ratio:16/9;"
-></movi-player>
+        src="${escaped}"
+        controls
+        playsinline
+        preload="metadata"
+      ></movi-player>
     `;
   }
 
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
 }
+
 
 function triggerAutoPlay(container) {
   const videoEl = container?.querySelector("video");
