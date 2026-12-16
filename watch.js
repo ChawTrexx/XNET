@@ -2,7 +2,7 @@ const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
 const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
 
 const IMA_AD_TAG_URL =
-  "https://smooth-survey.com/d/mmF.zNdmGFN/vXZMGTUp/YeLm-9DuBZmUwlzkYPTT/c/3rM/jPc/0mNkTJMGtzN/zFcKyqNhzJQT1/N_wu";
+  "https://s.magsrv.com/v1/vast.php?idzone=6138502";
 
 const HEADERS = {
   apikey: API_KEY,
