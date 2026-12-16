@@ -264,7 +264,9 @@ window.addEventListener("resize", () => {
 
 
 
-let activeVjsPlayer = null;
+
+    
+  let activeVjsPlayer = null;
 const ANIMEHUB_LOGO_URL = "/Logo.png";
 
 function ensurePlayerCover() {
@@ -328,8 +330,10 @@ function hidePlayerCover() {
 function renderVideo(video) {
   const link = (video.video_link || "").trim();
 
+  // Sabse pehle Logo + Loading bar dikhayein (Ad ya Video se pehle)
+  ensurePlayerCover();
+
   if (link.startsWith("<iframe") && link.includes("sandbox")) {
-    ensurePlayerCover();
     requestAnimationFrame(() => {
       const iframeEl = document.querySelector("#player iframe, #playerStage iframe");
       if (iframeEl) {
@@ -348,8 +352,6 @@ function renderVideo(video) {
   const safeLink = normalizeMediaUrl(link);
 
   if (safeLink) {
-    ensurePlayerCover();
-
     const escaped = safeLink.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     const isHls = /\.m3u8(\?|$)/i.test(safeLink);
     const mimeType = isHls ? "application/x-mpegURL" : "video/mp4";
@@ -388,6 +390,7 @@ function renderVideo(video) {
         const longPressDelay = 450;
 
         let hasFirstFrameLoaded = false;
+        let isAdPlaying = false;
         let isSeekingSkip = false;
         let seekTimer = null;
 
@@ -397,7 +400,6 @@ function renderVideo(video) {
         let isSpeedBoosting = false;
         let previousRate = 1;
 
-        // Pure dark background ke saath spinner overlay (grey/blurred icon ko dhakne ke liye)
         const loaderWrap = document.createElement("div");
         loaderWrap.className =
           "pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#090a0d]";
@@ -410,7 +412,7 @@ function renderVideo(video) {
         `;
 
         function syncLoaderState() {
-          if (!hasFirstFrameLoaded && !isSeekingSkip) {
+          if ((!hasFirstFrameLoaded && !isAdPlaying) && !isSeekingSkip) {
             loaderWrap.style.display = "flex";
             loaderWrap.style.opacity = "1";
             loaderEl.style.display = "flex";
@@ -421,7 +423,7 @@ function renderVideo(video) {
           loaderEl.style.opacity = "0";
           loaderWrap.style.opacity = "0";
           setTimeout(() => {
-            if (hasFirstFrameLoaded || isSeekingSkip) {
+            if (hasFirstFrameLoaded || isAdPlaying || isSeekingSkip) {
               loaderEl.style.display = "none";
               loaderWrap.style.display = "none";
             }
@@ -431,7 +433,9 @@ function renderVideo(video) {
 
         loaderWrap.appendChild(loaderEl);
         playerEl.appendChild(loaderWrap);
-        syncLoaderState();
+
+        // Logo cover ko shuru mein dikhaye rakhein
+        ensurePlayerCover();
 
         function markFrameReady() {
           hasFirstFrameLoaded = true;
@@ -439,11 +443,27 @@ function renderVideo(video) {
           hidePlayerCover();
         }
 
+        // Agar aapka existing IMA/VAST setup adstart / adend trigger karta hai toh cover sync rahega
+        activeVjsPlayer.on("adstart", () => {
+          isAdPlaying = true;
+          syncLoaderState();
+          hidePlayerCover();
+        });
+
+        activeVjsPlayer.on("adend", () => {
+          isAdPlaying = false;
+          if (!hasFirstFrameLoaded) {
+            ensurePlayerCover();
+          }
+          syncLoaderState();
+        });
+
         activeVjsPlayer.on("loadeddata", markFrameReady);
         activeVjsPlayer.on("canplay", markFrameReady);
         activeVjsPlayer.on("playing", markFrameReady);
         activeVjsPlayer.on("error", () => {
           hasFirstFrameLoaded = true;
+          isAdPlaying = false;
           syncLoaderState();
           hidePlayerCover();
         });
@@ -459,7 +479,6 @@ function renderVideo(video) {
           syncLoaderState();
         });
 
-        // Minimize / Tab switch par PiP attempt
         async function tryEnterPip() {
           if (!techEl || typeof techEl.requestPictureInPicture !== "function") return;
           if (document.pictureInPictureElement) return;
@@ -467,9 +486,7 @@ function renderVideo(video) {
 
           try {
             await techEl.requestPictureInPicture();
-          } catch (_) {
-            // Browser/OS policy block kare toh silently ignore
-          }
+          } catch (_) {}
         }
 
         function handleVisibilityChange() {
@@ -581,7 +598,6 @@ function renderVideo(video) {
           const touch = e.changedTouches && e.changedTouches[0];
           if (!touch) return;
 
-          // Double-tap check (-10s / +10s)
           if (now - lastTapTime < 300) {
             e.preventDefault();
             if (singleTapTimer) {
@@ -599,7 +615,6 @@ function renderVideo(video) {
             }
             lastTapTime = 0;
           } else {
-            // Single tap ke liye thoda wait taaki double-tap ke saath clash na ho
             lastTapTime = now;
             if (singleTapTimer) clearTimeout(singleTapTimer);
             singleTapTimer = setTimeout(() => {
@@ -631,6 +646,7 @@ function renderVideo(video) {
   hidePlayerCover();
   return `<p class="text-red-400 text-sm">Invalid Video Link</p>`;
           }
+                            
                   
         
 
