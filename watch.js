@@ -372,11 +372,12 @@ function renderVideo(video) {
       }
 
       activeVjsPlayer = window.videojs(el, {
-        autoplay: "muted",
-        controls: false,
-        preload: "metadata",
-        fluid: true
-      });
+  autoplay: true,
+  controls: false,
+  preload: "metadata",
+  fluid: false
+});
+
 
       activeVjsPlayer.ready(() => {
         const playerEl = activeVjsPlayer.el();
@@ -629,11 +630,10 @@ function renderVideo(video) {
     });
 
     return `
-      <video
+            <video
         id="${id}"
         class="video-js"
         autoplay
-        muted
         playsinline
         autopictureinpicture
         preload="metadata"
