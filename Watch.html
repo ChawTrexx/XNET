@@ -72,7 +72,7 @@
 .player-frame {
   width: 100%;
   height: auto;
-  min-height: 225px;  /* zaroorat ke hisaab se 300px-340px kar sakte hain */
+  min-height: 0;
   max-height: 79vh;
   background: #000;
   margin: 0 !important;
@@ -80,6 +80,7 @@
   overflow: hidden !important;
   box-sizing: border-box;
 }
+
 
 @media (min-width: 640px) {
   .player-frame {
@@ -140,10 +141,11 @@
   max-height: 79vh !important;
   object-fit: contain;
   border-radius: 0px !important;
-  background-color: #090a0d !important;
+  background-color: transparent !important;
   filter: none !important;
   opacity: 1 !important;
 }
+
 
 /* Loading ke waqt grey/blurred icon chhupane ke liye dark cover mask */
 #playerCoverMask {
