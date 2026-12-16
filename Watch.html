@@ -71,7 +71,7 @@
 
 .player-frame {
   width: 100%;
-  aspect-ratio: 4 / 3; /* 1 / 1 ke bajay thoda kam height taaki side gap kam lage */
+  height: auto;
   min-height: 225px;  /* zaroorat ke hisaab se 300px-340px kar sakte hain */
   max-height: 79vh;
   background: #000;
@@ -80,6 +80,7 @@
   overflow: hidden !important;
   box-sizing: border-box;
 }
+
 
 
 @media (min-width: 640px) {
@@ -140,12 +141,16 @@
 }
 
 #player video {
-  object-fit: cover !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: 79vh !important;
+  object-fit: contain;
   border-radius: 0px !important;
   background-color: #090a0d !important;
   filter: none !important;
   opacity: 1 !important;
 }
+
 
 
 /* Loading ke waqt grey/blurred icon chhupane ke liye dark cover mask */
