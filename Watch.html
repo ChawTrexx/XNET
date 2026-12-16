@@ -130,11 +130,27 @@
       position:absolute; inset:0; z-index:45; display:grid; place-items:center;
       background: radial-gradient(circle at 50% 44%, #151821 0%, #0a0b10 58%, #06070a 100%);
       transition: opacity .5s var(--ease), visibility .5s;
+      user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .loader.out { opacity:0; visibility:hidden; pointer-events:none; }
     .loader-in { display:flex; flex-direction:column; align-items:center; gap:20px; padding:20px; text-align:center; }
-    .ring { position:relative; width:104px; height:104px; display:grid; place-items:center; }
-    .ring svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+
+    .ring {
+      position:relative; width:104px; height:104px; display:grid; place-items:center;
+      outline: none !important; border: none !important; background: transparent !important;
+      box-shadow: none !important; -webkit-tap-highlight-color: transparent;
+    }
+    .ring svg {
+      position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg);
+      outline: none !important; border: none !important; background: transparent !important;
+      box-shadow: none !important;
+      pointer-events: none;            /* select/drag hi nahi hoga -> blue box nahi */
+      user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
     .ring circle { fill:none; stroke-width:2.5; }
     .ring .rbg { stroke: rgba(255,255,255,.07); }
     .ring .rfg {
@@ -146,6 +162,11 @@
       width:56px; height:56px; border-radius:16px; object-fit:cover;
       box-shadow: 0 0 0 1px rgba(245,179,1,.4), 0 0 34px -6px rgba(245,179,1,.85);
       animation: breathe 2.2s ease-in-out infinite;
+      pointer-events: none;            /* image bhi select/drag na ho */
+      user-select: none; -webkit-user-select: none;
+      -webkit-user-drag: none; -webkit-touch-callout: none;
+      outline: none !important; border: none !important;
+      -webkit-tap-highlight-color: transparent;
     }
     @keyframes breathe { 0%,100%{transform:scale(1);opacity:.94}50%{transform:scale(1.07);opacity:1} }
     .ltxt { display:flex; flex-direction:column; gap:5px; }
@@ -154,11 +175,13 @@
       background: linear-gradient(90deg,#8d93a3 0%,#fff 40%,#8d93a3 80%);
       background-size: 220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
       animation: shim 2.2s linear infinite;
+      user-select: none; -webkit-user-select: none;
     }
     @keyframes shim { to { background-position: -220% 0; } }
     .ltxt span {
       font-size:11.5px; color:var(--muted2); font-weight:600; max-width:280px;
       overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      user-select: none; -webkit-user-select: none;
     }
     .lbar { width:190px; height:3px; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden; }
     .lbar i {
