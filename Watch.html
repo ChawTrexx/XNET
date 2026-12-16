@@ -72,11 +72,11 @@
     input,textarea{font:inherit}
 
     body {
-  user-select: none;
-  -webkit-user-select: none;
-  background-image:
-    radial-gradient(ellipse 80% 35% at 50% -5%, rgba(245, 176, 65, 0.08), transparent 70%),
-    linear-gradient(to bottom, #0b0c10, #090a0d);
+      user-select: none;
+      -webkit-user-select: none;
+      background-image:
+        radial-gradient(ellipse 80% 35% at 50% -5%, rgba(245, 176, 65, 0.08), transparent 70%),
+        linear-gradient(to bottom, #0b0c10, #090a0d);
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -496,52 +496,21 @@
         </div>
       </section>
 
-      <!-- Previous & Next Episode Bar -->
-<div class="px-4 sm:px-6 pt-1 bg-transparent">
-  <div class="grid grid-cols-2 gap-3">
-
-    <button
-      id="prevEpisode"
-      type="button"
-      disabled
-      class="flex items-center justify-center gap-2 h-[52px] rounded-xl
-             bg-[#13151b] hover:bg-[#1a1d26]
-             border border-white/[0.08] hover:border-white/[0.16]
-             text-gray-200 font-bold text-sm sm:text-base tracking-tight
-             active:scale-[0.985]
-             disabled:opacity-40 disabled:pointer-events-none
-             transition-all duration-200 cursor-pointer"
-    >
-      <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor"
-           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-           viewBox="0 0 24 24">
-        <path d="m15 18-6-6 6-6"/>
-      </svg>
-      <span>Previous</span>
-    </button>
-
-    <button
-      id="nextEpisode"
-      type="button"
-      disabled
-      class="flex items-center justify-center gap-2 h-[52px] rounded-xl
-             bg-[#13151b] hover:bg-[#1a1d26]
-             border border-white/[0.08] hover:border-white/[0.16]
-             text-gray-200 font-bold text-sm sm:text-base tracking-tight
-             active:scale-[0.985]
-             disabled:opacity-40 disabled:pointer-events-none
-             transition-all duration-200 cursor-pointer"
-    >
-      <span>Next</span>
-      <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor"
-           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-           viewBox="0 0 24 24">
-        <path d="m9 18 6-6-6-6"/>
-      </svg>
-    </button>
-
-  </div>
-</div>
+      <!-- Previous / Next -->
+      <div class="px-4 sm:px-6 pt-1">
+        <div class="grid grid-cols-2 gap-3">
+          <button id="prevEpisode" type="button" disabled
+            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_rgba(245,176,65,0.12)] active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-200 cursor-pointer">
+            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold group-hover:bg-accent group-hover:text-black transition-colors duration-200">‹</span>
+            <span>Previous</span>
+          </button>
+          <button id="nextEpisode" type="button" disabled
+            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_rgba(245,176,65,0.12)] active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-200 cursor-pointer">
+            <span>Next</span>
+            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold group-hover:bg-accent group-hover:text-black transition-colors duration-200">›</span>
+          </button>
+        </div>
+      </div>
 
       <!-- Episodes Grid -->
       <section class="relative overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
