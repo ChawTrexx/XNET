@@ -512,32 +512,41 @@
         </div>
       </div>
 
-      <!-- Episodes Grid Card -->
-<section class="relative overflow-hidden bg-card border border-white/[0.08] rounded-2xl shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
-  <div class="pointer-events-none absolute -top-10 right-10 w-44 h-16 bg-accent/10 blur-2xl rounded-full"></div>
-
-  <!-- Header -->
-  <div class="relative px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Episodes</h2>
-    </div>
-
-    <span id="episodeCount"
-      class="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-gray-300 whitespace-nowrap">
-      0 eps
-    </span>
-  </div>
-
-  <!-- Episodes Grid -->
-  <div id="episodeGrid"
-    class="px-4 sm:px-5 pb-5 grid grid-cols-6 gap-2.5 sm:gap-3">
-    <div class="col-span-full flex items-center justify-center gap-2 text-xs font-medium text-gray-400 py-6">
-      <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-      <span>Loading episodes...</span>
-    </div>
-  </div>
-</section>
-
+      <!-- Episodes Grid -->
+      <section class="relative overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+        <div class="pointer-events-none absolute -top-10 right-10 w-44 h-16 bg-accent/10 blur-2xl rounded-full"></div>
+        <div class="relative px-4 sm:px-5 py-3.5 border-b border-white/[0.07] bg-white/[0.015] flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-accent shadow-[0_0_10px_rgba(245,176,65,0.6)]"></span>
+              <h2 class="text-sm sm:text-base font-bold text-white tracking-tight">Episodes</h2>
+            </div>
+            <span id="episodeCount" class="hidden px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-[11px] font-semibold text-gray-300 whitespace-nowrap">0 aired</span>
+            <span id="vmeta" class="inline-flex items-center justify-center gap-1.5 px-2.5 h-7 rounded-lg bg-gradient-to-b from-surface to-card border border-white/[0.08] text-xs font-semibold text-gray-200 shadow-inner whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>0 views</span>
+            </span>
+          </div>
+          <button id="toggleNamesBtn" type="button"
+            class="group inline-flex items-center justify-center gap-1.5 px-3 h-7 rounded-lg bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-xs font-semibold text-gray-200 hover:text-white shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 text-accent transition-transform duration-200 group-hover:scale-105" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <path d="M3 10h18M9 4v16"></path>
+            </svg>
+            <span id="toggleNamesLabel">Names</span>
+          </button>
+        </div>
+        <div id="episodeGrid" class="p-4 sm:p-5 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2.5">
+          <div class="col-span-full flex items-center justify-center gap-2 text-xs font-medium text-gray-400 py-6">
+            <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+            <span>Loading episodes...</span>
+          </div>
+        </div>
+      </section>
+      
       <!-- Comments -->
       <section class="relative overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
         <div class="pointer-events-none absolute -top-10 left-10 w-44 h-16 bg-accent/10 blur-2xl rounded-full"></div>
