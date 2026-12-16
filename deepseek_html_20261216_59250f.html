@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>Watch — AnimeHub</title>
+
+  <meta name="referrer" content="no-referrer-when-downgrade">
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="icon" href="teen18.png">
+
+  <meta property="og:title" content="Watch Anime">
+  <meta property="og:description" content="Watch episodes on AnimeHub">
+  <meta property="og:type" content="video.other">
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Google IMA SDK (preroll ads) -->
+  <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0b0c10',
+            card: '#13151b',
+            surface: '#1a1d26',
+            surfaceHover: '#242834',
+            accent: '#f5b041',
+            accentSoft: 'rgba(245, 176, 65, 0.14)',
+            accentDark: '#7a5a26'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          boxShadow: {
+            cinema: '0 24px 60px -15px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.06)',
+            glowAccent: '0 0 24px rgba(245, 176, 65, 0.22)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ============ BASE ============ */
+    :root{
+      --bg:#0b0c10;--surface:#101218;--surface2:#171a23;--surface3:#1e222d;
+      --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
+      --gold:#f5b301;--gold2:#ffd76a;
+      --text:#f3f4f8;--muted:#9aa1b1;--muted2:#6a7180;
+      --grad:linear-gradient(135deg,#ffe08a 0%,#f5b301 46%,#c98a06 100%);
+      --glow:0 0 34px -8px rgba(245,179,1,.45);
+      --ease:cubic-bezier(.2,.8,.2,1);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+    img{max-width:100%;display:block}
+    button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    input,textarea{font:inherit}
+
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      background-image:
+        radial-gradient(ellipse 80% 35% at 50% -5%, rgba(245, 176, 65, 0.08), transparent 70%),
+        linear-gradient(to bottom, #0b0c10, #090a0d);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 176, 65, 0.4); }
+
+    /* ============ PLAYER FRAME (full-bleed, no radius, no gap) ============ */
+    .player-frame {
+      position: relative;
+      width: 100%;
+      background: #000;
+      margin: 0 !important;
+      border-radius: 0px !important;
+      overflow: hidden !important;
+      box-sizing: border-box;
+    }
+
+    .pl {
+      position: relative;
+      width: 100%;
+      aspect-ratio: var(--ar, 16/9);
+      max-height: 79vh;
+      background: #000;
+      border-radius: 0;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .pl video { width:100%; height:100%; display:block; background:#000; object-fit:contain; }
+    .pl iframe { position:absolute; inset:0; width:100%; height:100%; border:0; z-index:20; }
+    .pl:fullscreen, .pl:-webkit-full-screen {
+      width:100%!important; height:100%!important; aspect-ratio:auto!important;
+      max-height:none!important; border-radius:0;
+    }
+    .pl.show .ctrl { opacity:1; transform:none; pointer-events:auto; }
+    .pl.nocursor { cursor:none; }
+
+    /* captions styling */
+    .pl video::cue {
+      background: rgba(6,7,10,.82); color:#fff;
+      font-family: Inter, system-ui, sans-serif; font-size:1.05em; line-height:1.4;
+      text-shadow: 0 1px 3px rgba(0,0,0,.9); border-radius:4px;
+    }
+    .pl video::cue(b), .pl video::cue(i) { color: var(--gold2); }
+
+    /* ============ PREMIUM LOADER ============ */
+    .loader {
+      position:absolute; inset:0; z-index:45; display:grid; place-items:center;
+      background: radial-gradient(circle at 50% 44%, #151821 0%, #0a0b10 58%, #06070a 100%);
+      transition: opacity .5s var(--ease), visibility .5s;
+    }
+    .loader.out { opacity:0; visibility:hidden; pointer-events:none; }
+    .loader-in { display:flex; flex-direction:column; align-items:center; gap:20px; padding:20px; text-align:center; }
+    .ring { position:relative; width:104px; height:104px; display:grid; place-items:center; }
+    .ring svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+    .ring circle { fill:none; stroke-width:2.5; }
+    .ring .rbg { stroke: rgba(255,255,255,.07); }
+    .ring .rfg {
+      stroke: url(#lg); stroke-linecap:round; stroke-dasharray:277; stroke-dashoffset:277;
+      animation: spin 1.6s var(--ease) infinite; filter: drop-shadow(0 0 6px rgba(245,179,1,.7));
+    }
+    @keyframes spin { 0%{stroke-dashoffset:277}45%{stroke-dashoffset:78}100%{stroke-dashoffset:277} }
+    .ring .rlogo {
+      width:56px; height:56px; border-radius:16px; object-fit:cover;
+      box-shadow: 0 0 0 1px rgba(245,179,1,.4), 0 0 34px -6px rgba(245,179,1,.85);
+      animation: breathe 2.2s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%,100%{transform:scale(1);opacity:.94}50%{transform:scale(1.07);opacity:1} }
+    .ltxt { display:flex; flex-direction:column; gap:5px; }
+    .ltxt b {
+      font-size:13.5px; font-weight:800; letter-spacing:.02em;
+      background: linear-gradient(90deg,#8d93a3 0%,#fff 40%,#8d93a3 80%);
+      background-size: 220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation: shim 2.2s linear infinite;
+    }
+    @keyframes shim { to { background-position: -220% 0; } }
+    .ltxt span {
+      font-size:11.5px; color:var(--muted2); font-weight:600; max-width:280px;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    .lbar { width:190px; height:3px; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden; }
+    .lbar i {
+      display:block; height:100%; width:0; border-radius:99px; background: var(--grad);
+      box-shadow: 0 0 12px rgba(245,179,1,.9); transition: width .45s var(--ease);
+    }
+
+    /* ============ BIG PLAY ============ */
+    .bigplay {
+      position:absolute; inset:0; z-index:35; display:grid; place-items:center;
+      background: radial-gradient(circle at 50% 50%, rgba(6,7,10,.25), rgba(6,7,10,.65));
+      -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px);
+      transition: opacity .3s;
+    }
+    .bigplay.off { opacity:0; pointer-events:none; }
+    .bigplay .inner { display:flex; flex-direction:column; align-items:center; gap:14px; }
+    .bigplay button {
+      width:80px; height:80px; border-radius:99px; display:grid; place-items:center;
+      background: var(--grad); color:#0a0a0a;
+      box-shadow: 0 16px 48px -12px rgba(245,179,1,.95), inset 0 1px 0 rgba(255,255,255,.5);
+      transition: transform .25s var(--ease), box-shadow .25s;
+    }
+    .bigplay button:hover { transform: scale(1.08); box-shadow: 0 20px 56px -10px rgba(245,179,1,1); }
+    .bigplay button:active { transform: scale(.96); }
+    .bigplay .hint {
+      font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+      color:#cfd4e0; text-shadow: 0 2px 12px #000;
+    }
+    .bigplay .pulse {
+      position:absolute; width:80px; height:80px; border-radius:99px;
+      border: 2px solid rgba(245,179,1,.5); animation: halo 2.4s ease-out infinite; pointer-events:none;
+    }
+    @keyframes halo { 0%{transform:scale(1);opacity:.7}100%{transform:scale(2.1);opacity:0} }
+
+    /* ============ CONTROLS ============ */
+    .ctrl {
+      position:absolute; left:0; right:0; bottom:0; z-index:40; padding:34px 12px 10px;
+      background: linear-gradient(to top, rgba(4,5,8,.97) 0%, rgba(4,5,8,.72) 52%, transparent 100%);
+      opacity:0; transform: translateY(10px); pointer-events:none;
+      transition: opacity .3s var(--ease), transform .3s var(--ease);
+    }
+
+    /* seek */
+    .seek {
+      position:relative; height:18px; display:flex; align-items:center; cursor:pointer;
+      touch-action:none; margin-bottom:2px;
+    }
+    .seek .track {
+      position:relative; height:4px; width:100%; border-radius:99px;
+      background: rgba(255,255,255,.2); overflow:hidden; transition: height .16s var(--ease);
+    }
+    .seek:hover .track, .seek.drag .track { height:7px; }
+    .seek .buf { position:absolute; top:0; left:0; height:100%; width:0; background: rgba(255,255,255,.3); transition: width .3s; }
+    .seek .fill { position:absolute; top:0; left:0; height:100%; width:0; background: var(--grad); box-shadow: 0 0 14px rgba(245,179,1,.85); }
+    .seek .knob {
+      position:absolute; top:50%; left:0; width:13px; height:13px; border-radius:99px; background:#fff;
+      transform: translate(-50%,-50%) scale(0); transition: transform .16s var(--ease);
+      box-shadow: 0 0 0 4px rgba(245,179,1,.3), 0 2px 8px rgba(0,0,0,.6); pointer-events:none;
+    }
+    .seek:hover .knob, .seek.drag .knob { transform: translate(-50%,-50%) scale(1); }
+    .seek .tip {
+      position:absolute; bottom:22px; transform: translateX(-50%); padding:3px 8px; border-radius:6px;
+      background: rgba(8,9,13,.92); border:1px solid var(--line2); font-size:10.5px; font-weight:700;
+      color:#fff; opacity:0; pointer-events:none; transition: opacity .15s; white-space:nowrap;
+    }
+    .seek:hover .tip { opacity:1; }
+
+    /* row */
+    .row { display:flex; align-items:center; gap:3px; }
+    .cbtn {
+      width:36px; height:36px; border-radius:10px; display:grid; place-items:center; color:#e8ebf2;
+      transition: background .18s, color .18s, transform .18s; flex-shrink:0;
+    }
+    .cbtn:hover { background: rgba(255,255,255,.13); color: var(--gold); }
+    .cbtn:active { transform: scale(.92); }
+    .cbtn svg { width:19px; height:19px; }
+    .cbtn.big svg { width:22px; height:22px; }
+    .cbtn.play {
+      background: var(--grad); color:#0a0a0a; width:40px; height:40px; border-radius:12px;
+      box-shadow: 0 6px 20px -6px rgba(245,179,1,.9); margin-right:2px;
+    }
+    .cbtn.play:hover { color:#0a0a0a; background: var(--grad); transform: scale(1.05); }
+
+    .time {
+      font-size:11.5px; font-weight:700; color:#cfd4e0; font-variant-numeric:tabular-nums;
+      padding:0 8px; white-space:nowrap; letter-spacing:.02em;
+    }
+    .time .sep { opacity:.45; margin:0 2px; }
+
+    /* volume */
+    .vol { display:flex; align-items:center; gap:0; }
+    .vol-slider { width:0; overflow:hidden; transition: width .28s var(--ease); display:flex; align-items:center; }
+    .vol:hover .vol-slider, .vol.open .vol-slider { width:74px; }
+    .vol-slider input {
+      -webkit-appearance:none; appearance:none; width:66px; height:4px; border-radius:99px;
+      background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--v,100%), rgba(255,255,255,.24) var(--v,100%));
+      outline:0; cursor:pointer; margin:0 4px;
+    }
+    .vol-slider input::-webkit-slider-thumb {
+      -webkit-appearance:none; width:11px; height:11px; border-radius:99px; background:#fff;
+      box-shadow: 0 0 0 3px rgba(245,179,1,.3); cursor:pointer;
+    }
+    .vol-slider input::-moz-range-thumb { width:11px; height:11px; border:0; border-radius:99px; background:#fff; }
+
+    /* speed */
+    .spd {
+      font-size:11.5px; font-weight:800; padding:0 9px; height:30px; border-radius:8px;
+      border:1px solid rgba(255,255,255,.18); color:#e8ebf2; transition:.18s; min-width:44px;
+    }
+    .spd:hover { border-color: rgba(245,179,1,.6); color: var(--gold); }
+    .spd.alt { color: var(--gold); border-color: rgba(245,179,1,.5); }
+
+    /* CC */
+    .ccwrap { position:relative; display:flex; }
+    .cbtn.cc { position:relative; }
+    .cbtn.cc.on { color: var(--gold); background: rgba(245,179,1,.14); }
+    .cbtn.cc.on::after {
+      content:""; position:absolute; bottom:3px; left:50%; transform: translateX(-50%);
+      width:4px; height:4px; border-radius:99px; background: var(--gold); box-shadow: 0 0 7px var(--gold);
+    }
+    .cbtn.cc svg { width:20px; height:20px; }
+    .ccmenu {
+      position:absolute; bottom: calc(100% + 12px); right:0; z-index:70; min-width:172px;
+      background:#101218; border:1px solid var(--line2); border-radius:13px; padding:6px;
+      box-shadow: 0 24px 60px -18px rgba(0,0,0,.98);
+      opacity:0; transform: translateY(8px) scale(.97); pointer-events:none;
+      transition: opacity .2s var(--ease), transform .2s var(--ease);
+    }
+    .ccmenu.on { opacity:1; transform:none; pointer-events:auto; }
+    .ccmenu .hd {
+      font-size:9.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+      color: var(--muted); padding:7px 10px 6px;
+    }
+    .ccopt {
+      display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border-radius:9px;
+      font-size:12.5px; font-weight:600; color:#dfe3ec; transition:.16s; text-align:left;
+    }
+    .ccopt:hover { background: rgba(255,255,255,.07); color:#fff; }
+    .ccopt .tick { width:14px; height:14px; flex-shrink:0; opacity:0; color: var(--gold); }
+    .ccopt.sel { color: var(--gold); }
+    .ccopt.sel .tick { opacity:1; }
+    .ccopt .lbl { flex:1; }
+    .ccopt .tag {
+      font-size:9px; font-weight:800; letter-spacing:.08em; color:#0a0a0a;
+      background: var(--grad); padding:2px 6px; border-radius:99px;
+    }
+    .ccnote {
+      padding:8px 10px 6px; font-size:10.5px; line-height:1.5; color: var(--muted);
+      border-top:1px solid rgba(255,255,255,.07); margin-top:4px;
+    }
+
+    /* error overlay */
+    .perr {
+      position:absolute; inset:0; z-index:50; display:grid; place-items:center; padding:22px; text-align:center;
+      background: radial-gradient(circle at 50% 45%, #14161e, #08090d 72%);
+    }
+    .perr .box { max-width:400px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+    .perr .ico {
+      width:52px; height:52px; border-radius:16px; display:grid; place-items:center;
+      background: rgba(245,179,1,.1); border:1px solid rgba(245,179,1,.28); color: var(--gold);
+    }
+    .perr h4 { margin:0; font-size:14.5px; font-weight:800; color:#fff; }
+    .perr p { margin:0; font-size:12.5px; color: var(--muted); line-height:1.55; }
+    .perr a {
+      margin-top:4px; display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 18px;
+      border-radius:99px; background: var(--grad); color:#0a0a0a; font-weight:800; font-size:12.5px;
+      box-shadow: 0 10px 26px -10px rgba(245,179,1,.9);
+    }
+
+    /* toast */
+    .toast {
+      position:fixed; left:50%; bottom:26px; transform: translate(-50%,20px); z-index:120;
+      background:#12151d; border:1px solid var(--line2); border-radius:14px; padding:11px 18px; font-size:13px;
+      font-weight:600; box-shadow: 0 20px 50px -16px rgba(0,0,0,.95); opacity:0; pointer-events:none;
+      transition: opacity .28s, transform .28s; display:flex; align-items:center; gap:9px; max-width:88vw;
+    }
+    .toast.on { opacity:1; transform: translate(-50%,0); }
+    .toast .d { width:7px; height:7px; border-radius:99px; background: var(--gold); box-shadow: 0 0 10px var(--gold); flex-shrink:0; }
+
+    @media(max-width:520px){
+      .ctrl { padding:26px 8px 8px; }
+      .cbtn { width:33px; height:33px; }
+      .time { font-size:10.5px; padding:0 5px; }
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{ animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important; scroll-behavior:auto!important; }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-bg text-gray-100 font-sans antialiased selection:bg-accent selection:text-black">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-bg/90 backdrop-blur-md border-b border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <a href="index.html" class="group flex items-center no-underline text-xl font-extrabold tracking-tight">
+        <span class="text-white group-hover:text-gray-100 transition-colors">Anime</span><span class="text-accent">Hub</span>
+      </a>
+
+      <div class="flex items-center gap-2.5">
+        <a href="index.html" aria-label="Search"
+          class="hidden items-center justify-center w-9 h-9 rounded-xl bg-surface/80 hover:bg-surfaceHover border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+          </svg>
+        </a>
+
+        <button id="menuBtn" type="button" aria-label="Menu"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent active:scale-[0.97] transition-all cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden border-t border-white/[0.08] bg-gradient-to-b from-card to-bg/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_12px_28px_rgba(0,0,0,0.55)]">
+      <div class="max-w-[1280px] mx-auto flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-semibold">
+        <a href="index.html"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface/90 hover:bg-surfaceHover border border-white/[0.08] hover:border-accent/35 text-gray-100 hover:text-white transition-all">
+          <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3m10-11v10a1 1 0 01-1 1h-3m-6 0h6"></path>
+          </svg>
+          <span>Home</span>
+        </a>
+
+        <a href="https://t.me/animehub_next" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface/90 hover:bg-surfaceHover border border-white/[0.08] hover:border-accent/35 text-gray-100 hover:text-white transition-all">
+          <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          <span>Community</span>
+        </a>
+
+        <button id="shareBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/15 hover:bg-accent/25 border border-accent/35 text-accent active:scale-[0.98] transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+          </svg>
+          <span>Share Link</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full max-w-[1280px] mx-auto px-0 pt-0 pb-0 overflow-x-hidden">
+
+    <!-- ============ VIDEO PLAYER STAGE ============ -->
+    <div id="playerStage" class="player-frame group relative w-full max-w-full bg-black border-t-2 border-b-2 border-[rgb(60,60,60)] rounded-none overflow-hidden select-none">
+
+      <div class="pl show" id="player">
+        <!-- Premium loader -->
+        <div class="loader" id="loader">
+          <div class="loader-in">
+            <div class="ring">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffe08a"/>
+                    <stop offset=".5" stop-color="#f5b301"/>
+                    <stop offset="1" stop-color="#c98a06"/>
+                  </linearGradient>
+                </defs>
+                <circle class="rbg" cx="50" cy="50" r="44"/>
+                <circle class="rfg" cx="50" cy="50" r="44"/>
+              </svg>
+              <img class="rlogo" src="teen18.png" alt="" width="56" height="56">
+            </div>
+            <div class="ltxt">
+              <b>Preparing your stream</b>
+              <span id="loadSub">Connecting…</span>
+            </div>
+            <div class="lbar"><i id="loadBar"></i></div>
+          </div>
+        </div>
+
+        <!-- Tap-to-play overlay -->
+        <div class="bigplay off" id="bigPlay">
+          <div class="inner">
+            <span class="pulse"></span>
+            <button id="bigPlayBtn" aria-label="Play">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.2v13.6L19 12z"/>
+              </svg>
+            </button>
+            <span class="hint" id="bigPlayHint">Tap to play</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Google IMA SDK Ad Container -->
+      <div id="imaAdContainer" class="hidden absolute inset-0 z-20 w-full h-full"></div>
+    </div>
+
+    <div class="w-full max-w-[1280px] mx-auto px-0 pt-0 pb-0 space-y-3 overflow-x-hidden">
+
+      <!-- Series & Episode Header -->
+      <section class="relative w-full overflow-hidden bg-card border-b border-white/[0.08] px-4 sm:px-6 pt-0 pb-4 sm:pb-5 mt-0">
+        <div class="relative space-y-2 pt-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(245,176,65,0.9)] shrink-0"></span>
+              <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-accent/90 truncate">Now Streaming</span>
+            </div>
+            <span id="vbadge" class="hidden shrink-0 inline-flex items-center px-2 py-0.5 rounded-md bg-accent/15 border border-accent/35 text-accent text-[10px] sm:text-xs font-bold uppercase tracking-widest leading-none whitespace-nowrap">EP 1</span>
+          </div>
+          <div class="min-w-0 space-y-1">
+            <h1 id="seriesHeading" class="text-base sm:text-2xl font-extrabold text-zinc-200 tracking-tight leading-snug break-words">Loading series...</h1>
+            <p id="episodeSubheading" class="text-sm font-medium text-gray-400 leading-relaxed line-clamp-2 hidden">Loading episode details...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Previous / Next -->
+      <div class="px-4 sm:px-6 pt-1">
+        <div class="grid grid-cols-2 gap-3">
+          <button id="prevEpisode" type="button" disabled
+            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_rgba(245,176,65,0.12)] active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-200 cursor-pointer">
+            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold group-hover:bg-accent group-hover:text-black transition-colors duration-200">‹</span>
+            <span>Previous</span>
+          </button>
+          <button id="nextEpisode" type="button" disabled
+            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_rgba(245,176,65,0.12)] active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-200 cursor-pointer">
+            <span>Next</span>
+            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold group-hover:bg-accent group-hover:text-black transition-colors duration-200">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Episodes Grid -->
+      <section class="relative overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+        <div class="pointer-events-none absolute -top-10 right-10 w-44 h-16 bg-accent/10 blur-2xl rounded-full"></div>
+        <div class="relative px-4 sm:px-5 py-3.5 border-b border-white/[0.07] bg-white/[0.015] flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-accent shadow-[0_0_10px_rgba(245,176,65,0.6)]"></span>
+              <h2 class="text-sm sm:text-base font-bold text-white tracking-tight">Episodes</h2>
+            </div>
+            <span id="episodeCount" class="hidden px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-[11px] font-semibold text-gray-300 whitespace-nowrap">0 aired</span>
+            <span id="vmeta" class="inline-flex items-center justify-center gap-1.5 px-2.5 h-7 rounded-lg bg-gradient-to-b from-surface to-card border border-white/[0.08] text-xs font-semibold text-gray-200 shadow-inner whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>0 views</span>
+            </span>
+          </div>
+          <button id="toggleNamesBtn" type="button"
+            class="group inline-flex items-center justify-center gap-1.5 px-3 h-7 rounded-lg bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-xs font-semibold text-gray-200 hover:text-white shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 text-accent transition-transform duration-200 group-hover:scale-105" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <path d="M3 10h18M9 4v16"></path>
+            </svg>
+            <span id="toggleNamesLabel">Names</span>
+          </button>
+        </div>
+        <div id="episodeGrid" class="p-4 sm:p-5 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2.5">
+          <div class="col-span-full flex items-center justify-center gap-2 text-xs font-medium text-gray-400 py-6">
+            <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+            <span>Loading episodes...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comments -->
+      <section class="relative overflow-hidden bg-gradient-to-b from-card via-card/95 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+        <div class="pointer-events-none absolute -top-10 left-10 w-44 h-16 bg-accent/10 blur-2xl rounded-full"></div>
+        <div class="relative flex items-center justify-between">
+          <div class="flex items-center gap-2 text-white font-bold text-sm sm:text-base tracking-tight">
+            <span class="w-1.5 h-4 rounded-full bg-accent shadow-[0_0_10px_rgba(245,176,65,0.6)]"></span>
+            <svg class="w-4 h-4 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+            </svg>
+            <span>Discussion</span>
+          </div>
+        </div>
+
+        <button id="toggleCommentsBtn" type="button" aria-expanded="false"
+          class="group relative w-full flex items-center justify-between py-3 px-3.5 rounded-xl bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.08] hover:border-accent/35 shadow-[0_6px_18px_rgba(0,0,0,0.3)] transition-all duration-200 cursor-pointer text-left">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-gray-100 group-hover:text-white transition-colors">
+            <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-accent/10 border border-accent/25 text-accent shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
+              </svg>
+            </span>
+            <span id="commentHeaderLabel">Episode Comments</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span id="commentCount" class="min-w-7 h-7 px-2 rounded-full bg-accent/15 border border-accent/35 text-xs font-extrabold text-accent flex items-center justify-center shadow-[0_0_12px_rgba(245,176,65,0.14)]">0</span>
+            <svg id="commentChevron" class="w-4 h-4 text-gray-400 group-hover:text-accent transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </div>
+        </button>
+
+        <div id="commentsContainer" class="hidden space-y-3 pt-1">
+          <div class="bg-card/95 border border-white/[0.08] focus-within:border-accent/40 rounded-2xl overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-colors">
+            <textarea id="commentText" rows="3" maxlength="500" placeholder="Share your thoughts on this episode..."
+              class="w-full bg-transparent p-3.5 text-sm text-gray-100 placeholder-gray-500 outline-none resize-none"></textarea>
+            <div class="px-3.5 py-2.5 bg-surface/80 border-t border-white/[0.07] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs min-w-0">
+                <span class="text-gray-400">Posting as</span>
+                <button id="editNameBtn" type="button"
+                  class="px-2 py-0.5 rounded-md bg-accent/10 hover:bg-accent/20 border border-accent/25 text-accent font-semibold transition cursor-pointer truncate">Guest</button>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span id="charCount" class="text-xs text-gray-400 font-medium tabular-nums">0/500</span>
+                <button id="postCommentBtn" type="button"
+                  class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-accent to-amber-400 hover:brightness-110 active:scale-[0.98] text-black font-extrabold text-xs shadow-[0_4px_14px_rgba(245,176,65,0.28)] transition-all cursor-pointer">Post</button>
+              </div>
+            </div>
+          </div>
+          <div id="commentsList" class="h-[260px] overflow-y-auto pr-1 space-y-2.5 rounded-xl bg-surface/40 border border-white/[0.06] p-2.5"></div>
+        </div>
+      </section>
+
+      <!-- More Like This -->
+      <section class="relative overflow-hidden bg-gradient-to-b from-card/85 via-card/75 to-bg/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 sm:p-5 pb-3 sm:pb-4 space-y-3 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+        <div class="pointer-events-none absolute -top-10 right-12 w-48 h-16 bg-accent/10 blur-2xl rounded-full"></div>
+        <div class="relative flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-1.5 h-4 rounded-full bg-accent shadow-[0_0_10px_rgba(245,176,65,0.6)] shrink-0"></span>
+            <h2 class="text-sm sm:text-lg font-extrabold text-white tracking-tight truncate">More Like This</h2>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/10 border border-accent/25 text-[11px] sm:text-xs font-semibold text-accent whitespace-nowrap shrink-0">
+            <span>Top 10 Most Watched</span><span>→</span>
+          </span>
+        </div>
+        <div id="recommended" class="relative flex flex-row gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar pb-0 pt-0.5 snap-x snap-mandatory">
+          <div class="flex items-center gap-2 text-xs font-medium text-gray-400 py-3 px-1">
+            <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+            <span>Loading top series...</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><span class="d"></span><span id="toastMsg"></span></div>
+
+  <script type="module" src="watch.js"></script>
+</body>
+</html>
