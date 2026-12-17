@@ -678,15 +678,31 @@ function wireVideo(vid, link, meta, options){
   /* ---------- keyboard ---------- */
   document.addEventListener("keydown", function(e){
     if (/input|textarea/i.test(e.target.tagName)) return;
-    var k = e.key;
-    if (k === " " || k === "k"){ e.preventDefault(); if (vid.paused) vid.play(); else vid.pause(); }
-    else if (k === "ArrowRight"){ vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10); hideLoader(); }
-    else if (k === "ArrowLeft"){  vid.currentTime = Math.max(0, vid.currentTime - 10); hideLoader(); }
-    else if (k === "ArrowUp"){    e.preventDefault(); vid.volume = Math.min(1, vid.volume + 0.1); paintVol(); }
-    else if (k === "ArrowDown"){  e.preventDefault(); vid.volume = Math.max(0, vid.volume - 0.1); paintVol(); }
-    else if (k === "m"){ vid.muted = !vid.muted; paintVol(); }
-    else if (k === "f"){ $("#btnFs").click(); }
-  });
+    /* ---------- double-tap skip (silent, no visual feedback) ---------- */
+var lastTapTs = 0, lastTapRegion = -1;
+
+host.addEventListener("click", function(e) {
+  if (e.target.closest(".ctrl, .bigplay")) return;
+  var rect = host.getBoundingClientRect();
+  if (!rect.width) return;
+  var relX = (e.clientX - rect.left) / rect.width;
+  var now = Date.now();
+  var region = relX < 0.4 ? 0 : (relX > 0.6 ? 1 : -1);
+
+  if (now - lastTapTs < 350 && region === lastTapRegion && region !== -1) {
+    if (region === 0) {
+      vid.currentTime = Math.max(0, vid.currentTime - 10);
+    } else {
+      vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
+    }
+    hideLoader();
+    lastTapTs = 0;
+    lastTapRegion = -1;
+  } else {
+    lastTapTs = now;
+    lastTapRegion = region;
+  }
+});
 
   /* ---------- progress callback ---------- */
   vid.addEventListener("timeupdate", function(){
