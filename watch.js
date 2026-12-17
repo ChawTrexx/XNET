@@ -10,7 +10,8 @@
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
 const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
 
-const IMA_AD_TAG_URL = "https://pubads.g.doubleclick.net/gampad/ads?iu=/23412233291/mobile_preroll&description_url=[placeholder]&tfcd=0&npa=0&sz=640x480&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&correlator=";
+const IMA_AD_TAG_URL = "https://pubads.g.doubleclick.net/gampad/ads?iu=/23412233291/mobile_preroll&description_url=https%3A%2F%2Fxnet-one.vercel.app%2FWatch.html&tfcd=1&npa=1&sz=640x480&min_ad_duration=5000&max_ad_duration=10000&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&correlator=123456789
+[placeholder]&tfcd=0&npa=0&sz=640x480&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&correlator=";
 
 const HEADERS = { apikey: API_KEY, Authorization: "Bearer " + API_KEY };
 const HOME_PAGE_URL = "index.html";
