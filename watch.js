@@ -2,7 +2,7 @@
    AnimeHub — watch.js (Optimized)
    - Supabase data
    - IMA preroll ads (autoplay-safe, timeout fallback)
-   - AnimePlayer (inline, double-tap skip, no CC)
+   - AnimePlayer (inline, double-tap skip, no CC, no loader on skip)
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -92,7 +92,7 @@ async function supabaseFetch(url, options = {}) {
 }
 
 /* =====================================================================
-   IMA PREROLL ADS (fixed: explicit ad video element + timeout fallback)
+   IMA PREROLL ADS (autoplay-safe + timeout fallback)
    ===================================================================== */
 function getPlayerStageElement(playerEl) {
   return document.getElementById("playerStage") || playerEl?.parentElement || playerEl;
@@ -414,6 +414,7 @@ function wireVideo(vid, link, meta, options){
   var host = $("#player");
   var seek = $("#seek"), fill = $("#fill"), buf = $("#buf"), knob = $("#knob"), tip = $("#tip");
   var dragging = false;
+  var hasPlayedOnce = false;   // <-- NEW: loader/logo sirf initial load me dikhega
   var onNext = options.onNext || function(){ toast("No next episode"); };
   var onEnded = options.onEnded || null;
   var onProgress = options.onProgress || null;
@@ -455,6 +456,8 @@ function wireVideo(vid, link, meta, options){
         vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
         showSkipFeedback("forward");
       }
+      // Make sure loader/logo stays hidden on skip
+      hideLoader();
       lastTapTs = 0;
       lastTapRegion = -1;
     } else {
@@ -525,19 +528,27 @@ function wireVideo(vid, link, meta, options){
     clearTimeout(hideTimer);
     if (!vid.ended && vid.readyState > 2) $("#bigPlay").classList.remove("off");
   });
+
+  // FIX: waiting pe loader sirf tab dikhe jab video pehli baar start ho raha ho
   vid.addEventListener("waiting", function(){
-    if (vid.currentTime > 0 && !vid.paused){
+    if (!hasPlayedOnce && vid.currentTime > 0 && !vid.paused){
       setLoad(60, "Buffering…");
       $("#loader").classList.remove("out");
     }
   });
-  vid.addEventListener("playing", function(){ hideLoader(); });
+
+  vid.addEventListener("playing", function(){
+    hasPlayedOnce = true;   // <-- FIX: pehli baar play hote hi flag set
+    hideLoader();
+  });
+
   vid.addEventListener("timeupdate", function(){
     if (vid.currentTime > 0.2 && vid.readyState >= 3){
       var l = $("#loader");
       if (l && !l.classList.contains("out")) hideLoader();
     }
   });
+
   vid.addEventListener("ended", function(){
     $("#bigPlay").classList.remove("off");
     if (typeof onEnded === "function") onEnded();
@@ -669,8 +680,8 @@ function wireVideo(vid, link, meta, options){
     if (/input|textarea/i.test(e.target.tagName)) return;
     var k = e.key;
     if (k === " " || k === "k"){ e.preventDefault(); if (vid.paused) vid.play(); else vid.pause(); }
-    else if (k === "ArrowRight"){ vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10); }
-    else if (k === "ArrowLeft"){  vid.currentTime = Math.max(0, vid.currentTime - 10); }
+    else if (k === "ArrowRight"){ vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10); hideLoader(); }
+    else if (k === "ArrowLeft"){  vid.currentTime = Math.max(0, vid.currentTime - 10); hideLoader(); }
     else if (k === "ArrowUp"){    e.preventDefault(); vid.volume = Math.min(1, vid.volume + 0.1); paintVol(); }
     else if (k === "ArrowDown"){  e.preventDefault(); vid.volume = Math.max(0, vid.volume - 0.1); paintVol(); }
     else if (k === "m"){ vid.muted = !vid.muted; paintVol(); }
