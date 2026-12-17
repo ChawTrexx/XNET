@@ -1,6 +1,8 @@
 /* =====================================================================
-   AnimeHub — watch.js
-   Supabase data + IMA preroll ads + AnimePlayer (inline)
+   AnimeHub — watch.js (Optimized)
+   - Supabase data
+   - IMA preroll ads (autoplay-safe, timeout fallback)
+   - AnimePlayer (inline, double-tap skip, no CC)
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -28,6 +30,8 @@ let imaAdsLoader = null;
 let imaAdsManager = null;
 let imaOnCompleteCallback = null;
 let imaFinished = false;
+let imaAdTimeout = null;
+const IMA_AD_TIMEOUT_MS = 8000;
 
 /* ---------- helpers ---------- */
 function goHome() { location.replace(HOME_PAGE_URL); }
@@ -88,7 +92,7 @@ async function supabaseFetch(url, options = {}) {
 }
 
 /* =====================================================================
-   IMA PREROLL ADS
+   IMA PREROLL ADS (fixed: explicit ad video element + timeout fallback)
    ===================================================================== */
 function getPlayerStageElement(playerEl) {
   return document.getElementById("playerStage") || playerEl?.parentElement || playerEl;
@@ -106,14 +110,39 @@ function getOrCreateImaContainer(playerEl) {
   return container;
 }
 
+function ensureImaVideo(containerEl) {
+  let video = containerEl.querySelector("video");
+  if (!video) {
+    video = document.createElement("video");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.muted = true;
+    video.controls = false;
+    video.style.cssText = "width:100%;height:100%;object-fit:contain;background:#000;";
+    containerEl.appendChild(video);
+  }
+  return video;
+}
+
 function finishImaAd(containerEl) {
   if (imaFinished) return;
   imaFinished = true;
-  if (containerEl) containerEl.classList.add("hidden");
+  clearTimeout(imaAdTimeout);
+  imaAdTimeout = null;
+
+  if (containerEl) {
+    containerEl.classList.add("hidden");
+    const adVideo = containerEl.querySelector("video");
+    if (adVideo) {
+      try { adVideo.pause(); adVideo.removeAttribute("src"); adVideo.load(); } catch (_) {}
+    }
+  }
+
   if (imaAdsManager) {
     try { imaAdsManager.destroy(); } catch (_) {}
     imaAdsManager = null;
   }
+
   const cb = imaOnCompleteCallback;
   imaOnCompleteCallback = null;
   if (typeof cb === "function") cb();
@@ -121,7 +150,9 @@ function finishImaAd(containerEl) {
 
 function initImaSdkOnce(containerEl) {
   if (imaAdsLoader || !window.google || !google.ima) return;
-  imaAdDisplayContainer = new google.ima.AdDisplayContainer(containerEl);
+
+  const videoEl = ensureImaVideo(containerEl);
+  imaAdDisplayContainer = new google.ima.AdDisplayContainer(containerEl, videoEl);
   imaAdsLoader = new google.ima.AdsLoader(imaAdDisplayContainer);
 
   imaAdsLoader.addEventListener(
@@ -129,10 +160,17 @@ function initImaSdkOnce(containerEl) {
     (event) => {
       if (imaFinished) return;
       const renderingSettings = new google.ima.AdsRenderingSettings();
-      imaAdsManager = event.getAdsManager({ currentTime: 0 }, renderingSettings);
+      renderingSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
+
+      imaAdsManager = event.getAdsManager(videoEl, renderingSettings);
       imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, () => finishImaAd(containerEl));
       imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => finishImaAd(containerEl));
       imaAdsManager.addEventListener(google.ima.AdEvent.Type.USER_CLOSE, () => finishImaAd(containerEl));
+      imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
+        clearTimeout(imaAdTimeout);
+        imaAdTimeout = null;
+      });
+
       try {
         const stage = getPlayerStageElement();
         const width = stage?.clientWidth || containerEl.clientWidth || 640;
@@ -157,6 +195,11 @@ function playImaPreroll(playerEl, onDone, adTagUrl = IMA_AD_TAG_URL) {
   }
   containerEl.classList.remove("hidden");
   initImaSdkOnce(containerEl);
+
+  clearTimeout(imaAdTimeout);
+  imaAdTimeout = setTimeout(() => {
+    if (!imaFinished) finishImaAd(containerEl);
+  }, IMA_AD_TIMEOUT_MS);
 
   try { imaAdDisplayContainer.initialize(); } catch (_) {}
 
@@ -189,7 +232,7 @@ window.addEventListener("resize", () => {
 });
 
 /* =====================================================================
-   ANIMEPLAYER (extracted standalone player)
+   ANIMEPLAYER
    ===================================================================== */
 (function(){
 "use strict";
@@ -356,21 +399,6 @@ function buildControls(host){
       '</div>' +
       '<span class="time"><span id="tCur">0:00</span><span class="sep">/</span><span id="tDur">0:00</span></span>' +
       '<div style="flex:1"></div>' +
-      '<div class="ccwrap" id="ccWrap">' +
-        '<button class="cbtn cc" id="btnCc" aria-label="Subtitles" aria-haspopup="true" aria-expanded="false" title="Subtitles (C)">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M9.4 10.2a2.6 2.6 0 0 0 0 3.6M15.6 10.2a2.6 2.6 0 0 1 0 3.6"/></svg>' +
-        '</button>' +
-        '<div class="ccmenu" id="ccMenu" role="menu">' +
-          '<div class="hd">Subtitles</div>' +
-          '<button class="ccopt sel" data-cc="0" role="menuitem">' +
-            '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>' +
-            '<span class="lbl">Off</span></button>' +
-          '<button class="ccopt" data-cc="en" role="menuitem">' +
-            '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>' +
-            '<span class="lbl">English</span><span class="tag">EN</span></button>' +
-          '<div class="ccnote" id="ccNote">English subtitles</div>' +
-        '</div>' +
-      '</div>' +
       '<button class="spd" id="btnSpeed" aria-label="Playback speed">1x</button>' +
       '<button class="cbtn" id="btnPip" aria-label="Picture in picture">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="12" y="12" width="7" height="6" rx="1.2" fill="currentColor" stroke="none"/></svg>' +
@@ -387,6 +415,7 @@ function wireVideo(vid, link, meta, options){
   var seek = $("#seek"), fill = $("#fill"), buf = $("#buf"), knob = $("#knob"), tip = $("#tip");
   var dragging = false;
   var onNext = options.onNext || function(){ toast("No next episode"); };
+  var onEnded = options.onEnded || null;
   var onProgress = options.onProgress || null;
 
   function fitFrame(){
@@ -400,142 +429,39 @@ function wireVideo(vid, link, meta, options){
   vid.addEventListener("loadedmetadata", fitFrame);
   vid.addEventListener("resize", fitFrame);
 
-  /* ---------- CC / subtitles ---------- */
-  var ccMode = 0, ccTrackEl = null, ccLoading = false, ccTried = false;
+  /* ---------- double-tap skip ---------- */
+  var lastTapTs = 0, lastTapRegion = -1, skipFbTimer = null;
+  function showSkipFeedback(dir) {
+    var el = document.getElementById(dir === "back" ? "skipBack" : "skipForward");
+    if (!el) return;
+    el.classList.add("on");
+    clearTimeout(skipFbTimer);
+    skipFbTimer = setTimeout(function(){ el.classList.remove("on"); }, 600);
+  }
 
-  function srtToVtt(txt){
-    var t = String(txt).replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "");
-    if (/^\s*WEBVTT/.test(t)) return t;
-    t = t.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{1,3})/g, function(_, a, b){
-      return a + "." + (b + "000").slice(0, 3);
-    });
-    return "WEBVTT\n\n" + t;
-  }
-  function subCandidates(){
-    var out = [];
-    if (!meta) return out;
-    ["subtitle_url","subtitle","subtitles","captions","vtt_url","subtitle_en"]
-      .forEach(function(k){
-        if (meta[k] && typeof meta[k] === "string") out.push(meta[k]);
-      });
-    try {
-      var u = new URL(link, location.href);
-      var base = u.origin + u.pathname.replace(/\.[^.\/]+$/, "");
-      out.push(base + ".en.vtt", base + ".vtt", base + ".srt");
-    } catch(e){}
-    return out;
-  }
-  function attachTrack(text){
-    if (ccTrackEl){ try { ccTrackEl.remove(); } catch(e){} ccTrackEl = null; }
-    var blob = new Blob([srtToVtt(text)], { type: "text/vtt" });
-    var url = URL.createObjectURL(blob);
-    var tr = document.createElement("track");
-    tr.kind = "subtitles";
-    tr.label = "English";
-    tr.srclang = "en";
-    tr.src = url;
-    tr.default = true;
-    vid.appendChild(tr);
-    ccTrackEl = tr;
-    var apply = function(){
-      try {
-        for (var i = 0; i < vid.textTracks.length; i++){
-          vid.textTracks[i].mode =
-            (vid.textTracks[i].language === "en" && ccMode) ? "showing" : "hidden";
-        }
-      } catch(e){}
-    };
-    tr.addEventListener("load", apply);
-    setTimeout(apply, 60);
-    apply();
-  }
-  function loadSubs(cb){
-    if (ccLoading) return;
-    ccLoading = true;
-    var list = subCandidates(), i = 0;
-    function next(){
-      if (i >= list.length){ ccLoading = false; ccTried = true; cb(false); return; }
-      var url = list[i++];
-      fetch(url, { mode: "cors", credentials: "omit" })
-        .then(function(r){ if (!r.ok) throw 0; return r.text(); })
-        .then(function(txt){
-          if (!txt || txt.length < 12) throw 0;
-          attachTrack(txt);
-          ccLoading = false; ccTried = true;
-          cb(true);
-        })
-        .catch(function(){ next(); });
-    }
-    next();
-  }
-  function paintCc(){
-    var btn = $("#btnCc"), menu = $("#ccMenu"), note = $("#ccNote");
-    if (!btn) return;
-    btn.classList.toggle("on", ccMode === 1);
-    if (menu){
-      $$("#ccMenu .ccopt").forEach(function(o){
-        o.classList.toggle("sel",
-          (o.dataset.cc === "en" && ccMode === 1) ||
-          (o.dataset.cc === "0"  && ccMode === 0));
-      });
-    }
-    if (note){
-      note.textContent = ccTrackEl ? "English subtitles ready"
-        : (ccTried ? "No English subtitles for this episode" : "English subtitles");
-    }
-  }
-  function setCc(on){
-    if (on){
-      if (ccTrackEl){
-        ccMode = 1;
-        try {
-          for (var i = 0; i < vid.textTracks.length; i++)
-            vid.textTracks[i].mode = vid.textTracks[i].language === "en" ? "showing" : "hidden";
-        } catch(e){}
-        paintCc();
+  host.addEventListener("click", function(e) {
+    if (e.target.closest(".ctrl, .bigplay")) return;
+    var rect = host.getBoundingClientRect();
+    if (!rect.width) return;
+    var relX = (e.clientX - rect.left) / rect.width;
+    var now = Date.now();
+    var region = relX < 0.4 ? 0 : (relX > 0.6 ? 1 : -1);
+
+    if (now - lastTapTs < 350 && region === lastTapRegion && region !== -1) {
+      if (region === 0) {
+        vid.currentTime = Math.max(0, vid.currentTime - 10);
+        showSkipFeedback("back");
       } else {
-        var note = $("#ccNote");
-        if (note) note.textContent = "Loading English subtitles…";
-        loadSubs(function(ok){
-          if (ok){ ccMode = 1; paintCc(); toast("English subtitles on"); }
-          else { ccMode = 0; paintCc(); toast("English subtitles not available"); }
-        });
+        vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
+        showSkipFeedback("forward");
       }
+      lastTapTs = 0;
+      lastTapRegion = -1;
     } else {
-      ccMode = 0;
-      try { for (var j = 0; j < vid.textTracks.length; j++) vid.textTracks[j].mode = "hidden"; } catch(e){}
-      paintCc();
+      lastTapTs = now;
+      lastTapRegion = region;
     }
-  }
-  function closeCcMenu(){
-    var m = $("#ccMenu"), b = $("#btnCc");
-    if (m) m.classList.remove("on");
-    if (b) b.setAttribute("aria-expanded", "false");
-  }
-
-  var btnCc = $("#btnCc");
-  if (btnCc){
-    btnCc.addEventListener("click", function(e){
-      e.stopPropagation();
-      var m = $("#ccMenu"); if (!m) return;
-      var open = m.classList.toggle("on");
-      btnCc.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open){
-        if (ccMode === 1) setCc(1);
-        else if (!ccTrackEl && !ccTried) loadSubs(function(){ paintCc(); });
-      }
-      scheduleHide();
-    });
-  }
-  $$("#ccMenu .ccopt").forEach(function(o){
-    o.addEventListener("click", function(e){
-      e.stopPropagation();
-      setCc(o.dataset.cc === "en");
-      closeCcMenu();
-    });
   });
-  document.addEventListener("click", function(){ closeCcMenu(); });
-  paintCc();
 
   /* ---------- seek ---------- */
   function pctFromEvent(e){
@@ -612,7 +538,10 @@ function wireVideo(vid, link, meta, options){
       if (l && !l.classList.contains("out")) hideLoader();
     }
   });
-  vid.addEventListener("ended", function(){ $("#bigPlay").classList.remove("off"); });
+  vid.addEventListener("ended", function(){
+    $("#bigPlay").classList.remove("off");
+    if (typeof onEnded === "function") onEnded();
+  });
 
   vid.addEventListener("loadedmetadata", function(){
     if (vid.videoWidth === 0){
@@ -746,7 +675,6 @@ function wireVideo(vid, link, meta, options){
     else if (k === "ArrowDown"){  e.preventDefault(); vid.volume = Math.max(0, vid.volume - 0.1); paintVol(); }
     else if (k === "m"){ vid.muted = !vid.muted; paintVol(); }
     else if (k === "f"){ $("#btnFs").click(); }
-    else if (k === "c" || k === "C"){ setCc(ccMode === 1 ? 0 : 1); }
   });
 
   /* ---------- progress callback ---------- */
@@ -798,19 +726,6 @@ window.AnimePlayer = {
 /* =====================================================================
    PAGE LOGIC
    ===================================================================== */
-function attachNextEpisodeAutoPlay(playerEl) {
-  const videoEl = playerEl?.querySelector("video");
-  if (!videoEl) return;
-  videoEl.addEventListener("ended", () => {
-    if (!Array.isArray(EPISODES) || !EPISODES.length) return;
-    const currentIndex = EPISODES.findIndex((ep) => ep.id == videoId);
-    if (currentIndex !== -1 && currentIndex < EPISODES.length - 1) {
-      const nextEp = EPISODES[currentIndex + 1];
-      if (nextEp?.id) openEpisode(nextEp.id);
-    }
-  });
-}
-
 async function enterPiPIfPlaying(videoEl) {
   if (!videoEl) return;
   if (!("pictureInPictureEnabled" in document)) return;
@@ -849,15 +764,19 @@ function setupAutoPiP(playerEl) {
 
 function startMainPlayer(playerEl, videoData) {
   if (!playerEl || !videoData) return;
+  const currentIdx = EPISODES.findIndex((e) => e.id == videoId);
+  const hasNext = currentIdx !== -1 && currentIdx < EPISODES.length - 1;
+
   AnimePlayer.mount(videoData, {
     onNext: () => {
-      const idx = EPISODES.findIndex((e) => e.id == videoId);
-      if (idx !== -1 && idx < EPISODES.length - 1) openEpisode(EPISODES[idx + 1].id);
+      if (hasNext) openEpisode(EPISODES[currentIdx + 1].id);
       else AnimePlayer.toast("No next episode");
+    },
+    onEnded: () => {
+      if (hasNext) openEpisode(EPISODES[currentIdx + 1].id);
     }
   });
   setupAutoPiP(playerEl);
-  attachNextEpisodeAutoPlay(playerEl);
 }
 
 async function loadVideo() {
@@ -910,7 +829,7 @@ async function loadVideo() {
     const vmeta = document.getElementById("vmeta");
     if (vmeta) {
       vmeta.innerHTML = `
-        <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-3.5 h-3.5 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
           <circle cx="12" cy="12" r="3"></circle>
         </svg>
