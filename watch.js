@@ -3,7 +3,8 @@
    - Supabase data
    - IMA preroll ads (autoplay-safe, timeout fallback)
    - AnimePlayer: inline, silent double-tap skip, touch-first
-   - No keyboard, no hover, no CC, no loader on skip
+   - Poster/placeholder play image removed
+   - Loader stays until real playback starts
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -357,7 +358,9 @@ function buildPlayer(v, options){
   vid.volume = 1;
   vid.muted = false;
   vid.autoplay = true;
-  if (v.thumbnail) vid.setAttribute("poster", safeImg(v.thumbnail));
+
+  // NOTE: poster deliberately NOT set.
+  // Thumbnail/placeholder play image should not appear before playback.
 
   var src = document.createElement("source");
   src.src = link;
@@ -423,7 +426,7 @@ function wireVideo(vid, link, meta, options){
   vid.addEventListener("loadedmetadata", fitFrame);
   vid.addEventListener("resize", fitFrame);
 
-  /* ---------- silent double-tap skip (pointerdown for instant response) ---------- */
+  /* ---------- silent double-tap skip ---------- */
   var lastTapTs = 0, lastTapRegion = -1;
 
   host.addEventListener("pointerdown", function(e) {
@@ -494,7 +497,12 @@ function wireVideo(vid, link, meta, options){
   /* ---------- media events ---------- */
   vid.addEventListener("loadedmetadata", function(){ setLoad(72, "Buffering…"); paint(); });
   vid.addEventListener("progress",       function(){ setLoad(82, "Buffering…"); paint(); });
-  vid.addEventListener("canplay",        function(){ hideLoader(); setLoad(96, "Ready"); });
+
+  // IMPORTANT: do NOT hide loader on canplay.
+  // Loader will hide only when playback actually starts (playing),
+  // or when autoplay is blocked (showTapToPlay).
+  vid.addEventListener("canplay", function(){ setLoad(94, "Starting…"); });
+
   vid.addEventListener("durationchange", paint);
   vid.addEventListener("timeupdate", paint);
 
@@ -511,7 +519,7 @@ function wireVideo(vid, link, meta, options){
     if (!vid.ended && vid.readyState > 2) $("#bigPlay").classList.remove("off");
   });
 
-  // Loader only shows on initial load — never after first play (fixes skip flash)
+  // Loader only shows on initial load — never after first play
   vid.addEventListener("waiting", function(){
     if (!hasPlayedOnce && vid.currentTime > 0 && !vid.paused){
       setLoad(60, "Buffering…");
@@ -605,7 +613,6 @@ function wireVideo(vid, link, meta, options){
 
   $("#btnFs").addEventListener("click", function(){
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    // iOS Safari: use native video fullscreen
     if (vid.webkitEnterFullscreen) { try { vid.webkitEnterFullscreen(); return; } catch(e){} }
     if (host.requestFullscreen) { host.requestFullscreen().catch(function(){}); return; }
   });
@@ -661,11 +668,14 @@ function wireVideo(vid, link, meta, options){
 
 function showTapToPlay(){
   autoplayBlocked = true;
+  // Hide loader first so tap-to-play overlay is visible/clickable
+  hideLoader();
   var hint = $("#bigPlayHint");
   if (hint) hint.textContent = "Tap to play";
   var bp = $("#bigPlay");
   if (bp) bp.classList.remove("off");
 }
+
 function showError(title, msg, link){
   hideLoader();
   var host = $("#player");
