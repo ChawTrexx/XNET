@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <title>Watch — AnimeHub</title>
 
   <meta http-equiv="Delegate-CH" content="Sec-CH-UA https://s.magsrv.com; Sec-CH-UA-Mobile https://s.magsrv.com; Sec-CH-UA-Arch https://s.magsrv.com; Sec-CH-UA-Model https://s.magsrv.com; Sec-CH-UA-Platform https://s.magsrv.com; Sec-CH-UA-Platform-Version https://s.magsrv.com; Sec-CH-UA-Bitness https://s.magsrv.com; Sec-CH-UA-Full-Version-List https://s.magsrv.com; Sec-CH-UA-Full-Version https://s.magsrv.com;">
@@ -65,16 +65,25 @@
       --glow:0 0 34px -8px rgba(245,179,1,.45);
       --ease:cubic-bezier(.2,.8,.2,1);
     }
-    *,*::before,*::after{box-sizing:border-box}
-    html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html{
+      scroll-behavior:smooth;
+      -webkit-text-size-adjust:100%;
+      overscroll-behavior:contain;
+    }
+    body{
+      overscroll-behavior-y:contain;
+    }
     img{max-width:100%;display:block}
-    button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-    a{color:inherit;text-decoration:none}
+    button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+    a{color:inherit;text-decoration:none;touch-action:manipulation}
     input,textarea{font:inherit}
+    input,textarea,button{touch-action:manipulation}
 
     body {
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       background-image:
         radial-gradient(ellipse 80% 35% at 50% -5%, rgba(245, 176, 65, 0.08), transparent 70%),
         linear-gradient(to bottom, #0b0c10, #090a0d);
@@ -86,7 +95,10 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 176, 65, 0.4); }
+
+    /* ============ SAFE AREA ============ */
+    header.sticky { padding-top: env(safe-area-inset-top); }
+    .toast { bottom: calc(26px + env(safe-area-inset-bottom)); }
 
     /* ============ PLAYER FRAME ============ */
     .player-frame {
@@ -108,6 +120,7 @@
       border-radius: 0;
       overflow: hidden;
       isolation: isolate;
+      touch-action: manipulation;
     }
     .pl video { width:100%; height:100%; display:block; background:#000; object-fit:contain; }
     .pl iframe { position:absolute; inset:0; width:100%; height:100%; border:0; z-index:20; }
@@ -117,10 +130,6 @@
     }
     .pl.show .ctrl { opacity:1; transform:none; pointer-events:auto; }
     .pl.nocursor { cursor:none; }
-
-    /* ============ SKIP FEEDBACK (double-tap) ============ */
-    .skip-fb { width:60px; height:60px; font-size:9px; }
-.skip-fb svg { width:20px; height:20px; }
 
     /* ============ PREMIUM LOADER ============ */
     .loader {
@@ -201,8 +210,7 @@
       box-shadow: 0 16px 48px -12px rgba(245,179,1,.95), inset 0 1px 0 rgba(255,255,255,.5);
       transition: transform .25s var(--ease), box-shadow .25s;
     }
-    .bigplay button:hover { transform: scale(1.08); box-shadow: 0 20px 56px -10px rgba(245,179,1,1); }
-    .bigplay button:active { transform: scale(.96); }
+    .bigplay button:active { transform: scale(.92); }
     .bigplay .hint {
       font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
       color:#cfd4e0; text-shadow: 0 2px 12px #000;
@@ -223,44 +231,43 @@
 
     /* seek */
     .seek {
-      position:relative; height:18px; display:flex; align-items:center; cursor:pointer;
+      position:relative; height:22px; display:flex; align-items:center; cursor:pointer;
       touch-action:none; margin-bottom:2px;
     }
     .seek .track {
       position:relative; height:4px; width:100%; border-radius:99px;
       background: rgba(255,255,255,.2); overflow:hidden; transition: height .16s var(--ease);
     }
-    .seek:hover .track, .seek.drag .track { height:7px; }
+    .seek.drag .track { height:7px; }
     .seek .buf { position:absolute; top:0; left:0; height:100%; width:0; background: rgba(255,255,255,.3); transition: width .3s; }
     .seek .fill { position:absolute; top:0; left:0; height:100%; width:0; background: var(--grad); box-shadow: 0 0 14px rgba(245,179,1,.85); }
     .seek .knob {
-      position:absolute; top:50%; left:0; width:13px; height:13px; border-radius:99px; background:#fff;
+      position:absolute; top:50%; left:0; width:14px; height:14px; border-radius:99px; background:#fff;
       transform: translate(-50%,-50%) scale(0); transition: transform .16s var(--ease);
       box-shadow: 0 0 0 4px rgba(245,179,1,.3), 0 2px 8px rgba(0,0,0,.6); pointer-events:none;
     }
-    .seek:hover .knob, .seek.drag .knob { transform: translate(-50%,-50%) scale(1); }
+    .seek.drag .knob { transform: translate(-50%,-50%) scale(1); }
     .seek .tip {
-      position:absolute; bottom:22px; transform: translateX(-50%); padding:3px 8px; border-radius:6px;
+      position:absolute; bottom:26px; transform: translateX(-50%); padding:3px 8px; border-radius:6px;
       background: rgba(8,9,13,.92); border:1px solid var(--line2); font-size:10.5px; font-weight:700;
       color:#fff; opacity:0; pointer-events:none; transition: opacity .15s; white-space:nowrap;
     }
-    .seek:hover .tip { opacity:1; }
+    .seek.drag .tip { opacity:1; }
 
     /* row */
     .row { display:flex; align-items:center; gap:3px; }
     .cbtn {
-      width:36px; height:36px; border-radius:10px; display:grid; place-items:center; color:#e8ebf2;
+      width:38px; height:38px; border-radius:10px; display:grid; place-items:center; color:#e8ebf2;
       transition: background .18s, color .18s, transform .18s; flex-shrink:0;
     }
-    .cbtn:hover { background: rgba(255,255,255,.13); color: var(--gold); }
-    .cbtn:active { transform: scale(.92); }
-    .cbtn svg { width:19px; height:19px; }
+    .cbtn:active { transform: scale(.9); background: rgba(255,255,255,.13); color: var(--gold); }
+    .cbtn svg { width:20px; height:20px; }
     .cbtn.big svg { width:22px; height:22px; }
     .cbtn.play {
-      background: var(--grad); color:#0a0a0a; width:40px; height:40px; border-radius:12px;
+      background: var(--grad); color:#0a0a0a; width:42px; height:42px; border-radius:12px;
       box-shadow: 0 6px 20px -6px rgba(245,179,1,.9); margin-right:2px;
     }
-    .cbtn.play:hover { color:#0a0a0a; background: var(--grad); transform: scale(1.05); }
+    .cbtn.play:active { transform: scale(.92); }
 
     .time {
       font-size:11.5px; font-weight:700; color:#cfd4e0; font-variant-numeric:tabular-nums;
@@ -268,27 +275,12 @@
     }
     .time .sep { opacity:.45; margin:0 2px; }
 
-    /* volume */
-    .vol { display:flex; align-items:center; gap:0; }
-    .vol-slider { width:0; overflow:hidden; transition: width .28s var(--ease); display:flex; align-items:center; }
-    .vol:hover .vol-slider, .vol.open .vol-slider { width:74px; }
-    .vol-slider input {
-      -webkit-appearance:none; appearance:none; width:66px; height:4px; border-radius:99px;
-      background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--v,100%), rgba(255,255,255,.24) var(--v,100%));
-      outline:0; cursor:pointer; margin:0 4px;
-    }
-    .vol-slider input::-webkit-slider-thumb {
-      -webkit-appearance:none; width:11px; height:11px; border-radius:99px; background:#fff;
-      box-shadow: 0 0 0 3px rgba(245,179,1,.3); cursor:pointer;
-    }
-    .vol-slider input::-moz-range-thumb { width:11px; height:11px; border:0; border-radius:99px; background:#fff; }
-
     /* speed */
     .spd {
-      font-size:11.5px; font-weight:800; padding:0 9px; height:30px; border-radius:8px;
+      font-size:11.5px; font-weight:800; padding:0 9px; height:32px; border-radius:8px;
       border:1px solid rgba(255,255,255,.18); color:#e8ebf2; transition:.18s; min-width:44px;
     }
-    .spd:hover { border-color: rgba(245,179,1,.6); color: var(--gold); }
+    .spd:active { border-color: rgba(245,179,1,.6); color: var(--gold); }
     .spd.alt { color: var(--gold); border-color: rgba(245,179,1,.5); }
 
     /* error overlay */
@@ -311,7 +303,7 @@
 
     /* toast */
     .toast {
-      position:fixed; left:50%; bottom:26px; transform: translate(-50%,20px); z-index:120;
+      position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom)); transform: translate(-50%,20px); z-index:120;
       background:#12151d; border:1px solid var(--line2); border-radius:14px; padding:11px 18px; font-size:13px;
       font-weight:600; box-shadow: 0 20px 50px -16px rgba(0,0,0,.95); opacity:0; pointer-events:none;
       transition: opacity .28s, transform .28s; display:flex; align-items:center; gap:9px; max-width:88vw;
@@ -319,13 +311,16 @@
     .toast.on { opacity:1; transform: translate(-50%,0); }
     .toast .d { width:7px; height:7px; border-radius:99px; background: var(--gold); box-shadow: 0 0 10px var(--gold); flex-shrink:0; }
 
+    /* ============ MOBILE-ONLY ADJUSTMENTS ============ */
     @media(max-width:520px){
       .ctrl { padding:26px 8px 8px; }
-      .cbtn { width:33px; height:33px; }
-      .time { font-size:10.5px; padding:0 5px; }
-      .skip-fb { width:60px; height:60px; font-size:9px; }
-      .skip-fb svg { width:20px; height:20px; }
+      .cbtn { width:36px; height:36px; }
+      .cbtn svg { width:19px; height:19px; }
+      .cbtn.play { width:40px; height:40px; }
+      .time { font-size:11px; padding:0 5px; }
+      .spd { height:30px; padding:0 8px; font-size:11px; min-width:40px; }
     }
+
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{ animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important; scroll-behavior:auto!important; }
     }
@@ -342,16 +337,8 @@
       </a>
 
       <div class="flex items-center gap-2.5">
-        <a href="index.html" aria-label="Search"
-          class="hidden items-center justify-center w-9 h-9 rounded-xl bg-surface/80 hover:bg-surfaceHover border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent transition-all">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="7"></circle>
-            <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
-          </svg>
-        </a>
-
         <button id="menuBtn" type="button" aria-label="Menu"
-          class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent active:scale-[0.97] transition-all cursor-pointer">
+          class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.08] hover:border-accent/35 text-gray-200 hover:text-accent active:scale-[0.97] transition-all cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
           </svg>
@@ -419,8 +406,6 @@
           </div>
         </div>
 
-        
-
         <!-- Tap-to-play overlay -->
         <div class="bigplay off" id="bigPlay">
           <div class="inner">
@@ -462,14 +447,14 @@
       <div class="px-4 sm:px-6 pt-1">
         <div class="grid grid-cols-2 gap-3">
           <button id="prevEpisode" type="button" disabled
-            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_rgba(245,176,65,0.12)] active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-200 cursor-pointer">
-            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold group-hover:bg-accent group-hover:text-black transition-colors duration-200">‹</span>
+            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card active:from-surfaceHover active:to-surface border border-white/[0.09] active:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-150 cursor-pointer">
+            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold">‹</span>
             <span>Previous</span>
           </button>
           <button id="nextEpisode" type="button" disabled
-            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_rgba(245,176,65,0.12)] active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-200 cursor-pointer">
+            class="group relative flex items-center justify-center gap-2.5 bg-gradient-to-b from-surface to-card active:from-surfaceHover active:to-surface border border-white/[0.09] active:border-accent/40 text-gray-100 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.35)] active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none disabled:shadow-none transition-all duration-150 cursor-pointer">
             <span>Next</span>
-            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold group-hover:bg-accent group-hover:text-black transition-colors duration-200">›</span>
+            <span class="flex items-center justify-center w-5 h-5 rounded-md bg-accent/15 text-accent font-extrabold">›</span>
           </button>
         </div>
       </div>
@@ -493,8 +478,8 @@
             </span>
           </div>
           <button id="toggleNamesBtn" type="button"
-            class="group inline-flex items-center justify-center gap-1.5 px-3 h-7 rounded-lg bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.09] hover:border-accent/40 text-xs font-semibold text-gray-200 hover:text-white shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer whitespace-nowrap">
-            <svg class="w-3.5 h-3.5 text-accent transition-transform duration-200 group-hover:scale-105" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            class="group inline-flex items-center justify-center gap-1.5 px-3 h-8 rounded-lg bg-gradient-to-b from-surface to-card active:from-surfaceHover active:to-surface border border-white/[0.09] active:border-accent/40 text-xs font-semibold text-gray-200 active:text-white shadow-sm active:scale-[0.97] transition-all duration-150 cursor-pointer whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <rect x="3" y="4" width="18" height="16" rx="2"></rect>
               <path d="M3 10h18M9 4v16"></path>
             </svg>
@@ -523,8 +508,8 @@
         </div>
 
         <button id="toggleCommentsBtn" type="button" aria-expanded="false"
-          class="group relative w-full flex items-center justify-between py-3 px-3.5 rounded-xl bg-gradient-to-b from-surface to-card hover:from-surfaceHover hover:to-surface border border-white/[0.08] hover:border-accent/35 shadow-[0_6px_18px_rgba(0,0,0,0.3)] transition-all duration-200 cursor-pointer text-left">
-          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-gray-100 group-hover:text-white transition-colors">
+          class="group relative w-full flex items-center justify-between py-3 px-3.5 rounded-xl bg-gradient-to-b from-surface to-card active:from-surfaceHover active:to-surface border border-white/[0.08] active:border-accent/35 shadow-[0_6px_18px_rgba(0,0,0,0.3)] transition-all duration-150 cursor-pointer text-left">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-gray-100 active:text-white transition-colors">
             <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-accent/10 border border-accent/25 text-accent shrink-0">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
@@ -534,7 +519,7 @@
           </div>
           <div class="flex items-center gap-2.5">
             <span id="commentCount" class="min-w-7 h-7 px-2 rounded-full bg-accent/15 border border-accent/35 text-xs font-extrabold text-accent flex items-center justify-center shadow-[0_0_12px_rgba(245,176,65,0.14)]">0</span>
-            <svg id="commentChevron" class="w-4 h-4 text-gray-400 group-hover:text-accent transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg id="commentChevron" class="w-4 h-4 text-gray-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
             </svg>
           </div>
@@ -548,12 +533,12 @@
               <div class="flex items-center gap-1.5 text-xs min-w-0">
                 <span class="text-gray-400">Posting as</span>
                 <button id="editNameBtn" type="button"
-                  class="px-2 py-0.5 rounded-md bg-accent/10 hover:bg-accent/20 border border-accent/25 text-accent font-semibold transition cursor-pointer truncate">Guest</button>
+                  class="px-2 py-0.5 rounded-md bg-accent/10 active:bg-accent/20 border border-accent/25 text-accent font-semibold transition cursor-pointer truncate">Guest</button>
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 <span id="charCount" class="text-xs text-gray-400 font-medium tabular-nums">0/500</span>
                 <button id="postCommentBtn" type="button"
-                  class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-accent to-amber-400 hover:brightness-110 active:scale-[0.98] text-black font-extrabold text-xs shadow-[0_4px_14px_rgba(245,176,65,0.28)] transition-all cursor-pointer">Post</button>
+                  class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-accent to-amber-400 active:brightness-110 active:scale-[0.97] text-black font-extrabold text-xs shadow-[0_4px_14px_rgba(245,176,65,0.28)] transition-all cursor-pointer">Post</button>
               </div>
             </div>
           </div>
