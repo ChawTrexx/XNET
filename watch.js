@@ -1,8 +1,9 @@
 /* =====================================================================
-   AnimeHub — watch.js (Optimized)
+   AnimeHub — watch.js (Mobile-only, optimized)
    - Supabase data
    - IMA preroll ads (autoplay-safe, timeout fallback)
-   - AnimePlayer (inline, double-tap skip, no CC, no loader on skip)
+   - AnimePlayer: inline, silent double-tap skip, touch-first
+   - No keyboard, no hover, no CC, no loader on skip
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -232,7 +233,7 @@ window.addEventListener("resize", () => {
 });
 
 /* =====================================================================
-   ANIMEPLAYER
+   ANIMEPLAYER (mobile-first)
    ===================================================================== */
 (function(){
 "use strict";
@@ -314,11 +315,6 @@ function setLoad(pct, sub){
   if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
   if (sub) { var s = $("#loadSub"); if (s) s.textContent = sub; }
 }
-function showLoader(){
-  var l = $("#loader"); if (!l) return;
-  l.classList.remove("out");
-  setLoad(6, "Connecting…");
-}
 function hideLoader(){
   var l = $("#loader"); if (!l) return;
   setLoad(100, "Ready");
@@ -391,12 +387,9 @@ function buildControls(host){
       '<button class="cbtn" id="btnNext" aria-label="Next episode">' +
         '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.2v13.6L15 12z"/><rect x="16" y="5" width="2.6" height="14" rx="1.3"/></svg>' +
       '</button>' +
-      '<div class="vol" id="vol">' +
-        '<button class="cbtn" id="btnMute" aria-label="Mute">' +
-          '<svg viewBox="0 0 24 24" fill="currentColor" id="icoVol"><path d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z"/><path d="M15.6 8.4a5 5 0 0 1 0 7.2l-1.3-1.3a3.2 3.2 0 0 0 0-4.6z"/></svg>' +
-        '</button>' +
-        '<div class="vol-slider"><input type="range" id="volRange" min="0" max="1" step="0.02" value="1" aria-label="Volume"></div>' +
-      '</div>' +
+      '<button class="cbtn" id="btnMute" aria-label="Mute">' +
+        '<svg viewBox="0 0 24 24" fill="currentColor" id="icoVol"><path d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z"/><path d="M15.6 8.4a5 5 0 0 1 0 7.2l-1.3-1.3a3.2 3.2 0 0 0 0-4.6z"/></svg>' +
+      '</button>' +
       '<span class="time"><span id="tCur">0:00</span><span class="sep">/</span><span id="tDur">0:00</span></span>' +
       '<div style="flex:1"></div>' +
       '<button class="spd" id="btnSpeed" aria-label="Playback speed">1x</button>' +
@@ -414,7 +407,7 @@ function wireVideo(vid, link, meta, options){
   var host = $("#player");
   var seek = $("#seek"), fill = $("#fill"), buf = $("#buf"), knob = $("#knob"), tip = $("#tip");
   var dragging = false;
-  var hasPlayedOnce = false;   // <-- NEW: loader/logo sirf initial load me dikhega
+  var hasPlayedOnce = false;
   var onNext = options.onNext || function(){ toast("No next episode"); };
   var onEnded = options.onEnded || null;
   var onProgress = options.onProgress || null;
@@ -430,17 +423,10 @@ function wireVideo(vid, link, meta, options){
   vid.addEventListener("loadedmetadata", fitFrame);
   vid.addEventListener("resize", fitFrame);
 
-  /* ---------- double-tap skip ---------- */
-  var lastTapTs = 0, lastTapRegion = -1, skipFbTimer = null;
-  function showSkipFeedback(dir) {
-    var el = document.getElementById(dir === "back" ? "skipBack" : "skipForward");
-    if (!el) return;
-    el.classList.add("on");
-    clearTimeout(skipFbTimer);
-    skipFbTimer = setTimeout(function(){ el.classList.remove("on"); }, 600);
-  }
+  /* ---------- silent double-tap skip (pointerdown for instant response) ---------- */
+  var lastTapTs = 0, lastTapRegion = -1;
 
-  host.addEventListener("click", function(e) {
+  host.addEventListener("pointerdown", function(e) {
     if (e.target.closest(".ctrl, .bigplay")) return;
     var rect = host.getBoundingClientRect();
     if (!rect.width) return;
@@ -451,12 +437,9 @@ function wireVideo(vid, link, meta, options){
     if (now - lastTapTs < 350 && region === lastTapRegion && region !== -1) {
       if (region === 0) {
         vid.currentTime = Math.max(0, vid.currentTime - 10);
-        showSkipFeedback("back");
       } else {
         vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
-        showSkipFeedback("forward");
       }
-      // Make sure loader/logo stays hidden on skip
       hideLoader();
       lastTapTs = 0;
       lastTapRegion = -1;
@@ -502,19 +485,18 @@ function wireVideo(vid, link, meta, options){
     }
   }
   function endDrag(){ dragging = false; seek.classList.remove("drag"); }
-  seek.addEventListener("mousedown", startDrag);
-  seek.addEventListener("mousemove", moveDrag);
-  window.addEventListener("mouseup", endDrag);
+
   seek.addEventListener("touchstart", function(e){ startDrag(e); }, {passive:true});
   seek.addEventListener("touchmove", function(e){ moveDrag(e); e.preventDefault(); }, {passive:false});
   seek.addEventListener("touchend", endDrag);
+  seek.addEventListener("touchcancel", endDrag);
 
   /* ---------- media events ---------- */
   vid.addEventListener("loadedmetadata", function(){ setLoad(72, "Buffering…"); paint(); });
   vid.addEventListener("progress",       function(){ setLoad(82, "Buffering…"); paint(); });
   vid.addEventListener("canplay",        function(){ hideLoader(); setLoad(96, "Ready"); });
-  vid.addEventListener("timeupdate", paint);
   vid.addEventListener("durationchange", paint);
+  vid.addEventListener("timeupdate", paint);
 
   vid.addEventListener("play", function(){
     $("#icoPlay").innerHTML = '<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>';
@@ -529,7 +511,7 @@ function wireVideo(vid, link, meta, options){
     if (!vid.ended && vid.readyState > 2) $("#bigPlay").classList.remove("off");
   });
 
-  // FIX: waiting pe loader sirf tab dikhe jab video pehli baar start ho raha ho
+  // Loader only shows on initial load — never after first play (fixes skip flash)
   vid.addEventListener("waiting", function(){
     if (!hasPlayedOnce && vid.currentTime > 0 && !vid.paused){
       setLoad(60, "Buffering…");
@@ -538,7 +520,7 @@ function wireVideo(vid, link, meta, options){
   });
 
   vid.addEventListener("playing", function(){
-    hasPlayedOnce = true;   // <-- FIX: pehli baar play hote hi flag set
+    hasPlayedOnce = true;
     hideLoader();
   });
 
@@ -590,17 +572,11 @@ function wireVideo(vid, link, meta, options){
   $("#btnNext").addEventListener("click", function(){ onNext(); });
 
   $("#btnMute").addEventListener("click", function(){ vid.muted = !vid.muted; paintVol(); });
-  var vr = $("#volRange");
-  vr.addEventListener("input", function(){
-    vid.volume = Number(vr.value);
-    vid.muted = vid.volume === 0;
-    paintVol();
-  });
+
   function paintVol(){
-    var v = vid.muted ? 0 : vid.volume;
-    vr.value = v;
-    vr.style.setProperty("--v", (v * 100) + "%");
     var ico = $("#icoVol");
+    if (!ico) return;
+    var v = vid.muted ? 0 : vid.volume;
     if (v === 0){
       ico.innerHTML = '<path d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z"/><path d="m16 9.5 4 5M20 9.5l-4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>';
     } else if (v < 0.5){
@@ -628,13 +604,16 @@ function wireVideo(vid, link, meta, options){
   });
 
   $("#btnFs").addEventListener("click", function(){
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (host.requestFullscreen) host.requestFullscreen();
-    else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    // iOS Safari: use native video fullscreen
+    if (vid.webkitEnterFullscreen) { try { vid.webkitEnterFullscreen(); return; } catch(e){} }
+    if (host.requestFullscreen) { host.requestFullscreen().catch(function(){}); return; }
   });
   document.addEventListener("fullscreenchange", function(){
     var on = !!document.fullscreenElement;
-    $("#icoFs").innerHTML = on
+    var ico = $("#icoFs");
+    if (!ico) return;
+    ico.innerHTML = on
       ? '<path d="M9 4v3.5A1.5 1.5 0 0 1 7.5 9H4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M15 20v-3.5a1.5 1.5 0 0 1 1.5-1.5H20M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20"/>'
       : '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>';
   });
@@ -654,7 +633,7 @@ function wireVideo(vid, link, meta, options){
   setLoad(30, "Starting playback…");
   attempt();
 
-  /* ---------- controls show/hide ---------- */
+  /* ---------- controls show/hide (touch only) ---------- */
   function scheduleHide(){
     clearTimeout(hideTimer);
     if (vid.paused) return;
@@ -663,48 +642,13 @@ function wireVideo(vid, link, meta, options){
       host.classList.add("nocursor");
     }, 2800);
   }
-  host.addEventListener("mousemove", function(){
-    host.classList.add("show");
-    host.classList.remove("nocursor");
-    scheduleHide();
-  });
   host.addEventListener("touchstart", function(){
     host.classList.add("show");
     host.classList.remove("nocursor");
     scheduleHide();
   }, {passive:true});
-  host.addEventListener("mouseleave", function(){ scheduleHide(); });
 
-  /* ---------- keyboard ---------- */
-  document.addEventListener("keydown", function(e){
-    if (/input|textarea/i.test(e.target.tagName)) return;
-    /* ---------- double-tap skip (silent, no visual feedback) ---------- */
-var lastTapTs = 0, lastTapRegion = -1;
-
-host.addEventListener("click", function(e) {
-  if (e.target.closest(".ctrl, .bigplay")) return;
-  var rect = host.getBoundingClientRect();
-  if (!rect.width) return;
-  var relX = (e.clientX - rect.left) / rect.width;
-  var now = Date.now();
-  var region = relX < 0.4 ? 0 : (relX > 0.6 ? 1 : -1);
-
-  if (now - lastTapTs < 350 && region === lastTapRegion && region !== -1) {
-    if (region === 0) {
-      vid.currentTime = Math.max(0, vid.currentTime - 10);
-    } else {
-      vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
-    }
-    hideLoader();
-    lastTapTs = 0;
-    lastTapRegion = -1;
-  } else {
-    lastTapTs = now;
-    lastTapRegion = region;
-  }
-});
-
-  /* ---------- progress callback ---------- */
+  /* ---------- progress save (throttled) ---------- */
   vid.addEventListener("timeupdate", function(){
     var now = Date.now();
     if (now - lastSave < 5000) return;
@@ -717,8 +661,10 @@ host.addEventListener("click", function(e) {
 
 function showTapToPlay(){
   autoplayBlocked = true;
-  $("#bigPlayHint").textContent = "Tap to play";
-  $("#bigPlay").classList.remove("off");
+  var hint = $("#bigPlayHint");
+  if (hint) hint.textContent = "Tap to play";
+  var bp = $("#bigPlay");
+  if (bp) bp.classList.remove("off");
 }
 function showError(title, msg, link){
   hideLoader();
@@ -771,11 +717,13 @@ function setupAutoPiP(playerEl) {
     const epNum = CURRENT_VIDEO.episode_number || 1;
     const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
     const thumb = normalizeMediaUrl(CURRENT_VIDEO.thumbnail);
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${seriesName} — Ep ${epNum}`,
-      artist: "AnimeHub",
-      artwork: thumb ? [{ src: thumb, sizes: "512x512", type: "image/jpeg" }] : []
-    });
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${seriesName} — Ep ${epNum}`,
+        artist: "AnimeHub",
+        artwork: thumb ? [{ src: thumb, sizes: "512x512", type: "image/jpeg" }] : []
+      });
+    } catch(e){}
   }
 
   if (!pipListenersAttached) {
