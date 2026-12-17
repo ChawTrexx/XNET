@@ -119,33 +119,8 @@
     .pl.nocursor { cursor:none; }
 
     /* ============ SKIP FEEDBACK (double-tap) ============ */
-    .skip-fb {
-      position: absolute;
-      top: 50%;
-      z-index: 50;
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.6);
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      color: #fff;
-      font-weight: 800;
-      font-size: 10px;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-50%) scale(0.85);
-      transition: opacity 0.18s ease, transform 0.18s ease;
-    }
-    .skip-fb.back { left: 10%; }
-    .skip-fb.fwd { right: 10%; }
-    .skip-fb svg { width: 24px; height: 24px; }
-    .skip-fb.on { opacity: 1; transform: translateY(-50%) scale(1); }
+    .skip-fb { width:60px; height:60px; font-size:9px; }
+.skip-fb svg { width:20px; height:20px; }
 
     /* ============ PREMIUM LOADER ============ */
     .loader {
@@ -444,19 +419,7 @@
           </div>
         </div>
 
-        <!-- Double-tap skip feedback -->
-        <div class="skip-fb back" id="skipBack">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5M12 19l-7-7 7-7"/>
-          </svg>
-          <span>10s</span>
-        </div>
-        <div class="skip-fb fwd" id="skipForward">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
-          </svg>
-          <span>10s</span>
-        </div>
+        
 
         <!-- Tap-to-play overlay -->
         <div class="bigplay off" id="bigPlay">
