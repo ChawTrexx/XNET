@@ -1,3 +1,12 @@
+Step 1: Storage, Update & FFmpeg install
+
+```bash
+termux-setup-storage
+pkg update && pkg upgrade -y
+pkg install ffmpeg -y
+```
+
+Step 2: con script banayein
 Yeh raha complete updated script — hin, eng, aur naya split mode sab support karta hai:
 
 ```bash
