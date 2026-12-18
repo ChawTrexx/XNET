@@ -5,6 +5,7 @@
    - AnimePlayer: inline, silent double-tap skip, touch-first
    - Poster/placeholder play image removed
    - Loader stays until real playback starts
+   - Volume boost up to 300% (Web Audio API GainNode)
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -254,6 +255,11 @@ var speedList = [1, 1.25, 1.5, 1.75, 2, 0.75], speedIdx = 0;
 var autoplayBlocked = false, lastSave = 0;
 var opts = {};
 
+/* ---------- volume boost state ---------- */
+var audioCtx = null, gainNode = null, sourceNode = null;
+var boostLevels = [1, 1.5, 2, 2.5, 3, 1];
+var boostIdx = 0;
+
 function esc(v){
   return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -322,6 +328,60 @@ function hideLoader(){
   setTimeout(function(){ l.classList.add("out"); }, 180);
 }
 
+/* ---------- volume boost setup ---------- */
+function setupVolumeBoost(vid){
+  if (vid._volBoostAttached) return;
+  vid._volBoostAttached = true;
+
+  function ensureAudioGraph(){
+    if (audioCtx) return true;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return false;
+      audioCtx = new Ctx();
+      sourceNode = audioCtx.createMediaElementSource(vid);
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 1;
+      sourceNode.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      return true;
+    } catch(e){
+      console.warn("Volume boost unavailable:", e);
+      return false;
+    }
+  }
+
+  // Add boost button next to speed button
+  var row = vid.closest("#player")?.querySelector(".ctrl .row");
+  if (row){
+    var boostBtn = document.createElement("button");
+    boostBtn.className = "spd";
+    boostBtn.id = "btnBoost";
+    boostBtn.textContent = "100%";
+    boostBtn.setAttribute("aria-label", "Volume boost");
+    row.insertBefore(boostBtn, row.querySelector("#btnSpeed"));
+
+    boostBtn.addEventListener("click", function(){
+      if (!ensureAudioGraph()){
+        toast("Volume boost not supported");
+        return;
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      boostIdx = (boostIdx + 1) % boostLevels.length;
+      var level = boostLevels[boostIdx];
+      gainNode.gain.value = level;
+      boostBtn.textContent = Math.round(level * 100) + "%";
+      boostBtn.classList.toggle("alt", level !== 1);
+      toast("Volume " + Math.round(level * 100) + "%");
+    });
+  }
+
+  vid.addEventListener("play", function(){
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  });
+}
+
 function buildPlayer(v, options){
   opts = options || {};
   var link = normalizeLink(v.video_link);
@@ -370,6 +430,7 @@ function buildPlayer(v, options){
   player = vid;
 
   buildControls(host);
+  setupVolumeBoost(vid);   // <-- volume boost attach
   wireVideo(vid, link, v, opts);
   try { vid.load(); } catch(e){}
 }
@@ -395,6 +456,7 @@ function buildControls(host){
       '</button>' +
       '<span class="time"><span id="tCur">0:00</span><span class="sep">/</span><span id="tDur">0:00</span></span>' +
       '<div style="flex:1"></div>' +
+      '<button class="spd" id="btnBoost" aria-label="Volume boost">100%</button>' +
       '<button class="spd" id="btnSpeed" aria-label="Playback speed">1x</button>' +
       '<button class="cbtn" id="btnPip" aria-label="Picture in picture">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="12" y="12" width="7" height="6" rx="1.2" fill="currentColor" stroke="none"/></svg>' +
@@ -498,9 +560,6 @@ function wireVideo(vid, link, meta, options){
   vid.addEventListener("loadedmetadata", function(){ setLoad(72, "Buffering…"); paint(); });
   vid.addEventListener("progress",       function(){ setLoad(82, "Buffering…"); paint(); });
 
-  // IMPORTANT: do NOT hide loader on canplay.
-  // Loader will hide only when playback actually starts (playing),
-  // or when autoplay is blocked (showTapToPlay).
   vid.addEventListener("canplay", function(){ setLoad(94, "Starting…"); });
 
   vid.addEventListener("durationchange", paint);
@@ -519,7 +578,6 @@ function wireVideo(vid, link, meta, options){
     if (!vid.ended && vid.readyState > 2) $("#bigPlay").classList.remove("off");
   });
 
-  // Loader only shows on initial load — never after first play
   vid.addEventListener("waiting", function(){
     if (!hasPlayedOnce && vid.currentTime > 0 && !vid.paused){
       setLoad(60, "Buffering…");
@@ -668,7 +726,6 @@ function wireVideo(vid, link, meta, options){
 
 function showTapToPlay(){
   autoplayBlocked = true;
-  // Hide loader first so tap-to-play overlay is visible/clickable
   hideLoader();
   var hint = $("#bigPlayHint");
   if (hint) hint.textContent = "Tap to play";
