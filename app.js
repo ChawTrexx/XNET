@@ -122,14 +122,14 @@
     return `${Math.floor(diff / 86400)}d ago`;
   }
 
-  // ---- Non-Hero Static GIF Freeze ----
+  // ---- Non-Hero Static GIF Freeze (Safety fallback) ----
   const staticGifCache = new Map();
 
   function isGifUrl(url) {
     if (!url) return false;
     try {
       const u = new URL(url, window.location.origin);
-      return /\.gif$/i.test(u.pathname) || /gif/i.test(u.searchParams.get("format") || "");
+      return /\.gif$/i.test(u.pathname);
     } catch {
       return /\.gif(\?|#|$)/i.test(String(url));
     }
@@ -145,7 +145,6 @@
     });
   }
 
-  // Hero ke alawa jahan bhi thumbnail render ho, GIF ko first frame static me convert karega
   function createStaticGifPlaceholder(url, alt, className) {
     const safeUrl = safeImage(url);
 
@@ -167,7 +166,6 @@
       let staticDataUrl = staticGifCache.get(srcUrl);
 
       if (!staticDataUrl) {
-        // Pehle CORS fetch try karo taaki <img> hi static data URL ke sath rahe
         try {
           const res = await fetch(srcUrl, { mode: "cors" });
           if (!res.ok) throw new Error("Fetch failed");
@@ -207,7 +205,6 @@
         return;
       }
 
-      // CORS block ho to canvas par first frame draw karke static dikhao
       const tempImg = await loadImageElement(srcUrl);
       const canvas = document.createElement("canvas");
       const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -427,6 +424,11 @@
 
       const firstEpisode =
         group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
+      // Episode 2 ka thumbnail non-hero cards ke liye use hoga
+      const secondEpisode =
+        group.episodes.find(ep => Number(ep.episode_number) === 2) ||
+        group.episodes[1] ||
+        firstEpisode;
       const latestEpisode = group.episodes[group.episodes.length - 1];
       const safeOldest = Number.isFinite(group.oldest_date) ? group.oldest_date : 0;
 
@@ -434,6 +436,7 @@
         ...group,
         oldest_date: safeOldest,
         firstEpisode,
+        secondEpisode,
         latestEpisode,
         rating: formatRating(group.total_views),
         year: group.latest_date ? new Date(group.latest_date).getFullYear() : "2026"
@@ -479,7 +482,7 @@
     }
   }
 
-  // ---- Hero (Sirf yahan GIF play hoga) ----
+  // ---- Hero (Banner: Episode 1 / GIF plays here) ----
   function renderHeroSlides() {
     if (!dom.heroTrack || !HERO_LIST.length) return;
 
@@ -488,6 +491,7 @@
     const slideWidthPercent = (100 / len).toFixed(4);
 
     dom.heroTrack.innerHTML = HERO_LIST.map(item => {
+      // Hero me Episode 1 hi use hoga taaki GIF play ho
       const ep = item.firstEpisode || item.latestEpisode;
       const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
       const thumbUrl = safeImage(ep.thumbnail);
@@ -538,10 +542,12 @@
     }
   }
 
-  // ---- Cards ----
+  // ---- Cards (Baki sab me Episode 2 ka thumbnail) ----
   function createTop10SeriesCard(series, rank) {
-    const coverEp = series.firstEpisode || series.latestEpisode;
-    const url = `Watch.html?id=${encodeURIComponent(coverEp.id)}`;
+    const linkEp = series.firstEpisode || series.latestEpisode;
+    // Top 10 card thumbnail ke liye Episode 2
+    const coverEp = series.secondEpisode || series.firstEpisode || series.latestEpisode;
+    const url = `Watch.html?id=${encodeURIComponent(linkEp.id)}`;
     const title = series.series_title;
     const totalViews = Number(series.total_views || 0);
     const epCount = series.episodes.length;
@@ -584,6 +590,8 @@
 
   function createCatalogCard(series) {
     const targetEp = series.firstEpisode || series.latestEpisode;
+    // Catalog/Grid me Episode 2 ka thumbnail
+    const thumbEp = series.secondEpisode || series.firstEpisode || series.latestEpisode;
     const displayEp = series.latestEpisode || series.firstEpisode;
     const url = `Watch.html?id=${encodeURIComponent(targetEp.id)}`;
     const epNum = displayEp.episode_number
@@ -598,7 +606,7 @@
       <a href="${url}" class="no-underline text-inherit flex flex-col group">
         <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface mb-2 border border-white/10">
           ${createStaticGifPlaceholder(
-            displayEp.thumbnail,
+            thumbEp.thumbnail,
             series.series_title,
             "w-full h-full object-cover block group-hover:scale-105 transition duration-300"
           )}
