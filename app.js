@@ -122,6 +122,139 @@
     return `${Math.floor(diff / 86400)}d ago`;
   }
 
+  // ---- Non-Hero Static GIF Freeze ----
+  const staticGifCache = new Map();
+
+  function isGifUrl(url) {
+    if (!url) return false;
+    try {
+      const u = new URL(url, window.location.origin);
+      return /\.gif$/i.test(u.pathname) || /gif/i.test(u.searchParams.get("format") || "");
+    } catch {
+      return /\.gif(\?|#|$)/i.test(String(url));
+    }
+  }
+
+  function loadImageElement(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Image load failed"));
+      img.src = url;
+    });
+  }
+
+  // Hero ke alawa jahan bhi thumbnail render ho, GIF ko first frame static me convert karega
+  function createStaticGifPlaceholder(url, alt, className) {
+    const safeUrl = safeImage(url);
+
+    if (!isGifUrl(safeUrl)) {
+      return `<img src="${escapeHtml(safeUrl)}" loading="lazy" alt="${escapeHtml(alt)}" class="${className}" />`;
+    }
+
+    const blank =
+      "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+    return `<img src="${blank}" data-static-gif="${escapeHtml(safeUrl)}" loading="lazy" alt="${escapeHtml(alt)}" class="${className} static-gif-pending" />`;
+  }
+
+  async function freezeSingleGif(imgEl) {
+    const srcUrl = imgEl.dataset.staticGif;
+    if (!srcUrl || !imgEl.isConnected) return;
+
+    try {
+      let staticDataUrl = staticGifCache.get(srcUrl);
+
+      if (!staticDataUrl) {
+        // Pehle CORS fetch try karo taaki <img> hi static data URL ke sath rahe
+        try {
+          const res = await fetch(srcUrl, { mode: "cors" });
+          if (!res.ok) throw new Error("Fetch failed");
+
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+
+          try {
+            const tempImg = await loadImageElement(blobUrl);
+            const canvas = document.createElement("canvas");
+            canvas.width = tempImg.naturalWidth || 600;
+            canvas.height = tempImg.naturalHeight || 900;
+
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+
+            const webp = canvas.toDataURL("image/webp", 0.88);
+            staticDataUrl = webp.startsWith("data:image/webp")
+              ? webp
+              : canvas.toDataURL("image/png");
+          } finally {
+            URL.revokeObjectURL(blobUrl);
+          }
+        } catch {
+          staticDataUrl = null;
+        }
+
+        if (staticDataUrl) {
+          staticGifCache.set(srcUrl, staticDataUrl);
+        }
+      }
+
+      if (staticDataUrl) {
+        imgEl.src = staticDataUrl;
+        imgEl.classList.remove("static-gif-pending");
+        delete imgEl.dataset.staticGif;
+        return;
+      }
+
+      // CORS block ho to canvas par first frame draw karke static dikhao
+      const tempImg = await loadImageElement(srcUrl);
+      const canvas = document.createElement("canvas");
+      const DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(360 * DPR);
+      canvas.height = Math.round(540 * DPR);
+
+      const ctx = canvas.getContext("2d");
+      const sw = tempImg.naturalWidth || 1;
+      const sh = tempImg.naturalHeight || 1;
+      const srcRatio = sw / sh;
+      const dstRatio = 2 / 3;
+
+      let sx = 0, sy = 0, cw = sw, ch = sh;
+      if (srcRatio > dstRatio) {
+        cw = sh * dstRatio;
+        sx = (sw - cw) / 2;
+      } else {
+        ch = sw / dstRatio;
+        sy = (sh - ch) / 2;
+      }
+
+      ctx.drawImage(tempImg, sx, sy, cw, ch, 0, 0, canvas.width, canvas.height);
+
+      canvas.className = imgEl.className
+        .replace("static-gif-pending", "")
+        .replace("object-cover", "")
+        .trim();
+
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", imgEl.alt || "");
+
+      imgEl.replaceWith(canvas);
+    } catch (err) {
+      console.error("Static GIF freeze failed:", err);
+      imgEl.src = FALLBACK_THUMB;
+      imgEl.classList.remove("static-gif-pending");
+      delete imgEl.dataset.staticGif;
+    }
+  }
+
+  function hydrateStaticGifs(container) {
+    if (!container) return;
+    container.querySelectorAll("img[data-static-gif]").forEach(imgEl => {
+      freezeSingleGif(imgEl);
+    });
+  }
+
   // ---- Auto-Detection Patterns ----
   const ENG_PATTERNS = [
     /\beng(lish)?\s*dub(bed)?\b/i,
@@ -153,32 +286,24 @@
     /\bsad\s*story\b/i
   ];
 
-  // Korean / Chinese drama origin detection
   function detectDramaOrigin(haystack) {
     let korean = 0;
     let chinese = 0;
 
-    // Explicit K-drama / C-drama tags
     if (/\bkdrama\b|\bk[\s-]?drama\b/i.test(haystack)) korean += 3;
     if (/\bcdrama\b|\bc[\s-]?drama\b/i.test(haystack)) chinese += 3;
 
-    // "Korean" + "drama" combo
     if (/\bkorean\b/i.test(haystack) && /\bdrama\b/i.test(haystack)) korean += 2;
     if (/\bchinese\b/i.test(haystack) && /\bdrama\b/i.test(haystack)) chinese += 2;
 
-    // Korean broadcast stations
     if (/\b(kbs|sbs|mbc|tvn|jtbc|ocn|ena|mbn|chosun)\b/i.test(haystack)) korean += 2;
-
-    // Chinese streaming platforms / networks
     if (/\b(cctv|iqiyi|youku|tencent|wetv|mango\s*tv|bilibili|hunan\s*tv|zhejiang\s*tv)\b/i.test(haystack)) chinese += 2;
-
-    // Chinese drama genre keywords
     if (/\b(wuxia|xianxia|xuanhuan|cultivation|hanfu|daoism)\b/i.test(haystack)) chinese += 2;
 
     if (korean === 0 && chinese === 0) return null;
     if (korean > chinese) return "korean";
     if (chinese > korean) return "chinese";
-    return null; // tie → undetermined
+    return null;
   }
 
   function detectCategories(series) {
@@ -189,18 +314,16 @@
       )
     ].join(" ").toLowerCase();
 
-    // Dub detection
     const isEng = ENG_PATTERNS.some(re => re.test(haystack));
     const isHindi = HINDI_PATTERNS.some(re => re.test(haystack));
+
     let dub_lang = null;
     if (isEng && isHindi) dub_lang = "both";
     else if (isEng) dub_lang = "eng";
     else if (isHindi) dub_lang = "hindi";
 
-    // Drama origin detection
     const drama_origin = detectDramaOrigin(haystack);
 
-    // Drama genre
     const genres = [];
     if (DRAMA_PATTERNS.some(re => re.test(haystack)) || drama_origin) {
       genres.push("drama");
@@ -301,7 +424,9 @@
       group.episodes.sort(
         (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
       );
-      const firstEpisode = group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
+
+      const firstEpisode =
+        group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
       const latestEpisode = group.episodes[group.episodes.length - 1];
       const safeOldest = Number.isFinite(group.oldest_date) ? group.oldest_date : 0;
 
@@ -354,7 +479,7 @@
     }
   }
 
-  // ---- Hero ----
+  // ---- Hero (Sirf yahan GIF play hoga) ----
   function renderHeroSlides() {
     if (!dom.heroTrack || !HERO_LIST.length) return;
 
@@ -425,7 +550,11 @@
     return `
       <a href="${url}" title="${escapeHtml(title)} (${totalViews.toLocaleString()} total views · ${epCount} Eps)" class="relative flex-none w-[132px] snap-start no-underline text-inherit group pl-3 flex flex-col">
         <div class="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface border border-white/10 shadow-lg group-hover:border-gold/50 transition duration-300">
-          <img src="${escapeHtml(safeImage(coverEp.thumbnail))}" loading="lazy" alt="${escapeHtml(title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+          ${createStaticGifPlaceholder(
+            coverEp.thumbnail,
+            title,
+            "w-full h-full object-cover block group-hover:scale-105 transition duration-300"
+          )}
           <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30"></div>
 
           ${buildBadgesHtml(series)}
@@ -468,7 +597,11 @@
     return `
       <a href="${url}" class="no-underline text-inherit flex flex-col group">
         <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface mb-2 border border-white/10">
-          <img src="${escapeHtml(safeImage(displayEp.thumbnail))}" loading="lazy" alt="${escapeHtml(series.series_title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
+          ${createStaticGifPlaceholder(
+            displayEp.thumbnail,
+            series.series_title,
+            "w-full h-full object-cover block group-hover:scale-105 transition duration-300"
+          )}
           ${buildBadgesHtml(series)}
         </div>
         <div class="text-xs font-semibold text-gray-100 leading-[1.35] line-clamp-3">
@@ -478,7 +611,7 @@
     `;
   }
 
-  // ---- Chips (All / Eng Dub / Hindi Dub / Drama / My List) ----
+  // ---- Chips ----
   const CHIPS = {
     all: {
       label: "All Anime",
@@ -540,6 +673,7 @@
       ? slice.map(createCatalogCard).join("")
       : `<p class="text-gray-400 col-span-2 text-sm">No anime found in this category.</p>`;
 
+    hydrateStaticGifs(dom.latestPopularGrid);
     renderPagination(totalPages);
   }
 
@@ -554,7 +688,9 @@
       ? Array.from({ length: totalPages }, (_, i) => i + 1)
       : [1, 2, 3, "...", totalPages];
 
-    const btnBase = "min-w-[36px] h-9 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center border cursor-pointer transition";
+    const btnBase =
+      "min-w-[36px] h-9 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center border cursor-pointer transition";
+
     let html = pages.map(p => {
       if (p === "...") return `<span class="px-1.5 text-gray-400 text-xs font-bold">...</span>`;
       const active = p === currentPage;
@@ -598,6 +734,8 @@
       .map((series, idx) => createTop10SeriesCard(series, idx + 1))
       .join("");
 
+    hydrateStaticGifs(dom.top10Carousel);
+
     HERO_LIST = byTrendingSeries.slice(0, 6);
     renderHeroSlides();
     startHeroAutoSlide();
@@ -629,7 +767,8 @@
     const prefix = buildTitlePrefix(series);
     dom.modalTitle.textContent = prefix ? `${prefix} ${series.series_title}` : series.series_title;
     dom.modalMeta.textContent = `★ ${series.rating} • ${series.year} • ${series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
-    dom.modalDesc.textContent = ep.description || "Click Watch Now to start streaming episodes from this series.";
+    dom.modalDesc.textContent =
+      ep.description || "Click Watch Now to start streaming episodes from this series.";
     dom.modalWatchLink.href = `Watch.html?id=${encodeURIComponent(ep.id)}`;
 
     const refreshListBtn = () => {
@@ -672,6 +811,8 @@
     dom.gridContainer.innerHTML = items.length
       ? items.map(createCatalogCard).join("")
       : `<p class="text-gray-400 col-span-2 text-sm">No anime found in this category.</p>`;
+
+    hydrateStaticGifs(dom.gridContainer);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -713,16 +854,21 @@
     closeDrawer();
     const routes = {
       home: () => showHome(),
-      anime: () => showGrid("All Anime", [...SERIES].sort((a, b) => a.series_title.localeCompare(b.series_title))),
+      anime: () =>
+        showGrid("All Anime", [...SERIES].sort((a, b) => a.series_title.localeCompare(b.series_title))),
       recent: () => showGrid("Recently Added", [...SERIES].sort((a, b) => b.latest_date - a.latest_date)),
       classic: () => showGrid("Popular & Classic", [...SERIES].sort((a, b) => a.oldest_date - b.oldest_date)),
       mylist: () => showGrid("My Watchlist", getWatchlistSeries()),
       trending: () => showGrid("Trending & Top 10", [...SERIES].sort((a, b) => b.total_views - a.total_views)),
-      engdub: () => showGrid("[Eng Dub] Anime", getEngDubSeries().sort((a, b) => b.total_views - a.total_views)),
-      hindidub: () => showGrid("[Hindi Dub] Anime", getHindiDubSeries().sort((a, b) => b.latest_date - a.latest_date)),
+      engdub: () =>
+        showGrid("[Eng Dub] Anime", getEngDubSeries().sort((a, b) => b.total_views - a.total_views)),
+      hindidub: () =>
+        showGrid("[Hindi Dub] Anime", getHindiDubSeries().sort((a, b) => b.latest_date - a.latest_date)),
       drama: () => showGrid("All Drama", getDramaSeries().sort((a, b) => b.total_views - a.total_views)),
-      kdrama: () => showGrid("K-Drama (Korean)", getKoreanDramaSeries().sort((a, b) => b.total_views - a.total_views)),
-      cdrama: () => showGrid("C-Drama (Chinese)", getChineseDramaSeries().sort((a, b) => b.total_views - a.total_views))
+      kdrama: () =>
+        showGrid("K-Drama (Korean)", getKoreanDramaSeries().sort((a, b) => b.total_views - a.total_views)),
+      cdrama: () =>
+        showGrid("C-Drama (Chinese)", getChineseDramaSeries().sort((a, b) => b.total_views - a.total_views))
     };
     routes[tab]?.();
   }
@@ -749,9 +895,18 @@
       };
     });
 
-    $("heroPrev").onclick = () => { updateHero(heroIndex - 1); startHeroAutoSlide(); };
-    $("heroNext").onclick = () => { updateHero(heroIndex + 1); startHeroAutoSlide(); };
-    $("homeLogoBtn").onclick = e => { e.preventDefault(); showHome(); };
+    $("heroPrev").onclick = () => {
+      updateHero(heroIndex - 1);
+      startHeroAutoSlide();
+    };
+    $("heroNext").onclick = () => {
+      updateHero(heroIndex + 1);
+      startHeroAutoSlide();
+    };
+    $("homeLogoBtn").onclick = e => {
+      e.preventDefault();
+      showHome();
+    };
     $("backToHomeBtn").onclick = showHome;
 
     $("top10Prev").onclick = () => dom.top10Carousel.scrollBy({ left: -280, behavior: "smooth" });
@@ -781,7 +936,6 @@
       showHome();
     };
 
-    // Search: matches title + dub + drama labels + genre keywords
     dom.searchInput.addEventListener("input", () => {
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(() => {
@@ -798,7 +952,6 @@
             (s.genres || []).join(" ")
           ].join(" ").toLowerCase();
 
-          // Add origin aliases so "kdrama"/"cdrama" searches work
           if (s.drama_origin === "korean") hay += " kdrama k-drama korean";
           if (s.drama_origin === "chinese") hay += " cdrama c-drama chinese";
 
