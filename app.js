@@ -349,6 +349,23 @@
     return parts.join(" ");
   }
 
+  // ✅ FIX: strips any pre-existing [Eng Dub]/[Hindi Dub]/[K-Drama]/[C-Drama]
+  // tags from series_title before adding the prefix → no duplicate labels.
+  function buildDisplayTitle(series) {
+    const prefix = buildTitlePrefix(series);
+    let base = String(series.series_title || "");
+
+    if (prefix) {
+      base = base
+        .replace(/\[(eng(lish)?\s*dub(bed)?|hindi\s*dub(bed)?|k[\s-]?drama|c[\s-]?drama)\]/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    if (!base) base = series.series_title || "";
+    return prefix ? `${prefix} ${base}` : base;
+  }
+
   function buildBadgesHtml(series) {
     const badges = [];
 
@@ -424,7 +441,6 @@
 
       const firstEpisode =
         group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
-      // Episode 2 ka thumbnail non-hero cards ke liye use hoga
       const secondEpisode =
         group.episodes.find(ep => Number(ep.episode_number) === 2) ||
         group.episodes[1] ||
@@ -491,12 +507,12 @@
     const slideWidthPercent = (100 / len).toFixed(4);
 
     dom.heroTrack.innerHTML = HERO_LIST.map(item => {
-      // Hero me Episode 1 hi use hoga taaki GIF play ho
       const ep = item.firstEpisode || item.latestEpisode;
       const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
       const thumbUrl = safeImage(ep.thumbnail);
-      const prefix = buildTitlePrefix(item);
-      const displayTitle = prefix ? `${prefix} ${item.series_title}` : item.series_title;
+
+      // ✅ FIX: no duplicate [Hindi Dub] / [Eng Dub] / [K-Drama] / [C-Drama]
+      const displayTitle = buildDisplayTitle(item);
 
       return `
         <div style="width:${slideWidthPercent}%" class="relative h-full flex-none overflow-hidden bg-surface">
@@ -538,14 +554,13 @@
   function startHeroAutoSlide() {
     clearInterval(heroTimer);
     if (HERO_LIST.length > 1) {
-      heroTimer = setInterval(() => updateHero(heroIndex + 1), 7000);
+      heroTimer = setInterval(() => updateHero(heroIndex + 1), 8000);
     }
   }
 
   // ---- Cards (Baki sab me Episode 2 ka thumbnail) ----
   function createTop10SeriesCard(series, rank) {
     const linkEp = series.firstEpisode || series.latestEpisode;
-    // Top 10 card thumbnail ke liye Episode 2
     const coverEp = series.secondEpisode || series.firstEpisode || series.latestEpisode;
     const url = `Watch.html?id=${encodeURIComponent(linkEp.id)}`;
     const title = series.series_title;
@@ -590,7 +605,6 @@
 
   function createCatalogCard(series) {
     const targetEp = series.firstEpisode || series.latestEpisode;
-    // Catalog/Grid me Episode 2 ka thumbnail
     const thumbEp = series.secondEpisode || series.firstEpisode || series.latestEpisode;
     const displayEp = series.latestEpisode || series.firstEpisode;
     const url = `Watch.html?id=${encodeURIComponent(targetEp.id)}`;
@@ -598,9 +612,8 @@
       ? String(displayEp.episode_number).padStart(2, "0")
       : String(series.episodes.length).padStart(2, "0");
 
-    const prefix = buildTitlePrefix(series);
-    const prefixPart = prefix ? `${prefix} ` : "";
-    const subtitle = `${prefixPart}${series.series_title} (Season 1) [Ep${epNum} Added]`;
+    // ✅ FIX: single source of truth for title prefixing
+    const subtitle = `${buildDisplayTitle(series)} (Season 1) [Ep${epNum} Added]`;
 
     return `
       <a href="${url}" class="no-underline text-inherit flex flex-col group">
@@ -772,8 +785,10 @@
   // ---- Details Modal ----
   function openDetailsModal(series) {
     const ep = series.firstEpisode;
-    const prefix = buildTitlePrefix(series);
-    dom.modalTitle.textContent = prefix ? `${prefix} ${series.series_title}` : series.series_title;
+
+    // ✅ FIX: no duplicate [Hindi Dub] / [Eng Dub] / [K-Drama] / [C-Drama]
+    dom.modalTitle.textContent = buildDisplayTitle(series);
+
     dom.modalMeta.textContent = `★ ${series.rating} • ${series.year} • ${series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
     dom.modalDesc.textContent =
       ep.description || "Click Watch Now to start streaming episodes from this series.";
