@@ -617,7 +617,7 @@ function wireVideo(vid, link, meta, options) {
     paint();
 
     const saved = getLastPos(meta.id);
-    if (saved > 5 && isFinite(vid.duration) && saved < vid.duration - 10) {
+    if (saved > 5 && isFinite(vid.duration) && saved < vid.duration - 5) {
       try { vid.currentTime = saved; } catch (_) {}
     }
 
