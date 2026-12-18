@@ -1,4 +1,4 @@
-// Supabase & UI Logic (Optimized + Dub Detection)
+// Supabase & UI Logic (Auto-detect: Eng Dub, Hindi Dub, Drama, K-Drama, C-Drama)
 (() => {
   "use strict";
 
@@ -19,6 +19,7 @@
   let heroIndex = 0;
   let heroTimer = null;
   let currentPage = 1;
+  let currentChip = "all";
   let myList = loadMyList();
   let searchDebounce = null;
 
@@ -121,14 +122,16 @@
     return `${Math.floor(diff / 86400)}d ago`;
   }
 
-  // ---- Dub Detection ----
+  // ---- Auto-Detection Patterns ----
   const ENG_PATTERNS = [
     /\beng(lish)?\s*dub(bed)?\b/i,
     /\beng\.?\s*dub\b/i,
     /\bdual\s*audio\b/i,
     /\[eng\s*dub\]/i,
-    /\[english\s*dub\]/i
+    /\[english\s*dub\]/i,
+    /\[eng\s*dubbed\]/i
   ];
+
   const HINDI_PATTERNS = [
     /\bhindi\s*dub(bed)?\b/i,
     /\bhindi\s*audio\b/i,
@@ -136,7 +139,49 @@
     /\[hindi\s*dubbed\]/i
   ];
 
-  function detectDubLanguage(series) {
+  const DRAMA_PATTERNS = [
+    /\bdrama\b/i,
+    /\bromance\b/i,
+    /\bromantic\b/i,
+    /\bslice\s*of\s*life\b/i,
+    /\bemotional\b/i,
+    /\btragedy\b/i,
+    /\bheartbreak\b/i,
+    /\blove\s*story\b/i,
+    /\bshoujo\b/i,
+    /\bteen\s*drama\b/i,
+    /\bsad\s*story\b/i
+  ];
+
+  // Korean / Chinese drama origin detection
+  function detectDramaOrigin(haystack) {
+    let korean = 0;
+    let chinese = 0;
+
+    // Explicit K-drama / C-drama tags
+    if (/\bkdrama\b|\bk[\s-]?drama\b/i.test(haystack)) korean += 3;
+    if (/\bcdrama\b|\bc[\s-]?drama\b/i.test(haystack)) chinese += 3;
+
+    // "Korean" + "drama" combo
+    if (/\bkorean\b/i.test(haystack) && /\bdrama\b/i.test(haystack)) korean += 2;
+    if (/\bchinese\b/i.test(haystack) && /\bdrama\b/i.test(haystack)) chinese += 2;
+
+    // Korean broadcast stations
+    if (/\b(kbs|sbs|mbc|tvn|jtbc|ocn|ena|mbn|chosun)\b/i.test(haystack)) korean += 2;
+
+    // Chinese streaming platforms / networks
+    if (/\b(cctv|iqiyi|youku|tencent|wetv|mango\s*tv|bilibili|hunan\s*tv|zhejiang\s*tv)\b/i.test(haystack)) chinese += 2;
+
+    // Chinese drama genre keywords
+    if (/\b(wuxia|xianxia|xuanhuan|cultivation|hanfu|daoism)\b/i.test(haystack)) chinese += 2;
+
+    if (korean === 0 && chinese === 0) return null;
+    if (korean > chinese) return "korean";
+    if (chinese > korean) return "chinese";
+    return null; // tie → undetermined
+  }
+
+  function detectCategories(series) {
     const haystack = [
       series.series_title || "",
       ...(series.episodes || []).map(ep =>
@@ -144,26 +189,58 @@
       )
     ].join(" ").toLowerCase();
 
+    // Dub detection
     const isEng = ENG_PATTERNS.some(re => re.test(haystack));
     const isHindi = HINDI_PATTERNS.some(re => re.test(haystack));
+    let dub_lang = null;
+    if (isEng && isHindi) dub_lang = "both";
+    else if (isEng) dub_lang = "eng";
+    else if (isHindi) dub_lang = "hindi";
 
-    if (isEng && isHindi) return "both";
-    if (isEng) return "eng";
-    if (isHindi) return "hindi";
-    return null;
-  }
+    // Drama origin detection
+    const drama_origin = detectDramaOrigin(haystack);
 
-  function dubBadgeHtml(lang) {
-    if (lang === "eng") return `<span class="dub-badge eng">Eng Dub</span>`;
-    if (lang === "hindi") return `<span class="dub-badge hindi">Hindi Dub</span>`;
-    if (lang === "both") return `<span class="dub-badge eng">Eng Dub</span>`;
-    return "";
+    // Drama genre
+    const genres = [];
+    if (DRAMA_PATTERNS.some(re => re.test(haystack)) || drama_origin) {
+      genres.push("drama");
+    }
+
+    return { dub_lang, genres, drama_origin };
   }
 
   function dubLabelText(lang) {
     if (lang === "eng") return "[Eng Dub]";
     if (lang === "hindi") return "[Hindi Dub]";
+    if (lang === "both") return "[Eng Dub]";
     return "";
+  }
+
+  function dramaLabelText(origin) {
+    if (origin === "korean") return "[K-Drama]";
+    if (origin === "chinese") return "[C-Drama]";
+    return "";
+  }
+
+  function buildTitlePrefix(series) {
+    const parts = [];
+    if (series.dub_label) parts.push(series.dub_label);
+    if (series.drama_label) parts.push(series.drama_label);
+    return parts.join(" ");
+  }
+
+  function buildBadgesHtml(series) {
+    const badges = [];
+
+    if (series.dub_lang === "eng") badges.push('<span class="dub-badge eng">Eng Dub</span>');
+    else if (series.dub_lang === "hindi") badges.push('<span class="dub-badge hindi">Hindi Dub</span>');
+    else if (series.dub_lang === "both") badges.push('<span class="dub-badge eng">Eng Dub</span>');
+
+    if (series.drama_origin === "korean") badges.push('<span class="dub-badge kdrama">K-Drama</span>');
+    else if (series.drama_origin === "chinese") badges.push('<span class="dub-badge cdrama">C-Drama</span>');
+
+    if (!badges.length) return "";
+    return `<div class="badge-stack">${badges.join("")}</div>`;
   }
 
   // ---- Watchlist ----
@@ -237,8 +314,12 @@
         year: group.latest_date ? new Date(group.latest_date).getFullYear() : "2026"
       };
 
-      built.dub_lang = detectDubLanguage(built);
-      built.dub_label = dubLabelText(built.dub_lang);
+      const cats = detectCategories(built);
+      built.dub_lang = cats.dub_lang;
+      built.dub_label = dubLabelText(cats.dub_lang);
+      built.genres = cats.genres;
+      built.drama_origin = cats.drama_origin;
+      built.drama_label = dramaLabelText(cats.drama_origin);
       return built;
     });
   }
@@ -285,6 +366,8 @@
       const ep = item.firstEpisode || item.latestEpisode;
       const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
       const thumbUrl = safeImage(ep.thumbnail);
+      const prefix = buildTitlePrefix(item);
+      const displayTitle = prefix ? `${prefix} ${item.series_title}` : item.series_title;
 
       return `
         <div style="width:${slideWidthPercent}%" class="relative h-full flex-none overflow-hidden bg-surface">
@@ -294,7 +377,7 @@
 
           <div class="absolute inset-y-0 left-0 z-[2] flex flex-col justify-center px-5 max-w-[74%]">
             <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-white mb-2.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] line-clamp-3">
-              ${escapeHtml(item.dub_label ? `${item.dub_label} ${item.series_title}` : item.series_title)}
+              ${escapeHtml(displayTitle)}
             </h1>
 
             <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
@@ -345,7 +428,7 @@
           <img src="${escapeHtml(safeImage(coverEp.thumbnail))}" loading="lazy" alt="${escapeHtml(title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30"></div>
 
-          ${dubBadgeHtml(series.dub_lang)}
+          ${buildBadgesHtml(series)}
 
           <div class="absolute top-1.5 right-1.5 bg-bg/85 backdrop-blur-xs px-1.5 py-0.5 rounded-full text-[10px] font-extrabold text-white border border-white/15">
             ★ ${series.rating}
@@ -377,20 +460,72 @@
     const epNum = displayEp.episode_number
       ? String(displayEp.episode_number).padStart(2, "0")
       : String(series.episodes.length).padStart(2, "0");
-    const titlePrefix = series.dub_label ? `${series.dub_label} ` : "";
-    const subtitle = `${titlePrefix}${series.series_title} (Season 1) [Ep${epNum} Added]`;
+
+    const prefix = buildTitlePrefix(series);
+    const prefixPart = prefix ? `${prefix} ` : "";
+    const subtitle = `${prefixPart}${series.series_title} (Season 1) [Ep${epNum} Added]`;
 
     return `
       <a href="${url}" class="no-underline text-inherit flex flex-col group">
         <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface mb-2 border border-white/10">
           <img src="${escapeHtml(safeImage(displayEp.thumbnail))}" loading="lazy" alt="${escapeHtml(series.series_title)}" class="w-full h-full object-cover block group-hover:scale-105 transition duration-300" />
-          ${dubBadgeHtml(series.dub_lang)}
+          ${buildBadgesHtml(series)}
         </div>
         <div class="text-xs font-semibold text-gray-100 leading-[1.35] line-clamp-3">
           ${escapeHtml(subtitle)}
         </div>
       </a>
     `;
+  }
+
+  // ---- Chips (All / Eng Dub / Hindi Dub / Drama / My List) ----
+  const CHIPS = {
+    all: {
+      label: "All Anime",
+      heading: 'ALL <span class="text-gray-400 font-bold">/</span> ANIME',
+      source: () => SERIES,
+      sort: (a, b) => a.series_title.localeCompare(b.series_title)
+    },
+    engdub: {
+      label: "Eng Dub",
+      heading: 'ENG DUB <span class="text-gray-400 font-bold">/</span> TRENDING',
+      source: () => SERIES.filter(s => s.dub_lang === "eng" || s.dub_lang === "both"),
+      sort: (a, b) => b.total_views - a.total_views
+    },
+    hindidub: {
+      label: "Hindi Dub",
+      heading: 'HINDI DUB <span class="text-gray-400 font-bold">/</span> LATEST',
+      source: () => SERIES.filter(s => s.dub_lang === "hindi" || s.dub_lang === "both"),
+      sort: (a, b) => b.latest_date - a.latest_date
+    },
+    drama: {
+      label: "Drama",
+      heading: 'DRAMA <span class="text-gray-400 font-bold">/</span> ALL',
+      source: () => SERIES.filter(s => s.genres && s.genres.includes("drama")),
+      sort: (a, b) => b.total_views - a.total_views
+    },
+    mylist: {
+      label: "My List",
+      heading: 'MY <span class="text-gray-400 font-bold">/</span> WATCHLIST',
+      source: () => getWatchlistSeries(),
+      sort: (a, b) => b.latest_date - a.latest_date
+    }
+  };
+
+  function highlightChip(key) {
+    document.querySelectorAll(".chip-btn").forEach(btn => {
+      btn.classList.toggle("chip-active", btn.dataset.chip === key);
+    });
+  }
+
+  function applyChip(chipKey) {
+    const chip = CHIPS[chipKey];
+    if (!chip) return;
+    currentChip = chipKey;
+    highlightChip(chipKey);
+    ORDERED_SERIES = [...chip.source()].sort(chip.sort);
+    dom.latestPopularHeading.innerHTML = chip.heading;
+    renderCatalogPage(1);
   }
 
   // ---- Catalog ----
@@ -403,7 +538,7 @@
 
     dom.latestPopularGrid.innerHTML = slice.length
       ? slice.map(createCatalogCard).join("")
-      : `<p class="text-gray-400 col-span-2 text-sm">No anime found.</p>`;
+      : `<p class="text-gray-400 col-span-2 text-sm">No anime found in this category.</p>`;
 
     renderPagination(totalPages);
   }
@@ -474,8 +609,7 @@
         `${latestSeries.series_title} · Ep ${epNum} (${timeAgo(latestSeries.latest_date)})`;
     }
 
-    ORDERED_SERIES = byRecent;
-    renderCatalogPage(1);
+    applyChip("all");
   }
 
   // ---- Watchlist Toggle ----
@@ -492,9 +626,8 @@
   // ---- Details Modal ----
   function openDetailsModal(series) {
     const ep = series.firstEpisode;
-    dom.modalTitle.textContent = series.dub_label
-      ? `${series.dub_label} ${series.series_title}`
-      : series.series_title;
+    const prefix = buildTitlePrefix(series);
+    dom.modalTitle.textContent = prefix ? `${prefix} ${series.series_title}` : series.series_title;
     dom.modalMeta.textContent = `★ ${series.rating} • ${series.year} • ${series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
     dom.modalDesc.textContent = ep.description || "Click Watch Now to start streaming episodes from this series.";
     dom.modalWatchLink.href = `Watch.html?id=${encodeURIComponent(ep.id)}`;
@@ -538,7 +671,7 @@
     dom.gridViewTitle.textContent = title;
     dom.gridContainer.innerHTML = items.length
       ? items.map(createCatalogCard).join("")
-      : `<p class="text-gray-400 col-span-2 text-sm">No anime found.</p>`;
+      : `<p class="text-gray-400 col-span-2 text-sm">No anime found in this category.</p>`;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -559,12 +692,21 @@
     dom.drawerBackdrop.classList.add("hidden");
   }
 
+  // ---- Category helpers ----
   function getEngDubSeries() {
     return SERIES.filter(s => s.dub_lang === "eng" || s.dub_lang === "both");
   }
-
   function getHindiDubSeries() {
     return SERIES.filter(s => s.dub_lang === "hindi" || s.dub_lang === "both");
+  }
+  function getDramaSeries() {
+    return SERIES.filter(s => s.genres && s.genres.includes("drama"));
+  }
+  function getKoreanDramaSeries() {
+    return SERIES.filter(s => s.drama_origin === "korean");
+  }
+  function getChineseDramaSeries() {
+    return SERIES.filter(s => s.drama_origin === "chinese");
   }
 
   function navigateSection(tab) {
@@ -577,16 +719,12 @@
       mylist: () => showGrid("My Watchlist", getWatchlistSeries()),
       trending: () => showGrid("Trending & Top 10", [...SERIES].sort((a, b) => b.total_views - a.total_views)),
       engdub: () => showGrid("[Eng Dub] Anime", getEngDubSeries().sort((a, b) => b.total_views - a.total_views)),
-      hindidub: () => showGrid("[Hindi Dub] Anime", getHindiDubSeries().sort((a, b) => b.total_views - a.total_views))
+      hindidub: () => showGrid("[Hindi Dub] Anime", getHindiDubSeries().sort((a, b) => b.latest_date - a.latest_date)),
+      drama: () => showGrid("All Drama", getDramaSeries().sort((a, b) => b.total_views - a.total_views)),
+      kdrama: () => showGrid("K-Drama (Korean)", getKoreanDramaSeries().sort((a, b) => b.total_views - a.total_views)),
+      cdrama: () => showGrid("C-Drama (Chinese)", getChineseDramaSeries().sort((a, b) => b.total_views - a.total_views))
     };
     routes[tab]?.();
-  }
-
-  // ---- Sorting Chips ----
-  function applyCatalogSort(sorter, headingHtml) {
-    ORDERED_SERIES = [...SERIES].sort(sorter);
-    dom.latestPopularHeading.innerHTML = headingHtml;
-    renderCatalogPage(1);
   }
 
   // ---- Events ----
@@ -607,24 +745,7 @@
     document.querySelectorAll(".chip-btn").forEach(btn => {
       btn.onclick = () => {
         const chip = btn.dataset.chip;
-        if (chip === "all") {
-          applyCatalogSort(
-            (a, b) => a.series_title.localeCompare(b.series_title),
-            `ALL <span class="text-gray-400 font-bold">/</span> ANIME`
-          );
-        } else if (chip === "trending") {
-          // Eng Dub chip
-          ORDERED_SERIES = getEngDubSeries().sort((a, b) => b.total_views - a.total_views);
-          dom.latestPopularHeading.innerHTML = `ENG DUB <span class="text-gray-400 font-bold">/</span> TRENDING`;
-          renderCatalogPage(1);
-        } else if (chip === "recent") {
-          // Hindi Dub chip
-          ORDERED_SERIES = getHindiDubSeries().sort((a, b) => b.latest_date - a.latest_date);
-          dom.latestPopularHeading.innerHTML = `HINDI DUB <span class="text-gray-400 font-bold">/</span> LATEST`;
-          renderCatalogPage(1);
-        } else if (chip === "mylist") {
-          navigateSection("mylist");
-        }
+        if (chip && CHIPS[chip]) applyChip(chip);
       };
     });
 
@@ -637,7 +758,16 @@
     $("top10Next").onclick = () => dom.top10Carousel.scrollBy({ left: 280, behavior: "smooth" });
 
     document.querySelectorAll(".view-all").forEach(btn => {
-      btn.onclick = () => navigateSection("recent");
+      btn.onclick = () => {
+        const map = {
+          all: "anime",
+          engdub: "engdub",
+          hindidub: "hindidub",
+          drama: "drama",
+          mylist: "mylist"
+        };
+        navigateSection(map[currentChip] || "recent");
+      };
     });
 
     $("toggleSearchBtn").onclick = () => {
@@ -651,6 +781,7 @@
       showHome();
     };
 
+    // Search: matches title + dub + drama labels + genre keywords
     dom.searchInput.addEventListener("input", () => {
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(() => {
@@ -660,7 +791,17 @@
           return;
         }
         const filtered = SERIES.filter(s => {
-          const hay = `${s.dub_label} ${s.series_title}`.toLowerCase();
+          let hay = [
+            s.series_title || "",
+            s.dub_label || "",
+            s.drama_label || "",
+            (s.genres || []).join(" ")
+          ].join(" ").toLowerCase();
+
+          // Add origin aliases so "kdrama"/"cdrama" searches work
+          if (s.drama_origin === "korean") hay += " kdrama k-drama korean";
+          if (s.drama_origin === "chinese") hay += " cdrama c-drama chinese";
+
           return hay.includes(q);
         });
         showGrid(`Search: "${dom.searchInput.value}"`, filtered);
@@ -681,6 +822,7 @@
     if (e.key === WATCHLIST_KEY || e.key === WATCHED_KEY || e.key === WATCHED_IDS_KEY) {
       myList = loadMyList();
       updateWatchlistCountUI();
+      if (currentChip === "mylist") applyChip("mylist");
     }
   });
 
