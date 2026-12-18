@@ -601,7 +601,7 @@ function wireVideo(vid, link, meta, options) {
 
     if (now - lastTapTs < 350 && region === lastTapRegion && region !== -1) {
       if (region === 0) vid.currentTime = Math.max(0, vid.currentTime - 10);
-      else vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
+      else vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 5);
       hideLoader();
       lastTapTs = 0;
       lastTapRegion = -1;
@@ -617,7 +617,7 @@ function wireVideo(vid, link, meta, options) {
     paint();
 
     const saved = getLastPos(meta.id);
-    if (saved > 5 && isFinite(vid.duration) && saved < vid.duration - 5) {
+    if (saved > 5 && isFinite(vid.duration) && saved < vid.duration - 10) {
       try { vid.currentTime = saved; } catch (_) {}
     }
 
