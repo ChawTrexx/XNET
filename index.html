@@ -74,11 +74,19 @@
       pointer-events: none;
     }
 
-    .dub-badge {
+    /* Badge stack (top-left) */
+    .badge-stack {
       position: absolute;
       top: 6px;
       left: 6px;
       z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .dub-badge {
       padding: 2px 7px;
       border-radius: 999px;
       font-size: 9.5px;
@@ -88,14 +96,29 @@
       backdrop-filter: blur(4px);
       border: 1px solid rgba(255,255,255,0.18);
       box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      white-space: nowrap;
+      line-height: 1.2;
     }
-    .dub-badge.eng {
-      background: rgba(2,132,199,0.92);
-      color: #fff;
+    .dub-badge.eng    { background: rgba(2,132,199,0.92);  color: #fff; }
+    .dub-badge.hindi  { background: rgba(244,180,26,0.95); color: #0c0f16; }
+    .dub-badge.kdrama { background: rgba(139,92,246,0.94); color: #fff; }
+    .dub-badge.cdrama { background: rgba(239,68,68,0.94);  color: #fff; }
+
+    /* Active chip highlight */
+    .chip-active {
+      background: rgba(244, 180, 26, 0.15) !important;
+      border-color: rgba(244, 180, 26, 0.55) !important;
+      color: #f4b41a !important;
     }
-    .dub-badge.hindi {
-      background: rgba(244,180,26,0.95);
-      color: #0c0f16;
+
+    /* Drawer section sub-labels */
+    .drawer-section-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #71717a;
+      padding: 8px 14px 4px 14px;
     }
   </style>
 </head>
@@ -136,7 +159,7 @@
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
-        <input type="text" id="searchInput" placeholder="Search anime series, dub, episodes..." autocomplete="off"
+        <input type="text" id="searchInput" placeholder="Search anime, dub, drama, kdrama..." autocomplete="off"
           class="flex-1 bg-transparent text-zinc-100 text-sm outline-none placeholder:text-zinc-500" />
         <button type="button" id="closeSearchBtn" aria-label="Close search"
           class="h-6 w-6 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] text-xs transition">
@@ -150,7 +173,7 @@
   <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] transition-opacity"></div>
 
   <aside id="sideDrawer"
-    class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-[#0e0e12]/95 backdrop-blur-xl border-l border-white/[0.08] z-[70] translate-x-full transition-transform duration-200 ease-out p-5 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
+    class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-[#0e0e12]/95 backdrop-blur-xl border-l border-white/[0.08] z-[70] translate-x-full transition-transform duration-200 ease-out p-5 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-y-auto no-scrollbar">
     <div>
       <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
         <div class="font-black text-lg tracking-tight text-zinc-100">
@@ -171,6 +194,8 @@
           class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
           Top 10 &amp; Trending
         </button>
+
+        <div class="drawer-section-label">Dubs</div>
         <button type="button" data-nav="engdub"
           class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
           Eng Dub
@@ -179,6 +204,22 @@
           class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
           Hindi Dub
         </button>
+
+        <div class="drawer-section-label">Drama</div>
+        <button type="button" data-nav="drama"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          All Drama
+        </button>
+        <button type="button" data-nav="kdrama"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          K-Drama (Korean)
+        </button>
+        <button type="button" data-nav="cdrama"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          C-Drama (Chinese)
+        </button>
+
+        <div class="drawer-section-label">Library</div>
         <button type="button" data-nav="anime"
           class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
           All Anime (A–Z)
@@ -246,22 +287,21 @@
 
     <main class="px-4 pt-4">
 
-      <!-- Quick Category Pills -->
+      <!-- Quick Category Pills (5 chips) -->
       <div id="quickChipsRow" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1.5 mb-4">
-        <button type="button" data-chip="all"
-          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+        <button type="button" data-chip="all" class="chip-btn chip-active shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
           All Anime
         </button>
-        <button type="button" data-chip="trending"
-          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+        <button type="button" data-chip="engdub" class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
           Eng Dub
         </button>
-        <button type="button" data-chip="recent"
-          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+        <button type="button" data-chip="hindidub" class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
           Hindi Dub
         </button>
-        <button type="button" data-chip="mylist"
-          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+        <button type="button" data-chip="drama" class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+          Drama
+        </button>
+        <button type="button" data-chip="mylist" class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
           My List
         </button>
       </div>
@@ -320,11 +360,11 @@
         <div id="top10Carousel" class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1.5 pr-2"></div>
       </section>
 
-      <!-- LATEST / POPULAR Grid -->
+      <!-- CATALOG Grid -->
       <section class="mb-5">
         <div class="flex items-center justify-between mb-3">
           <h2 id="latestPopularHeading" class="font-black uppercase text-lg sm:text-xl tracking-tight text-zinc-100">
-            LATEST <span class="text-zinc-500 font-bold">/</span> POPULAR
+            ALL <span class="text-zinc-500 font-bold">/</span> ANIME
           </h2>
           <button type="button" data-category="recent"
             class="view-all text-xs font-bold text-gold hover:text-goldDark inline-flex items-center gap-1 transition active:scale-95">
