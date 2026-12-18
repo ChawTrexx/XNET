@@ -2,16 +2,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Anime Hub</title> 
+  <title>Anime Hub</title>
 
-<meta name="monetag" content="60861984d52525938526eac53ab3f0b1">
-<!-- apk -->
+  <meta name="monetag" content="60861984d52525938526eac53ab3f0b1">
   <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1e90ff">
-<link rel="icon" href="Logo.png">
+  <meta name="theme-color" content="#1e90ff">
+  <link rel="icon" href="Logo.png">
 
-  
-  <!-- Preserved Meta Tags -->
   <meta name="clckd" content="fb60dd9bafbb62f5d0ead0a70eee12c1" />
   <meta name="eroads_" content="84422ecf6d4c4ca459b67f8216db83f7" />
   <meta name="248598ff630c59c081b53e6abb0902b332c0976d" content="248598ff630c59c081b53e6abb0902b332c0976d" />
@@ -19,21 +16,17 @@
   <meta name="monetag" content="badf72096d16919f0cc886f15f0a90e3" />
   <meta name="theme-color" content="#0d1017" />
 
-  <!-- Open Graph -->
   <meta property="og:title" content="Anime Hub" />
   <meta property="og:description" content="Watch and track your favorite anime series" />
   <meta property="og:type" content="website" />
 
-  <!-- PWA & Icon -->
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="teen18.png" />
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -60,13 +53,8 @@
   </script>
 
   <style>
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     .top10-outline-title {
       color: transparent;
@@ -85,406 +73,316 @@
       user-select: none;
       pointer-events: none;
     }
+
+    .dub-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      z-index: 5;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .dub-badge.eng {
+      background: rgba(2,132,199,0.92);
+      color: #fff;
+    }
+    .dub-badge.hindi {
+      background: rgba(244,180,26,0.95);
+      color: #0c0f16;
+    }
   </style>
 </head>
 
 <body class="bg-bg text-gray-100 font-sans pb-10 overflow-x-hidden">
 
-  <!-- Subtle Winter Snow Canvas -->
   <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-40"></canvas>
 
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 w-full bg-[#09090b]/90 backdrop-blur-xl border-b border-white/[0.08] z-50 transition-colors">
+    <div class="max-w-[720px] mx-auto px-4 h-14 flex items-center justify-between">
+      <a href="#" id="homeLogoBtn" class="group flex items-baseline gap-0.5 font-black text-[22px] tracking-tight select-none focus:outline-none">
+        <span class="text-zinc-100 group-hover:text-white transition-colors">Anime</span>
+        <span class="text-gold drop-shadow-[0_0_12px_rgba(245,176,65,0.25)]">Hub</span>
+      </a>
 
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="toggleSearchBtn" aria-label="Search" aria-expanded="false"
+          class="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-200 hover:text-gold hover:bg-white/[0.06] active:scale-95 transition">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+        </button>
 
-  
-
-<!-- Top Sticky Header -->
-<header class="sticky top-0 w-full bg-[#09090b]/90 backdrop-blur-xl border-b border-white/[0.08] z-50 transition-colors">
-  <div class="max-w-[720px] mx-auto px-4 h-14 flex items-center justify-between">
-    <!-- Brand Logo -->
-    <a href="#" id="homeLogoBtn" class="group flex items-baseline gap-0.5 font-black text-[22px] tracking-tight select-none focus:outline-none">
-      <span class="text-zinc-100 group-hover:text-white transition-colors">Anime</span>
-      <span class="text-gold drop-shadow-[0_0_12px_rgba(245,176,65,0.25)]">Hub</span>
-    </a>
-
-    <!-- Action Controls -->
-    <div class="flex items-center gap-1.5">
-      <button
-        type="button"
-        id="toggleSearchBtn"
-        aria-label="Search"
-        aria-expanded="false"
-        class="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-200 hover:text-gold hover:bg-white/[0.06] active:scale-95 transition"
-      >
-        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="7.5" />
-          <path d="m20 20-3.8-3.8" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
-        id="openMenuBtn"
-        aria-label="Menu"
-        class="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-200 hover:text-gold hover:bg-white/[0.06] active:scale-95 transition"
-      >
-        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
+        <button type="button" id="openMenuBtn" aria-label="Menu"
+          class="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-200 hover:text-gold hover:bg-white/[0.06] active:scale-95 transition">
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
     </div>
-  </div>
 
-  <!-- Expandable Search Bar -->
-  <div id="searchBarWrap" class="hidden max-w-[720px] mx-auto px-4 pb-3 pt-0.5">
-    <div class="group/search bg-surface/95 border border-white/[0.12] focus-within:border-gold/50 focus-within:ring-2 focus-within:ring-gold/15 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.6)] transition-all">
-      <svg class="w-4 h-4 text-zinc-400 group-focus-within/search:text-gold shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.3-4.3" />
-      </svg>
-
-      <input
-        type="text"
-        id="searchInput"
-        placeholder="Search anime series, dub, episodes..."
-        autocomplete="off"
-        class="flex-1 bg-transparent text-zinc-100 text-sm outline-none placeholder:text-zinc-500"
-      />
-
-      <button
-        type="button"
-        id="closeSearchBtn"
-        aria-label="Close search"
-        class="h-6 w-6 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] text-xs transition"
-      >
-        ✕
-      </button>
+    <div id="searchBarWrap" class="hidden max-w-[720px] mx-auto px-4 pb-3 pt-0.5">
+      <div class="group/search bg-surface/95 border border-white/[0.12] focus-within:border-gold/50 focus-within:ring-2 focus-within:ring-gold/15 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.6)] transition-all">
+        <svg class="w-4 h-4 text-zinc-400 group-focus-within/search:text-gold shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search anime series, dub, episodes..." autocomplete="off"
+          class="flex-1 bg-transparent text-zinc-100 text-sm outline-none placeholder:text-zinc-500" />
+        <button type="button" id="closeSearchBtn" aria-label="Close search"
+          class="h-6 w-6 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] text-xs transition">
+          ✕
+        </button>
+      </div>
     </div>
-  </div>
-</header>
-
-
-
-
-
-
-  
+  </header>
 
   <!-- Slide-out Drawer Menu -->
-<div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] transition-opacity"></div>
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] transition-opacity"></div>
 
-<aside
-  id="sideDrawer"
-  class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-[#0e0e12]/95 backdrop-blur-xl border-l border-white/[0.08] z-[70] translate-x-full transition-transform duration-200 ease-out p-5 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.85)]"
->
-  <div>
-    <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
-      <div class="font-black text-lg tracking-tight text-zinc-100">
-        Anime<span class="text-gold drop-shadow-[0_0_10px_rgba(245,176,65,0.22)]">Hub</span>
-      </div>
-      <button
-        type="button"
-        id="closeMenuBtn"
-        aria-label="Close menu"
-        class="bg-surfaceLight/80 hover:bg-surfaceLight text-zinc-300 hover:text-zinc-100 border border-white/10 rounded-lg w-8 h-8 flex items-center justify-center text-xs transition active:scale-95"
-      >
-        ✕
-      </button>
-    </div>
-
-    <nav class="flex flex-col gap-1.5" aria-label="Primary navigation">
-      <button
-        type="button"
-        data-nav="home"
-        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gold bg-gold/15 border border-gold/20 transition"
-      >
-        Home
-      </button>
-      <button
-        type="button"
-        data-nav="trending"
-        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
-      >
-        Top 10 &amp; Trending
-      </button>
-      <button
-        type="button"
-        data-nav="anime"
-        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
-      >
-        All Anime (A–Z)
-      </button>
-      <button
-        type="button"
-        data-nav="recent"
-        class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
-      >
-        Recently Added
-      </button>
-      <button
-        type="button"
-        data-nav="mylist"
-        class="drawer-nav flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition"
-      >
-        <span>My Watchlist</span>
-        <span id="drawerListCount" class="px-2 py-0.5 text-xs font-bold rounded-full bg-white/[0.08] text-gold">0</span>
-      </button>
-    </nav>
-  </div>
-
-  <div class="text-xs text-zinc-400 pt-4 border-t border-white/[0.08] flex items-center justify-between">
-    <span>© 2026 Anime Hub</span>
-    <span class="text-[11px] text-zinc-500">HD Stream</span>
-  </div>
-</aside>
-
-<!-- HOME VIEW -->
-<div id="homeView" class="max-w-[720px] mx-auto">
-
-  <!-- Landscape Banner Hero Sliding Spotlight -->
-  <section
-    id="heroSection"
-    class="relative w-full aspect-[16/9.5] min-h-[220px] max-h-[340px] overflow-hidden bg-surface border-b border-white/[0.06] select-none"
-  >
-    <div id="heroTrack" class="flex h-full transition-transform duration-500 ease-out will-change-transform">
-      <!-- Initial placeholder slide before data loads -->
-      <div class="relative w-full h-full shrink-0">
-        <div class="w-full h-full bg-gradient-to-br from-surface via-[#14141a] to-[#09090b] animate-pulse"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/60 to-transparent z-[1]"></div>
-        <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#09090b]/85 to-transparent z-[1]"></div>
-
-        <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[76%]">
-          <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-zinc-100 mb-2.5 drop-shadow-sm">
-            Loading...
-          </h1>
-          <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold">
-            <span class="text-gold">★ 8.5</span>
-            <span class="text-zinc-300">2026</span>
-          </div>
-          <div>
-            <a
-              href="#"
-              class="inline-flex items-center gap-2.5 bg-gold hover:bg-goldDark text-zinc-950 font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-[0_8px_20px_rgba(245,176,65,0.22)] hover:shadow-[0_10px_24px_rgba(245,176,65,0.3)] active:scale-[0.98] transition"
-            >
-              <span class="text-xs">▶</span>
-              <span>Watch Now</span>
-            </a>
-          </div>
+  <aside id="sideDrawer"
+    class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-[#0e0e12]/95 backdrop-blur-xl border-l border-white/[0.08] z-[70] translate-x-full transition-transform duration-200 ease-out p-5 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
+    <div>
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
+        <div class="font-black text-lg tracking-tight text-zinc-100">
+          Anime<span class="text-gold drop-shadow-[0_0_10px_rgba(245,176,65,0.22)]">Hub</span>
         </div>
+        <button type="button" id="closeMenuBtn" aria-label="Close menu"
+          class="bg-surfaceLight/80 hover:bg-surfaceLight text-zinc-300 hover:text-zinc-100 border border-white/10 rounded-lg w-8 h-8 flex items-center justify-center text-xs transition active:scale-95">
+          ✕
+        </button>
       </div>
+
+      <nav class="flex flex-col gap-1.5" aria-label="Primary navigation">
+        <button type="button" data-nav="home"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-gold bg-gold/15 border border-gold/20 transition">
+          Home
+        </button>
+        <button type="button" data-nav="trending"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          Top 10 &amp; Trending
+        </button>
+        <button type="button" data-nav="engdub"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          Eng Dub
+        </button>
+        <button type="button" data-nav="hindidub"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          Hindi Dub
+        </button>
+        <button type="button" data-nav="anime"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          All Anime (A–Z)
+        </button>
+        <button type="button" data-nav="recent"
+          class="drawer-nav text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          Recently Added
+        </button>
+        <button type="button" data-nav="mylist"
+          class="drawer-nav flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-200 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          <span>My Watchlist</span>
+          <span id="drawerListCount" class="px-2 py-0.5 text-xs font-bold rounded-full bg-white/[0.08] text-gold">0</span>
+        </button>
+      </nav>
     </div>
 
-    <!-- Frosted Prev / Next Controls -->
-    <div class="absolute bottom-3.5 right-3.5 z-[3] flex items-center gap-2">
-      <button
-        type="button"
-        id="heroPrev"
-        aria-label="Previous spotlight"
-        class="w-9 h-9 rounded-lg bg-[#09090b]/65 hover:bg-[#09090b]/85 backdrop-blur-md border border-white/15 hover:border-gold/40 text-zinc-200 hover:text-gold flex items-center justify-center text-lg font-bold leading-none transition active:scale-95"
-      >
-        ‹
-      </button>
-      <button
-        type="button"
-        id="heroNext"
-        aria-label="Next spotlight"
-        class="w-9 h-9 rounded-lg bg-[#09090b]/65 hover:bg-[#09090b]/85 backdrop-blur-md border border-white/15 hover:border-gold/40 text-zinc-200 hover:text-gold flex items-center justify-center text-lg font-bold leading-none transition active:scale-95"
-      >
-        ›
-      </button>
+    <div class="text-xs text-zinc-400 pt-4 border-t border-white/[0.08] flex items-center justify-between">
+      <span>© 2026 Anime Hub</span>
+      <span class="text-[11px] text-zinc-500">HD Stream</span>
     </div>
-  </section>
+  </aside>
 
+  <!-- HOME VIEW -->
+  <div id="homeView" class="max-w-[720px] mx-auto">
 
+    <!-- Hero -->
+    <section id="heroSection"
+      class="relative w-full aspect-[16/9.5] min-h-[220px] max-h-[340px] overflow-hidden bg-surface border-b border-white/[0.06] select-none">
+      <div id="heroTrack" class="flex h-full transition-transform duration-500 ease-out will-change-transform">
+        <div class="relative w-full h-full shrink-0">
+          <div class="w-full h-full bg-gradient-to-br from-surface via-[#14141a] to-[#09090b] animate-pulse"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/60 to-transparent z-[1]"></div>
+          <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#09090b]/85 to-transparent z-[1]"></div>
 
-
-
-
-
-
-
-  
-
-    <main class="px-4 pt-4">
-
-  <!-- Horizontal Quick Category Pills -->
-  <div id="quickChipsRow" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1.5 mb-4">
-    <button
-      type="button"
-      data-chip="all"
-      class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95"
-    >
-      All Anime
-    </button>
-    <button
-      type="button"
-      data-chip="trending"
-      class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95"
-    >
-      Trending
-    </button>
-    <button
-      type="button"
-      data-chip="recent"
-      class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95"
-    >
-      Latest Episodes
-    </button>
-    <button
-      type="button"
-      data-chip="mylist"
-      class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95"
-    >
-      My List
-    </button>
-  </div>
-
-  <!-- Telegram Join Card -->
-  <a
-    href="#"
-    id="nextUpBanner"
-    class="group block bg-gradient-to-r from-surface via-[#13141a] to-surface border border-white/[0.1] hover:border-skyBtn/45 rounded-xl p-3.5 mb-6 shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_28px_rgba(0,0,0,0.6)] transition-all"
-  >
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-full bg-skyBtn/90 group-hover:bg-skyBtn ring-1 ring-white/15 flex items-center justify-center shrink-0 text-zinc-100 shadow-[0_4px_14px_rgba(56,189,248,0.25)] transition">
-          <svg class="w-4 h-4 translate-x-[-0.5px]" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
-          </svg>
-        </div>
-
-        <div class="min-w-0">
-          <div class="text-sm font-bold text-zinc-100 group-hover:text-white truncate transition-colors">
-            Telegram Group
-          </div>
-          <div id="nextUpText" class="hidden text-xs text-zinc-400 truncate">
-            Get latest anime episode updates
+          <div class="relative z-[2] h-full flex flex-col justify-center px-5 max-w-[76%]">
+            <h1 class="font-black uppercase text-[clamp(21px,5.4vw,30px)] leading-[1.06] tracking-tight text-zinc-100 mb-2.5 drop-shadow-sm">
+              Loading...
+            </h1>
+            <div class="flex items-center gap-3.5 mb-4 text-sm font-extrabold">
+              <span class="text-gold">★ 8.5</span>
+              <span class="text-zinc-300">2026</span>
+            </div>
+            <div>
+              <a href="#"
+                class="inline-flex items-center gap-2.5 bg-gold hover:bg-goldDark text-zinc-950 font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-[0_8px_20px_rgba(245,176,65,0.22)] hover:shadow-[0_10px_24px_rgba(245,176,65,0.3)] active:scale-[0.98] transition">
+                <span class="text-xs">▶</span>
+                <span>Watch Now</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
 
-      <span class="shrink-0 bg-skyBtn hover:bg-skyBtnHover text-zinc-100 text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm inline-flex items-center gap-1.5 active:scale-95 transition">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
-        </svg>
-        <span>Join Now</span>
-      </span>
-    </div>
-  </a>
-
-
-      
-
-        <!-- TOP 10 Section -->
-  <section class="mb-8">
-    <div class="flex items-center justify-between mb-3.5">
-      <div class="flex items-baseline gap-2.5">
-        <h2 class="font-black italic uppercase text-2xl sm:text-[26px] tracking-wide leading-none text-zinc-100">
-          <span class="top10-outline-title">TOP</span>
-          <span class="text-gold ml-1 drop-shadow-[0_0_12px_rgba(245,176,65,0.2)]">10</span>
-        </h2>
-        <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Most Viewed</span>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          id="top10Prev"
-          aria-label="Scroll Top 10 left"
-          class="w-8 h-8 rounded-lg bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-white/25 text-zinc-200 hover:text-zinc-100 flex items-center justify-center text-base transition active:scale-95"
-        >
+      <div class="absolute bottom-3.5 right-3.5 z-[3] flex items-center gap-2">
+        <button type="button" id="heroPrev" aria-label="Previous spotlight"
+          class="w-9 h-9 rounded-lg bg-[#09090b]/65 hover:bg-[#09090b]/85 backdrop-blur-md border border-white/15 hover:border-gold/40 text-zinc-200 hover:text-gold flex items-center justify-center text-lg font-bold leading-none transition active:scale-95">
           ‹
         </button>
-        <button
-          type="button"
-          id="top10Next"
-          aria-label="Scroll Top 10 right"
-          class="w-8 h-8 rounded-lg bg-gold hover:bg-goldDark border border-gold text-zinc-950 font-bold flex items-center justify-center text-base shadow-[0_4px_14px_rgba(245,176,65,0.22)] transition active:scale-95"
-        >
+        <button type="button" id="heroNext" aria-label="Next spotlight"
+          class="w-9 h-9 rounded-lg bg-[#09090b]/65 hover:bg-[#09090b]/85 backdrop-blur-md border border-white/15 hover:border-gold/40 text-zinc-200 hover:text-gold flex items-center justify-center text-lg font-bold leading-none transition active:scale-95">
           ›
         </button>
       </div>
-    </div>
+    </section>
 
-    <div id="top10Carousel" class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1.5 pr-2"></div>
-  </section>
+    <main class="px-4 pt-4">
 
-    <!-- LATEST / POPULAR 2-Column Grid Section -->
-  <section class="mb-5">
-    <div class="flex items-center justify-between mb-3">
-      <h2 id="latestPopularHeading" class="font-black uppercase text-lg sm:text-xl tracking-tight text-zinc-100">
-        LATEST <span class="text-zinc-500 font-bold">/</span> POPULAR
-      </h2>
-      <button
-        type="button"
-        data-category="recent"
-        class="view-all text-xs font-bold text-gold hover:text-goldDark inline-flex items-center gap-1 transition active:scale-95"
-      >
-        <span>View all</span>
-        <span class="text-sm leading-none">›</span>
-      </button>
-    </div>
+      <!-- Quick Category Pills -->
+      <div id="quickChipsRow" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1.5 mb-4">
+        <button type="button" data-chip="all"
+          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+          All Anime
+        </button>
+        <button type="button" data-chip="trending"
+          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+          Eng Dub
+        </button>
+        <button type="button" data-chip="recent"
+          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+          Hindi Dub
+        </button>
+        <button type="button" data-chip="mylist"
+          class="chip-btn shrink-0 bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-gold/50 text-zinc-200 hover:text-zinc-100 text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+          My List
+        </button>
+      </div>
 
-    <div id="latestPopularGrid" class="grid grid-cols-2 gap-x-3.5 gap-y-3.5"></div>
-
-    <!-- Pagination Controls -->
-    <div id="paginationBar" class="mt-4 flex items-center justify-center gap-2 flex-wrap"></div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="mt-4 pt-4 border-t border-white/[0.08]">
-    <div class="mb-1.5 font-black text-xl tracking-tight">
-      <span class="text-zinc-100">Anime</span><span class="text-gold drop-shadow-[0_0_10px_rgba(245,176,65,0.2)]">Hub</span>
-    </div>
-    <p class="text-xs text-zinc-400 leading-relaxed mb-4 max-w-md">
-      Watch and track your favorite anime series, discover trending releases, and catch new episodes anytime.
-    </p>
-
-    <div class="mb-4">
-      <h3 class="text-sm font-bold text-zinc-200 mb-2.5">Follow Us</h3>
-      <div class="bg-gradient-to-br from-surface via-[#13141b] to-surface border border-white/[0.1] rounded-xl p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
-        <div class="flex items-center gap-3 mb-3">
-          <div class="w-9 h-9 rounded-full bg-skyBtn/90 ring-1 ring-white/15 flex items-center justify-center shrink-0 text-zinc-100 shadow-[0_4px_14px_rgba(56,189,248,0.25)]">
-            <svg class="w-4 h-4 -translate-x-px" viewBox="0 0 24 24" fill="currentColor">
+      <!-- Telegram Join Card -->
+      <a href="#" id="nextUpBanner"
+        class="group block bg-gradient-to-r from-surface via-[#13141a] to-surface border border-white/[0.1] hover:border-skyBtn/45 rounded-xl p-3.5 mb-6 shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_28px_rgba(0,0,0,0.6)] transition-all">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-skyBtn/90 group-hover:bg-skyBtn ring-1 ring-white/15 flex items-center justify-center shrink-0 text-zinc-100 shadow-[0_4px_14px_rgba(56,189,248,0.25)] transition">
+              <svg class="w-4 h-4 translate-x-[-0.5px]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-zinc-100 group-hover:text-white truncate transition-colors">
+                Telegram Group
+              </div>
+              <div id="nextUpText" class="hidden text-xs text-zinc-400 truncate">
+                Get latest anime episode updates
+              </div>
+            </div>
+          </div>
+          <span class="shrink-0 bg-skyBtn hover:bg-skyBtnHover text-zinc-100 text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm inline-flex items-center gap-1.5 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
             </svg>
+            <span>Join Now</span>
+          </span>
+        </div>
+      </a>
+
+      <!-- TOP 10 Section -->
+      <section class="mb-8">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-baseline gap-2.5">
+            <h2 class="font-black italic uppercase text-2xl sm:text-[26px] tracking-wide leading-none text-zinc-100">
+              <span class="top10-outline-title">TOP</span>
+              <span class="text-gold ml-1 drop-shadow-[0_0_12px_rgba(245,176,65,0.2)]">10</span>
+            </h2>
+            <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Most Viewed</span>
           </div>
-          <div>
-            <div class="text-sm font-bold text-zinc-100">Join Telegram Channel</div>
-            <div class="text-xs text-zinc-400">Get Latest Update On Telegram</div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="top10Prev" aria-label="Scroll Top 10 left"
+              class="w-8 h-8 rounded-lg bg-surfaceLight/90 hover:bg-surfaceLight border border-white/[0.12] hover:border-white/25 text-zinc-200 hover:text-zinc-100 flex items-center justify-center text-base transition active:scale-95">
+              ‹
+            </button>
+            <button type="button" id="top10Next" aria-label="Scroll Top 10 right"
+              class="w-8 h-8 rounded-lg bg-gold hover:bg-goldDark border border-gold text-zinc-950 font-bold flex items-center justify-center text-base shadow-[0_4px_14px_rgba(245,176,65,0.22)] transition active:scale-95">
+              ›
+            </button>
           </div>
         </div>
-        <a
-          href="#"
-          class="w-full py-2.5 px-4 rounded-lg bg-skyBtn hover:bg-skyBtnHover text-zinc-100 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.99]"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
-          </svg>
-          <span>Join Now</span>
-        </a>
-      </div>
-    </div>
 
-    <div class="pt-3 pb-4 border-t border-white/[0.08] text-center text-xs text-zinc-400">
-      © 2026 Anime Hub · All rights reserved
-    </div>
-  </footer>
-</main>
+        <div id="top10Carousel" class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1.5 pr-2"></div>
+      </section>
 
+      <!-- LATEST / POPULAR Grid -->
+      <section class="mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="latestPopularHeading" class="font-black uppercase text-lg sm:text-xl tracking-tight text-zinc-100">
+            LATEST <span class="text-zinc-500 font-bold">/</span> POPULAR
+          </h2>
+          <button type="button" data-category="recent"
+            class="view-all text-xs font-bold text-gold hover:text-goldDark inline-flex items-center gap-1 transition active:scale-95">
+            <span>View all</span>
+            <span class="text-sm leading-none">›</span>
+          </button>
+        </div>
 
+        <div id="latestPopularGrid" class="grid grid-cols-2 gap-x-3.5 gap-y-3.5"></div>
+        <div id="paginationBar" class="mt-4 flex items-center justify-center gap-2 flex-wrap"></div>
+      </section>
 
+      <!-- Footer -->
+      <footer class="mt-4 pt-4 border-t border-white/[0.08]">
+        <div class="mb-1.5 font-black text-xl tracking-tight">
+          <span class="text-zinc-100">Anime</span><span class="text-gold drop-shadow-[0_0_10px_rgba(245,176,65,0.2)]">Hub</span>
+        </div>
+        <p class="text-xs text-zinc-400 leading-relaxed mb-4 max-w-md">
+          Watch and track your favorite anime series, discover trending releases, and catch new episodes anytime.
+        </p>
 
+        <div class="mb-4">
+          <h3 class="text-sm font-bold text-zinc-200 mb-2.5">Follow Us</h3>
+          <div class="bg-gradient-to-br from-surface via-[#13141b] to-surface border border-white/[0.1] rounded-xl p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-9 h-9 rounded-full bg-skyBtn/90 ring-1 ring-white/15 flex items-center justify-center shrink-0 text-zinc-100 shadow-[0_4px_14px_rgba(56,189,248,0.25)]">
+                <svg class="w-4 h-4 -translate-x-px" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-zinc-100">Join Telegram Channel</div>
+                <div class="text-xs text-zinc-400">Get Latest Update On Telegram</div>
+              </div>
+            </div>
+            <a href="#"
+              class="w-full py-2.5 px-4 rounded-lg bg-skyBtn hover:bg-skyBtnHover text-zinc-100 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.99]">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21.8 4.4c.3-.1.6.1.5.5l-3.1 14.6c-.1.4-.6.6-.9.4l-4.2-3.1-2 1.9c-.2.2-.6.1-.7-.2l-.7-4.5-6.6-2.2c-.4-.1-.4-.7 0-.9L21.8 4.4z" />
+              </svg>
+              <span>Join Now</span>
+            </a>
+          </div>
+        </div>
 
-
-
-  
+        <div class="pt-3 pb-4 border-t border-white/[0.08] text-center text-xs text-zinc-400">
+          © 2026 Anime Hub · All rights reserved
+        </div>
+      </footer>
+    </main>
   </div>
 
   <!-- SECONDARY GRID VIEW -->
   <main id="gridView" class="hidden max-w-[720px] mx-auto px-4 pt-5">
     <div class="flex items-center justify-between mb-4">
       <h2 id="gridViewTitle" class="text-lg font-black uppercase text-white">All Anime</h2>
-      <button type="button" id="backToHomeBtn" class="bg-surfaceLight border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-surface">
+      <button type="button" id="backToHomeBtn"
+        class="bg-surfaceLight border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-surface">
         ← Back
       </button>
     </div>
@@ -498,21 +396,26 @@
       <p id="modalMeta" class="text-gold text-xs font-semibold mb-2.5"></p>
       <p id="modalDesc" class="text-gray-400 text-xs leading-relaxed"></p>
       <div class="flex gap-2 mt-4">
-        <a href="#" id="modalWatchLink" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-gold text-gray-950 hover:bg-goldDark">
+        <a href="#" id="modalWatchLink"
+          class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-gold text-gray-950 hover:bg-goldDark">
           ▶ Watch Now
         </a>
-        <button type="button" id="modalListBtn" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
+        <button type="button" id="modalListBtn"
+          class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
           + List
         </button>
-        <button type="button" id="modalShareBtn" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
+        <button type="button" id="modalShareBtn"
+          class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
           Share
         </button>
-        <button type="button" id="closeModalBtn" aria-label="Close modal" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
+        <button type="button" id="closeModalBtn" aria-label="Close modal"
+          class="py-2.5 px-3 rounded-xl text-xs font-bold bg-surfaceLight text-white border border-white/10 hover:bg-surface">
           ✕
         </button>
       </div>
     </div>
   </div>
-<script type="module" src="app.js"></script>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
