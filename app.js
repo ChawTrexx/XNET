@@ -538,7 +538,7 @@
   function startHeroAutoSlide() {
     clearInterval(heroTimer);
     if (HERO_LIST.length > 1) {
-      heroTimer = setInterval(() => updateHero(heroIndex + 1), 6000);
+      heroTimer = setInterval(() => updateHero(heroIndex + 1), 7000);
     }
   }
 
