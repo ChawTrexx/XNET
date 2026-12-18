@@ -8,7 +8,6 @@
    - Fast episode switching (no full reload, <video> reuse)
    - "More Like This" section auto-created if missing
    - Loader stays until real playback starts
-   - Recommended thumbnails: Episode 2 + static GIF freeze
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -149,131 +148,6 @@ function writeEpisodeCache(seriesTitle, data) {
       JSON.stringify({ ts: Date.now(), data })
     );
   } catch (_) {}
-}
-
-/* =====================================================================
-   STATIC GIF FREEZE (Recommended thumbnails ke liye)
-   ===================================================================== */
-const staticGifCache = new Map();
-
-function isGifUrl(url) {
-  if (!url) return false;
-  try {
-    const u = new URL(url, window.location.origin);
-    return /\.gif$/i.test(u.pathname);
-  } catch {
-    return /\.gif(\?|#|$)/i.test(String(url));
-  }
-}
-
-function loadImageElement(url) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Image load failed"));
-    img.src = url;
-  });
-}
-
-async function freezeSingleGif(imgEl) {
-  const srcUrl = imgEl.dataset.staticGif;
-  if (!srcUrl || !imgEl.isConnected) return;
-
-  try {
-    let staticDataUrl = staticGifCache.get(srcUrl);
-
-    if (!staticDataUrl) {
-      try {
-        const res = await fetch(srcUrl, { mode: "cors" });
-        if (!res.ok) throw new Error("Fetch failed");
-
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
-
-        try {
-          const tempImg = await loadImageElement(blobUrl);
-          const canvas = document.createElement("canvas");
-          canvas.width = tempImg.naturalWidth || 600;
-          canvas.height = tempImg.naturalHeight || 900;
-
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
-
-          const webp = canvas.toDataURL("image/webp", 0.88);
-          staticDataUrl = webp.startsWith("data:image/webp")
-            ? webp
-            : canvas.toDataURL("image/png");
-        } finally {
-          URL.revokeObjectURL(blobUrl);
-        }
-      } catch {
-        staticDataUrl = null;
-      }
-
-      if (staticDataUrl) {
-        staticGifCache.set(srcUrl, staticDataUrl);
-      }
-    }
-
-    if (!imgEl.isConnected) return;
-
-    if (staticDataUrl) {
-      imgEl.src = staticDataUrl;
-      imgEl.classList.remove("static-gif-pending");
-      delete imgEl.dataset.staticGif;
-      return;
-    }
-
-    const tempImg = await loadImageElement(srcUrl);
-    if (!imgEl.isConnected) return;
-
-    const canvas = document.createElement("canvas");
-    const DPR = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(360 * DPR);
-    canvas.height = Math.round(540 * DPR);
-
-    const ctx = canvas.getContext("2d");
-    const sw = tempImg.naturalWidth || 1;
-    const sh = tempImg.naturalHeight || 1;
-    const srcRatio = sw / sh;
-    const dstRatio = 2 / 3;
-
-    let sx = 0, sy = 0, cw = sw, ch = sh;
-    if (srcRatio > dstRatio) {
-      cw = sh * dstRatio;
-      sx = (sw - cw) / 2;
-    } else {
-      ch = sw / dstRatio;
-      sy = (sh - ch) / 2;
-    }
-
-    ctx.drawImage(tempImg, sx, sy, cw, ch, 0, 0, canvas.width, canvas.height);
-
-    canvas.className = imgEl.className
-      .replace("static-gif-pending", "")
-      .replace("object-cover", "")
-      .trim();
-
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", imgEl.alt || "");
-
-    imgEl.replaceWith(canvas);
-  } catch (err) {
-    console.error("Static GIF freeze failed:", err);
-    if (imgEl.isConnected) {
-      imgEl.src = "default.jpg";
-      imgEl.classList.remove("static-gif-pending");
-      delete imgEl.dataset.staticGif;
-    }
-  }
-}
-
-function hydrateStaticGifs(container) {
-  if (!container) return;
-  container.querySelectorAll("img[data-static-gif]").forEach((imgEl) => {
-    freezeSingleGif(imgEl);
-  });
 }
 
 /* =====================================================================
@@ -1541,11 +1415,12 @@ async function loadRecommended() {
       series.episodes.sort(
         (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
       );
+
       const firstEpisode =
         series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
       if (!firstEpisode) return;
 
-      // More Like This me thumbnail ke liye Episode 2 use karo
+      // More Like This me Episode 2 ka thumbnail use hoga
       const secondEpisode =
         series.episodes.find((ep) => Number(ep.episode_number) === 2) ||
         series.episodes[1] ||
@@ -1554,7 +1429,6 @@ async function loadRecommended() {
       const thumb = normalizeMediaUrl(
         secondEpisode.thumbnail || firstEpisode.thumbnail
       );
-
       const rank = idx + 1;
 
       const card = document.createElement("div");
@@ -1562,28 +1436,13 @@ async function loadRecommended() {
         "w-[155px] sm:w-[180px] shrink-0 snap-start cursor-pointer group";
 
       const img = document.createElement("img");
-      const safeThumb = thumb || "default.jpg";
-
-      if (isGifUrl(safeThumb)) {
-        // GIF ko static first-frame me freeze karo
-        img.src =
-          "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-        img.dataset.staticGif = safeThumb;
-        img.classList.add("static-gif-pending");
-      } else {
-        img.src = safeThumb;
-      }
-
+      img.src = thumb || "default.jpg";
       img.alt = series.name;
       img.loading = "lazy";
       img.decoding = "async";
       img.className =
         "w-full h-full object-cover group-hover:scale-105 transition duration-300";
-      img.onerror = () => {
-        if (img.dataset.staticGif) return;
-        img.onerror = null;
-        img.src = "default.jpg";
-      };
+      img.onerror = () => { img.onerror = null; img.src = "default.jpg"; };
 
       const wrap = document.createElement("div");
       wrap.className =
@@ -1632,16 +1491,11 @@ async function loadRecommended() {
       tags.append(tagA, tagB);
       card.appendChild(tags);
 
-      // Card click → Episode 1 open/play hoga
       card.addEventListener("click", () => openEpisode(firstEpisode.id));
       frag.appendChild(card);
     });
 
     box.replaceChildren(frag);
-
-    // GIF thumbnails ko static frame me convert karo
-    hydrateStaticGifs(box);
-
     recommendedLoaded = true;
   } catch (error) {
     console.error("Recommendation error:", error);
