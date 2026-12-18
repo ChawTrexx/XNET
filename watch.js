@@ -1,11 +1,12 @@
 /* =====================================================================
-   AnimeHub — watch.js v3 (Mobile-first, fast, unmuted autoplay)
+   AnimeHub — watch.js v4 (Mobile-first, fast, unmuted autoplay)
    - Supabase data
    - IMA preroll ads (autoplay-safe, timeout fallback)
    - AnimePlayer: inline, silent double-tap skip, touch-first
-   - Unmuted autoplay with muted fallback + tap-to-unmute chip
+   - Unmuted autoplay → muted fallback + "Tap for sound" chip
    - Auto-next episode on end (with prefetch)
-   - Fast episode switching (no full reload, video element reuse)
+   - Fast episode switching (no full reload, <video> reuse)
+   - "More Like This" section auto-created if missing
    - Loader stays until real playback starts
    ===================================================================== */
 
@@ -17,7 +18,7 @@ const IMA_AD_TAG_URL = "https://smooth-survey.com/dxm_FJzMd.G/NTvNZrGmUI/tenm/9T
 const HEADERS = { apikey: API_KEY, Authorization: "Bearer " + API_KEY };
 const HOME_PAGE_URL = "index.html";
 const EPISODE_CACHE_PREFIX = "ah_eps_";
-const EPISODE_CACHE_TTL = 5 * 60 * 1000; // 5 min
+const EPISODE_CACHE_TTL = 5 * 60 * 1000;   // 5 min
 const LAST_POS_KEY = "ah_pos_";
 
 const rawId = new URLSearchParams(location.search).get("id");
@@ -30,6 +31,7 @@ let SHOW_EPISODE_NAMES = false;
 let activePiPVideo = null;
 let pipListenersAttached = false;
 let backGuardAttached = false;
+let recommendedLoaded = false;
 
 /* ---------- IMA ad state ---------- */
 let imaAdDisplayContainer = null;
@@ -40,14 +42,17 @@ let imaFinished = false;
 let imaAdTimeout = null;
 const IMA_AD_TIMEOUT_MS = 8000;
 
-/* ---------- shared helpers ---------- */
+/* =====================================================================
+   SHARED HELPERS
+   ===================================================================== */
 function goHome() { location.replace(HOME_PAGE_URL); }
 
 function setupBackToHome() {
   if (backGuardAttached) return;
   backGuardAttached = true;
 
-  const pageBackBtn = document.getElementById("backBtn") || document.querySelector("[data-back-home]");
+  const pageBackBtn =
+    document.getElementById("backBtn") || document.querySelector("[data-back-home]");
   pageBackBtn?.addEventListener("click", (e) => { e.preventDefault(); goHome(); });
 
   try {
@@ -62,7 +67,10 @@ function normalizeMediaUrl(value) {
   if (/^\s*<iframe\b/i.test(s)) {
     return s.includes("allow=")
       ? s
-      : s.replace(/<iframe\b/i, '<iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture"');
+      : s.replace(
+          /<iframe\b/i,
+          '<iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture"'
+        );
   }
   try {
     const url = new URL(s);
@@ -83,7 +91,10 @@ function saveWatchedToLocal(video) {
     if (title) {
       const watchedTitles = JSON.parse(localStorage.getItem("animehub_watched") || "[]");
       const list = Array.isArray(watchedTitles) ? watchedTitles : [];
-      const updated = [title, ...list.filter((t) => String(t).trim().toLowerCase() !== title.toLowerCase())];
+      const updated = [
+        title,
+        ...list.filter((t) => String(t).trim().toLowerCase() !== title.toLowerCase())
+      ];
       localStorage.setItem("animehub_watched", JSON.stringify(updated));
     }
     if (video.id !== undefined && video.id !== null) {
@@ -132,7 +143,10 @@ function readEpisodeCache(seriesTitle) {
 function writeEpisodeCache(seriesTitle, data) {
   if (!seriesTitle) return;
   try {
-    sessionStorage.setItem(EPISODE_CACHE_PREFIX + seriesTitle, JSON.stringify({ ts: Date.now(), data }));
+    sessionStorage.setItem(
+      EPISODE_CACHE_PREFIX + seriesTitle,
+      JSON.stringify({ ts: Date.now(), data })
+    );
   } catch (_) {}
 }
 
@@ -163,7 +177,8 @@ function ensureImaVideo(containerEl) {
     video.setAttribute("webkit-playsinline", "");
     video.muted = true;
     video.controls = false;
-    video.style.cssText = "width:100%;height:100%;object-fit:contain;background:#000;";
+    video.style.cssText =
+      "width:100%;height:100%;object-fit:contain;background:#000;";
     containerEl.appendChild(video);
   }
   return video;
@@ -229,7 +244,11 @@ function initImaSdkOnce(containerEl) {
     },
     false
   );
-  imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, () => finishImaAd(containerEl), false);
+  imaAdsLoader.addEventListener(
+    google.ima.AdErrorEvent.Type.AD_ERROR,
+    () => finishImaAd(containerEl),
+    false
+  );
 }
 
 function playImaPreroll(playerEl, onDone, adTagUrl = IMA_AD_TAG_URL) {
@@ -274,13 +293,17 @@ window.addEventListener("resize", () => {
   const stage = getPlayerStageElement();
   if (imaAdsManager && stage) {
     try {
-      imaAdsManager.resize(stage.clientWidth || 640, stage.clientHeight || 360, google.ima.ViewMode.NORMAL);
+      imaAdsManager.resize(
+        stage.clientWidth || 640,
+        stage.clientHeight || 360,
+        google.ima.ViewMode.NORMAL
+      );
     } catch (_) {}
   }
 });
 
 /* =====================================================================
-   ANIMEPLAYER v3
+   ANIMEPLAYER v4
    - Reuses a single <video> across episode switches (fast swaps)
    - Unmuted autoplay → muted fallback → tap-to-unmute chip
    - Prefetches next episode's video URL
@@ -290,13 +313,6 @@ window.addEventListener("resize", () => {
 
 const $  = (s) => document.querySelector(s);
 const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
-
-const FALLBACK = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450">' +
-  '<rect width="300" height="450" fill="#171a23"/>' +
-  '<circle cx="150" cy="205" r="34" fill="none" stroke="#f5b301" stroke-width="2.5" opacity=".55"/>' +
-  '<path d="M142 190l24 15-24 15z" fill="#f5b301" opacity=".8"/></svg>'
-);
 
 let player = null;          // <video> element (reused)
 let hideTimer = null;
@@ -363,14 +379,12 @@ function showLoader(sub) {
 /* ---------- preload next episode (metadata only) ---------- */
 function prefetchEpisodeLink(url) {
   if (!url) return;
-  // Only preload direct video files; skip iframes / hls manifests (hls.js handles its own)
   if (/^\s*<iframe\b/i.test(url)) return;
   try {
     const u = new URL(url);
-    if (u.pathname.toLowerCase().endsWith(".m3u8")) return; // hls.js manages
-    let link = document.head.querySelector(`link[data-ah-prefetch="${url}"]`);
-    if (link) return;
-    link = document.createElement("link");
+    if (u.pathname.toLowerCase().endsWith(".m3u8")) return;
+    if (document.head.querySelector(`link[data-ah-prefetch="${url}"]`)) return;
+    const link = document.createElement("link");
     link.rel = "preload";
     link.as = "video";
     link.href = url;
@@ -390,7 +404,7 @@ function showUnmuteChip(onUnmute) {
   unmuteChip.type = "button";
   unmuteChip.className =
     "absolute left-1/2 -translate-x-1/2 top-3 z-30 px-3 py-1.5 rounded-full " +
-    "bg-black/80 backdrop-blur text-white text-[11px] font-semibold border border-white/20 " +
+    "bg-black/80 backdrop-blur-sm text-white text-[11px] font-semibold border border-white/20 " +
     "flex items-center gap-1.5 shadow-lg";
   unmuteChip.innerHTML =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
@@ -490,19 +504,16 @@ function buildPlayer(v, options) {
     player.setAttribute("x5-playsinline", "");
     player.controls = false;
     player.autoplay = true;
-    // NOTE: poster deliberately NOT set.
     host.insertBefore(player, host.firstChild);
   }
 
   ensureControls(host);
 
   const vid = player;
-  // Reset state for new source
   vid.muted = false;
   vid.volume = 1;
   vid.autoplay = true;
 
-  // Swap source quickly (no <source> child; set src directly — faster)
   try {
     if (vid.getAttribute("src") !== link) {
       vid.setAttribute("src", link);
@@ -530,7 +541,11 @@ function wireVideo(vid, link, meta, options) {
   const nextLink = options.nextLink || null;
 
   const listeners = [];
-  const add = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); listeners.push([el, ev, fn, opt]); };
+  const add = (el, ev, fn, opt) => {
+    if (!el) return;
+    el.addEventListener(ev, fn, opt);
+    listeners.push([el, ev, fn, opt]);
+  };
 
   /* ---------- frame fit ---------- */
   function fitFrame() {
@@ -547,13 +562,14 @@ function wireVideo(vid, link, meta, options) {
     const d = vid.duration;
     if (!isFinite(d) || d <= 0) return;
     const p = (vid.currentTime / d) * 100;
-    fill.style.width = p + "%";
-    knob.style.left = p + "%";
+    if (fill) fill.style.width = p + "%";
+    if (knob) knob.style.left = p + "%";
     if (tCur) tCur.textContent = fmtTime(vid.currentTime);
     if (tDur) tDur.textContent = fmtTime(d);
     try {
-      if (vid.buffered.length) {
-        buf.style.width = (vid.buffered.end(vid.buffered.length - 1) / d * 100) + "%";
+      if (vid.buffered.length && buf) {
+        buf.style.width =
+          (vid.buffered.end(vid.buffered.length - 1) / d * 100) + "%";
       }
     } catch (_) {}
   }
@@ -572,18 +588,23 @@ function wireVideo(vid, link, meta, options) {
   }
   function moveDrag(e) {
     const p = pctFromEvent(e);
-    tip.style.left = (p * 100) + "%";
-    if (isFinite(vid.duration)) {
-      tip.textContent = fmtTime(p * vid.duration);
-      if (dragging) { vid.currentTime = p * vid.duration; paint(); }
+    if (tip) {
+      tip.style.left = (p * 100) + "%";
+      if (isFinite(vid.duration)) tip.textContent = fmtTime(p * vid.duration);
+    }
+    if (dragging && isFinite(vid.duration)) {
+      vid.currentTime = p * vid.duration;
+      paint();
     }
   }
-  function endDrag() { dragging = false; seek.classList.remove("drag"); }
+  function endDrag() { dragging = false; seek?.classList.remove("drag"); }
 
-  add(seek, "touchstart", startDrag, { passive: true });
-  add(seek, "touchmove", (e) => { moveDrag(e); e.preventDefault(); }, { passive: false });
-  add(seek, "touchend", endDrag);
-  add(seek, "touchcancel", endDrag);
+  if (seek) {
+    add(seek, "touchstart", startDrag, { passive: true });
+    add(seek, "touchmove", (e) => { moveDrag(e); e.preventDefault(); }, { passive: false });
+    add(seek, "touchend", endDrag);
+    add(seek, "touchcancel", endDrag);
+  }
 
   /* ---------- silent double-tap skip ---------- */
   let lastTapTs = 0, lastTapRegion = -1;
@@ -622,9 +643,11 @@ function wireVideo(vid, link, meta, options) {
     if (vid.videoWidth === 0) {
       setTimeout(() => {
         if (vid.videoWidth === 0 && !vid.error) {
-          showError("Format not supported",
+          showError(
+            "Format not supported",
             "This file is likely HEVC / MKV, which browsers cannot decode. Pick another episode.",
-            vid.currentSrc || link);
+            vid.currentSrc || link
+          );
         }
       }, 2200);
     }
@@ -703,17 +726,16 @@ function wireVideo(vid, link, meta, options) {
   /* ---------- buttons ---------- */
   const btnPlay = $("#btnPlay");
   if (btnPlay) {
-    const onPlayClick = () => {
+    const fn = () => {
       if (vid.paused) vid.play().catch(showTapToPlay);
       else vid.pause();
     };
-    btnPlay.addEventListener("click", onPlayClick);
-    listeners.push([btnPlay, "click", onPlayClick]);
+    add(btnPlay, "click", fn);
   }
 
   const btnBig = $("#bigPlayBtn");
   if (btnBig) {
-    const onBig = () => {
+    const fn = () => {
       bigPlay?.classList.add("off");
       if (isMutedFallback) {
         vid.muted = false;
@@ -723,16 +745,11 @@ function wireVideo(vid, link, meta, options) {
       }
       vid.play().catch(showTapToPlay);
     };
-    btnBig.addEventListener("click", onBig);
-    listeners.push([btnBig, "click", onBig]);
+    add(btnBig, "click", fn);
   }
 
   const btnNext = $("#btnNext");
-  if (btnNext) {
-    const onN = () => onNext();
-    btnNext.addEventListener("click", onN);
-    listeners.push([btnNext, "click", onN]);
-  }
+  if (btnNext) add(btnNext, "click", () => onNext());
 
   const btnMute = $("#btnMute");
   function paintVol() {
@@ -748,53 +765,45 @@ function wireVideo(vid, link, meta, options) {
     }
   }
   if (btnMute) {
-    const onMute = () => {
+    add(btnMute, "click", () => {
       vid.muted = !vid.muted;
       if (!vid.muted) { isMutedFallback = false; hideUnmuteChip(); }
       paintVol();
-    };
-    btnMute.addEventListener("click", onMute);
-    listeners.push([btnMute, "click", onMute]);
+    });
   }
   paintVol();
 
   const btnSpeed = $("#btnSpeed");
   if (btnSpeed) {
-    const onSpd = () => {
+    add(btnSpeed, "click", () => {
       speedIdx = (speedIdx + 1) % speedList.length;
       const s = speedList[speedIdx];
       vid.playbackRate = s;
       btnSpeed.textContent = s + "x";
       btnSpeed.classList.toggle("alt", s !== 1);
       toast("Speed " + s + "x");
-    };
-    btnSpeed.addEventListener("click", onSpd);
-    listeners.push([btnSpeed, "click", onSpd]);
+    });
   }
 
   const btnPip = $("#btnPip");
   if (btnPip) {
-    const onPip = () => {
-      if (!document.pictureInPictureEnabled || !vid.requestPictureInPicture) return toast("PiP not supported");
+    add(btnPip, "click", () => {
+      if (!document.pictureInPictureEnabled || !vid.requestPictureInPicture)
+        return toast("PiP not supported");
       if (document.pictureInPictureElement) document.exitPictureInPicture();
       else vid.requestPictureInPicture().catch(() => toast("PiP unavailable"));
-    };
-    btnPip.addEventListener("click", onPip);
-    listeners.push([btnPip, "click", onPip]);
+    });
   }
 
   const btnFs = $("#btnFs");
   if (btnFs) {
-    const onFs = () => {
+    add(btnFs, "click", () => {
       if (document.fullscreenElement) { document.exitFullscreen(); return; }
       if (vid.webkitEnterFullscreen) { try { vid.webkitEnterFullscreen(); return; } catch (_) {} }
       if (host.requestFullscreen) { host.requestFullscreen().catch(() => {}); return; }
-    };
-    btnFs.addEventListener("click", onFs);
-    listeners.push([btnFs, "click", onFs]);
+    });
   }
 
-  // Fullscreen icon change (global, but cheap)
   function onFsChange() {
     const on = !!document.fullscreenElement;
     const ico = $("#icoFs");
@@ -803,8 +812,7 @@ function wireVideo(vid, link, meta, options) {
       ? '<path d="M9 4v3.5A1.5 1.5 0 0 1 7.5 9H4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M15 20v-3.5a1.5 1.5 0 0 1 1.5-1.5H20M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20"/>'
       : '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>';
   }
-  document.addEventListener("fullscreenchange", onFsChange);
-  listeners.push([document, "fullscreenchange", onFsChange]);
+  add(document, "fullscreenchange", onFsChange);
 
   /* ---------- autoplay: unmuted first, muted fallback ---------- */
   function attemptAutoplay() {
@@ -813,17 +821,16 @@ function wireVideo(vid, link, meta, options) {
     const p = vid.play();
     if (p && p.catch) {
       p.catch((err) => {
-        const blocked = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+        const blocked =
+          err && (err.name === "NotAllowedError" || err.name === "SecurityError");
         if (!blocked) { showTapToPlay(); return; }
 
         // Try muted autoplay — browsers allow this almost always
         vid.muted = true;
         isMutedFallback = true;
         const p2 = vid.play();
-        if (p2 && p2.catch) {
-          p2.catch(() => showTapToPlay());
-        }
-        // Show "Tap for sound" chip; first user gesture unmutes
+        if (p2 && p2.catch) p2.catch(() => showTapToPlay());
+
         const unmute = () => {
           vid.muted = false;
           vid.volume = 1;
@@ -850,7 +857,6 @@ function wireVideo(vid, link, meta, options) {
 
   /* ---------- prefetch next episode's video URL ---------- */
   if (nextLink) {
-    // Delay slightly so current playback isn't starved of bandwidth
     setTimeout(() => prefetchEpisodeLink(nextLink), 1500);
   }
 
@@ -901,8 +907,10 @@ function showError(title, msg, link) {
       '<div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>' +
       '<h4>' + esc(title) + '</h4>' +
       '<p>' + esc(msg) + '</p>' +
-      (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open video in new tab' +
-        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>' : '') +
+      (link
+        ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open video in new tab' +
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>'
+        : '') +
     '</div>';
   host.appendChild(d);
   $("#bigPlay")?.classList.add("off");
@@ -970,7 +978,7 @@ function getNextEpisode() {
   return i !== -1 && i < EPISODES.length - 1 ? EPISODES[i + 1] : null;
 }
 
-function startMainPlayer(playerEl, videoData, opts = {}) {
+function startMainPlayer(playerEl, videoData) {
   if (!playerEl || !videoData) return;
   const next = getNextEpisode();
   const nextLink = next ? normalizeMediaUrl(next.video_link) : null;
@@ -1004,23 +1012,19 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     saveLastPos(CURRENT_VIDEO.id, curVid.currentTime);
   }
 
-  // Find episode metadata locally first (fast path)
   let ep = EPISODES.find((e) => e.id == newId);
 
   try {
     showLoader("Loading episode…");
 
-    if (!ep) {
+    if (!ep || !ep.video_link) {
       const res = await supabaseFetch(`videos?id=eq.${newId}&select=*`);
       const data = await res.json();
       if (!data.length) throw new Error("Episode not found");
       ep = data[0];
-    } else if (!ep.video_link) {
-      // Need full row (local list excludes video_link)
-      const res = await supabaseFetch(`videos?id=eq.${newId}&select=*`);
-      const data = await res.json();
-      if (!data.length) throw new Error("Episode not found");
-      ep = data[0];
+      // Merge full row into EPISODES so next switch is instant
+      const idx = EPISODES.findIndex((e) => e.id == newId);
+      if (idx !== -1) EPISODES[idx] = { ...EPISODES[idx], ...ep };
     }
 
     CURRENT_VIDEO = ep;
@@ -1034,7 +1038,7 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
       history.replaceState(null, "", url.toString());
     } catch (_) {}
 
-    // Update headings/metadata
+    // Headings + metadata
     const epNum = ep.episode_number || 1;
     const seriesName = ep.series_title || ep.title || "AnimeHub";
     const epTitle = ep.title || `Episode ${epNum}`;
@@ -1043,7 +1047,8 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     const seriesHeadingEl = document.getElementById("seriesHeading");
     if (seriesHeadingEl) seriesHeadingEl.innerText = seriesName;
     const episodeSubheadingEl = document.getElementById("episodeSubheading");
-    if (episodeSubheadingEl) episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
+    if (episodeSubheadingEl)
+      episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
 
     const badge = document.getElementById("vbadge");
     if (badge) { badge.textContent = `EP${epNum}`; badge.classList.remove("hidden"); }
@@ -1051,12 +1056,12 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     const commentHeader = document.getElementById("commentHeaderLabel");
     if (commentHeader) commentHeader.innerText = `Episode ${epNum} Comments`;
 
-    // Update active state in episode grid without re-render
+    // Update active state in-place
     updateActiveEpisodeButton(Number(ep.id));
     updateEpisodeSelect(Number(ep.id));
     updatePrevNextButtons();
 
-    // Fire-and-forget views + comments
+    // Fire-and-forget views
     incrementViews().catch(() => {});
     const viewsEl = document.getElementById("vmeta");
     if (viewsEl) {
@@ -1071,13 +1076,14 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     }
 
     startMainPlayer(playerEl, CURRENT_VIDEO);
-    loadComments();
 
-    // Scroll to player
+    // Refresh secondary sections for the new episode
+    loadComments().catch((e) => console.error("comments:", e));
+    loadRecommended().catch((e) => console.error("recommended:", e));
+
     try { playerEl?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
   } catch (err) {
     console.error("switchToEpisode failed:", err);
-    // Hard fallback: full reload
     location.replace(`Watch.html?id=${encodeURIComponent(newId)}`);
   } finally {
     switching = false;
@@ -1099,8 +1105,7 @@ function updateActiveEpisodeButton(newId) {
   EPISODES.forEach((ep, index) => {
     const btn = buttons[index];
     if (!btn) return;
-    const isActive = ep.id == newId;
-    btn.className = isActive ? activeClass : inactiveClass;
+    btn.className = ep.id == newId ? activeClass : inactiveClass;
   });
 }
 function updateEpisodeSelect(newId) {
@@ -1121,7 +1126,8 @@ function updatePrevNextButtons() {
   if (nextButton) {
     nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
     nextButton.onclick = () => {
-      if (currentIndex < EPISODES.length - 1) switchToEpisode(EPISODES[currentIndex + 1].id, { autoPlay: true });
+      if (currentIndex < EPISODES.length - 1)
+        switchToEpisode(EPISODES[currentIndex + 1].id, { autoPlay: true });
     };
   }
 }
@@ -1148,7 +1154,10 @@ async function loadVideo() {
       seriesHeadingEl.innerText = "Video Not Found";
       episodeSubheadingEl.innerText = "This episode may have been removed.";
       episodeSubheadingEl.classList.remove("hidden");
-      AnimePlayer.showError("Video not found", "This episode may have been removed or the link is broken.");
+      AnimePlayer.showError(
+        "Video not found",
+        "This episode may have been removed or the link is broken."
+      );
       return;
     }
 
@@ -1243,7 +1252,9 @@ function renderEpisodeGrid() {
       btn.textContent = epNumber;
     }
 
-    btn.addEventListener("click", () => { if (!isActive) switchToEpisode(episode.id, { autoPlay: true }); });
+    btn.addEventListener("click", () => {
+      if (!isActive) switchToEpisode(episode.id, { autoPlay: true });
+    });
     frag.appendChild(btn);
   });
 
@@ -1313,7 +1324,8 @@ async function loadEpisodes() {
     if (nextButton) {
       nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
       nextButton.onclick = () => {
-        if (currentIndex < EPISODES.length - 1) switchToEpisode(EPISODES[currentIndex + 1].id, { autoPlay: true });
+        if (currentIndex < EPISODES.length - 1)
+          switchToEpisode(EPISODES[currentIndex + 1].id, { autoPlay: true });
       };
     }
   } catch (error) {
@@ -1326,10 +1338,76 @@ function openEpisode(id) {
   switchToEpisode(Number(id), { autoPlay: true });
 }
 
-/* ---------- recommended ---------- */
-async function loadRecommended() {
-  const box = document.getElementById("recommended");
+/* =====================================================================
+   "MORE LIKE THIS" / RECOMMENDED
+   ===================================================================== */
+function getRecommendedBox() {
+  return (
+    document.getElementById("recommended") ||
+    document.getElementById("moreLikeThis") ||
+    document.getElementById("recommendedList") ||
+    document.querySelector("[data-recommended]") ||
+    document.querySelector(".recommended, .more-like-this")
+  );
+}
+
+function ensureRecommendedSection() {
+  let box = getRecommendedBox();
+  if (box) {
+    // Make sure it's visible
+    let node = box;
+    while (node && node !== document.body) {
+      node.classList?.remove("hidden");
+      node = node.parentElement;
+    }
+    return box;
+  }
+
+  // Create section if missing
+  const anchor =
+    document.getElementById("episodeGrid") ||
+    document.getElementById("commentsContainer") ||
+    document.getElementById("player");
+  if (!anchor || !anchor.parentNode) return null;
+
+  const section = document.createElement("section");
+  section.id = "recommendedSection";
+  section.className = "mt-6";
+  section.innerHTML =
+    '<div class="flex items-center justify-between px-4 mb-3">' +
+      '<h2 class="text-sm font-extrabold text-white tracking-wide">More Like This</h2>' +
+    '</div>' +
+    '<div id="recommended" class="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 pb-2" ' +
+      'style="-webkit-overflow-scrolling:touch;scrollbar-width:none"></div>' +
+    '<style>#recommended::-webkit-scrollbar{display:none}</style>';
+
+  anchor.parentNode.insertBefore(section, anchor.nextSibling);
+  return document.getElementById("recommended");
+}
+
+function renderRecommendedEmpty(box, msg) {
   if (!box) return;
+  box.innerHTML =
+    '<p class="text-xs text-gray-400 py-6 px-2">' + (msg || "Nothing here yet.") + "</p>";
+}
+
+async function loadRecommended() {
+  const box = ensureRecommendedSection();
+  if (!box) {
+    console.warn("loadRecommended: no container found and could not create one");
+    return;
+  }
+
+  // Skeleton so section is never blank
+  if (!recommendedLoaded) {
+    box.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const sk = document.createElement("div");
+      sk.className =
+        "w-[155px] sm:w-[180px] shrink-0 rounded-xl bg-surface border border-white/10 aspect-[2/3] animate-pulse";
+      box.appendChild(sk);
+    }
+  }
 
   try {
     const params = new URLSearchParams();
@@ -1340,76 +1418,128 @@ async function loadRecommended() {
     const res = await supabaseFetch("videos?" + params.toString());
     const data = await res.json();
 
+    if (!Array.isArray(data) || !data.length) {
+      renderRecommendedEmpty(box, "No recommendations yet.");
+      return;
+    }
+
     const currentSeriesKey = CURRENT_VIDEO
-      ? (CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "").trim().toLowerCase()
+      ? String(CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "").trim().toLowerCase()
       : "";
 
     const groups = new Map();
     for (const video of data) {
-      const name = (video.series_title || video.title || "Untitled").trim();
-      if (currentSeriesKey && name.toLowerCase() === currentSeriesKey) continue;
-      let g = groups.get(name);
-      if (!g) { g = { name, episodes: [], totalViews: 0 }; groups.set(name, g); }
+      const rawName = String(video.series_title || video.title || "").trim();
+      if (!rawName) continue;
+      const key = rawName.toLowerCase();
+      if (currentSeriesKey && key === currentSeriesKey) continue;
+
+      let g = groups.get(rawName);
+      if (!g) {
+        g = { name: rawName, episodes: [], totalViews: 0 };
+        groups.set(rawName, g);
+      }
       g.episodes.push(video);
       g.totalViews += Number(video.views || 0);
     }
 
-    const top10Series = [...groups.values()]
+    const topSeries = [...groups.values()]
+      .filter((g) => g.episodes.length > 0)
       .sort((a, b) => b.totalViews - a.totalViews)
       .slice(0, 10);
 
-    if (!top10Series.length) {
-      box.innerHTML = `<p class="text-xs text-gray-400 py-6">No other series found.</p>`;
+    if (!topSeries.length) {
+      renderRecommendedEmpty(box, "No other series found.");
       return;
     }
 
     const frag = document.createDocumentFragment();
-    top10Series.forEach((series, idx) => {
-      series.episodes.sort((a, b) =>
-        Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
+    topSeries.forEach((series, idx) => {
+      series.episodes.sort(
+        (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
       );
-      const firstEpisode = series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
+      const firstEpisode =
+        series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
+      if (!firstEpisode) return;
+
       const thumb = normalizeMediaUrl(firstEpisode.thumbnail);
       const rank = idx + 1;
 
       const card = document.createElement("div");
-      card.className = "w-[155px] sm:w-[180px] shrink-0 snap-start cursor-pointer group";
+      card.className =
+        "w-[155px] sm:w-[180px] shrink-0 snap-start cursor-pointer group";
 
       const img = document.createElement("img");
       img.src = thumb || "default.jpg";
       img.alt = series.name;
       img.loading = "lazy";
-      img.className = "w-full h-full object-cover group-hover:scale-105 transition duration-300";
-      img.onerror = () => { img.src = "default.jpg"; };
+      img.decoding = "async";
+      img.className =
+        "w-full h-full object-cover group-hover:scale-105 transition duration-300";
+      img.onerror = () => { img.onerror = null; img.src = "default.jpg"; };
 
-      card.innerHTML = `
-        <div class="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-surface border border-white/10">
-          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-xs border border-accent/40 text-accent text-[11px] font-bold z-10">#${rank}</span>
-          <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-xs text-white text-[10px] font-bold uppercase z-10">TV</span>
-          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold z-10">EP ${series.episodes.length}</span>
-        </div>
-        <h3 class="mt-2 text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-accent transition">${esc(series.name)}</h3>
-        <p class="mt-1 text-[11px] text-gray-400">${series.episodes.length} ep | ${series.totalViews.toLocaleString()} views</p>
-        <div class="mt-1.5 flex items-center gap-1.5">
-          <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Popular</span>
-          <span class="px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400">Series</span>
-        </div>
-      `;
-      const imgWrap = card.querySelector(".relative");
-      if (imgWrap) imgWrap.prepend(img);
+      const wrap = document.createElement("div");
+      wrap.className =
+        "relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-surface border border-white/10";
+      wrap.appendChild(img);
+
+      const badgeRank = document.createElement("span");
+      badgeRank.className =
+        "absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm border border-accent/40 text-accent text-[11px] font-bold z-10";
+      badgeRank.textContent = `#${rank}`;
+
+      const badgeTv = document.createElement("span");
+      badgeTv.className =
+        "absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-white text-[10px] font-bold uppercase z-10";
+      badgeTv.textContent = "TV";
+
+      const badgeEp = document.createElement("span");
+      badgeEp.className =
+        "absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold z-10";
+      badgeEp.textContent = `EP ${series.episodes.length}`;
+
+      wrap.append(badgeRank, badgeTv, badgeEp);
+      card.appendChild(wrap);
+
+      const title = document.createElement("h3");
+      title.className =
+        "mt-2 text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-accent transition";
+      title.textContent = series.name;
+      card.appendChild(title);
+
+      const meta = document.createElement("p");
+      meta.className = "mt-1 text-[11px] text-gray-400";
+      meta.textContent = `${series.episodes.length} ep · ${series.totalViews.toLocaleString()} views`;
+      card.appendChild(meta);
+
+      const tags = document.createElement("div");
+      tags.className = "mt-1.5 flex items-center gap-1.5";
+      const tagA = document.createElement("span");
+      tagA.className =
+        "px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400";
+      tagA.textContent = "Popular";
+      const tagB = document.createElement("span");
+      tagB.className =
+        "px-2 py-0.5 rounded-md bg-card border border-white/10 text-[10px] text-gray-400";
+      tagB.textContent = "Series";
+      tags.append(tagA, tagB);
+      card.appendChild(tags);
 
       card.addEventListener("click", () => openEpisode(firstEpisode.id));
       frag.appendChild(card);
     });
 
     box.replaceChildren(frag);
+    recommendedLoaded = true;
   } catch (error) {
     console.error("Recommendation error:", error);
-    box.innerHTML = "";
+    renderRecommendedEmpty(box, "Could not load recommendations.");
   }
 }
 
-/* ---------- UI bindings ---------- */
+/* =====================================================================
+   UI BINDINGS
+   ===================================================================== */
 document.getElementById("menuBtn")?.addEventListener("click", () => {
   document.getElementById("mobileMenu")?.classList.toggle("hidden");
 });
@@ -1525,7 +1655,8 @@ async function loadComments() {
     const frag = document.createDocumentFragment();
     for (const comment of data) {
       const item = document.createElement("div");
-      item.className = "bg-card/90 border border-white/[0.08] rounded-xl p-3.5 shadow-sm";
+      item.className =
+        "bg-card/90 border border-white/[0.08] rounded-xl p-3.5 shadow-sm";
 
       const user = document.createElement("div");
       user.className = "text-xs font-bold text-accent mb-1";
@@ -1545,10 +1676,21 @@ async function loadComments() {
   }
 }
 
+/* =====================================================================
+   INIT
+   ===================================================================== */
 async function initPage() {
   setupBackToHome();
-  await loadVideo();
-  await Promise.allSettled([loadComments(), loadRecommended()]);
+
+  try {
+    await loadVideo();
+  } catch (e) {
+    console.error("loadVideo failed:", e);
+  }
+
+  // Fire secondary sections independently — one failing won't hide the others
+  loadComments().catch((e) => console.error("comments:", e));
+  loadRecommended().catch((e) => console.error("recommended:", e));
 }
 
 initPage();
