@@ -8,6 +8,7 @@
    - Fast episode switching (no full reload, <video> reuse)
    - "More Like This" section auto-created if missing
    - Loader stays until real playback starts
+   - Recommended thumbnails: Episode 2 + static GIF freeze
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -148,6 +149,131 @@ function writeEpisodeCache(seriesTitle, data) {
       JSON.stringify({ ts: Date.now(), data })
     );
   } catch (_) {}
+}
+
+/* =====================================================================
+   STATIC GIF FREEZE (Recommended thumbnails ke liye)
+   ===================================================================== */
+const staticGifCache = new Map();
+
+function isGifUrl(url) {
+  if (!url) return false;
+  try {
+    const u = new URL(url, window.location.origin);
+    return /\.gif$/i.test(u.pathname);
+  } catch {
+    return /\.gif(\?|#|$)/i.test(String(url));
+  }
+}
+
+function loadImageElement(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Image load failed"));
+    img.src = url;
+  });
+}
+
+async function freezeSingleGif(imgEl) {
+  const srcUrl = imgEl.dataset.staticGif;
+  if (!srcUrl || !imgEl.isConnected) return;
+
+  try {
+    let staticDataUrl = staticGifCache.get(srcUrl);
+
+    if (!staticDataUrl) {
+      try {
+        const res = await fetch(srcUrl, { mode: "cors" });
+        if (!res.ok) throw new Error("Fetch failed");
+
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+
+        try {
+          const tempImg = await loadImageElement(blobUrl);
+          const canvas = document.createElement("canvas");
+          canvas.width = tempImg.naturalWidth || 600;
+          canvas.height = tempImg.naturalHeight || 900;
+
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+
+          const webp = canvas.toDataURL("image/webp", 0.88);
+          staticDataUrl = webp.startsWith("data:image/webp")
+            ? webp
+            : canvas.toDataURL("image/png");
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+      } catch {
+        staticDataUrl = null;
+      }
+
+      if (staticDataUrl) {
+        staticGifCache.set(srcUrl, staticDataUrl);
+      }
+    }
+
+    if (!imgEl.isConnected) return;
+
+    if (staticDataUrl) {
+      imgEl.src = staticDataUrl;
+      imgEl.classList.remove("static-gif-pending");
+      delete imgEl.dataset.staticGif;
+      return;
+    }
+
+    const tempImg = await loadImageElement(srcUrl);
+    if (!imgEl.isConnected) return;
+
+    const canvas = document.createElement("canvas");
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(360 * DPR);
+    canvas.height = Math.round(540 * DPR);
+
+    const ctx = canvas.getContext("2d");
+    const sw = tempImg.naturalWidth || 1;
+    const sh = tempImg.naturalHeight || 1;
+    const srcRatio = sw / sh;
+    const dstRatio = 2 / 3;
+
+    let sx = 0, sy = 0, cw = sw, ch = sh;
+    if (srcRatio > dstRatio) {
+      cw = sh * dstRatio;
+      sx = (sw - cw) / 2;
+    } else {
+      ch = sw / dstRatio;
+      sy = (sh - ch) / 2;
+    }
+
+    ctx.drawImage(tempImg, sx, sy, cw, ch, 0, 0, canvas.width, canvas.height);
+
+    canvas.className = imgEl.className
+      .replace("static-gif-pending", "")
+      .replace("object-cover", "")
+      .trim();
+
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", imgEl.alt || "");
+
+    imgEl.replaceWith(canvas);
+  } catch (err) {
+    console.error("Static GIF freeze failed:", err);
+    if (imgEl.isConnected) {
+      imgEl.src = "default.jpg";
+      imgEl.classList.remove("static-gif-pending");
+      delete imgEl.dataset.staticGif;
+    }
+  }
+}
+
+function hydrateStaticGifs(container) {
+  if (!container) return;
+  container.querySelectorAll("img[data-static-gif]").forEach((imgEl) => {
+    freezeSingleGif(imgEl);
+  });
 }
 
 /* =====================================================================
@@ -304,9 +430,6 @@ window.addEventListener("resize", () => {
 
 /* =====================================================================
    ANIMEPLAYER v4
-   - Reuses a single <video> across episode switches (fast swaps)
-   - Unmuted autoplay → muted fallback → tap-to-unmute chip
-   - Prefetches next episode's video URL
    ===================================================================== */
 (function () {
 "use strict";
@@ -314,17 +437,16 @@ window.addEventListener("resize", () => {
 const $  = (s) => document.querySelector(s);
 const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
 
-let player = null;          // <video> element (reused)
+let player = null;
 let hideTimer = null;
 const speedList = [1, 1.25, 1.5, 1.75, 2, 0.75];
 let speedIdx = 0;
 let lastSave = 0;
 
-let currentWire = null;     // teardown handle for episode-specific listeners
+let currentWire = null;
 let isMutedFallback = false;
 let unmuteChip = null;
 
-/* ---------- small utils ---------- */
 function esc(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
@@ -376,7 +498,6 @@ function showLoader(sub) {
   setLoad(30, sub || "Loading…");
 }
 
-/* ---------- preload next episode (metadata only) ---------- */
 function prefetchEpisodeLink(url) {
   if (!url) return;
   if (/^\s*<iframe\b/i.test(url)) return;
@@ -394,7 +515,6 @@ function prefetchEpisodeLink(url) {
   } catch (_) {}
 }
 
-/* ---------- muted fallback chip ---------- */
 function showUnmuteChip(onUnmute) {
   if (unmuteChip) return;
   const host = $("#player");
@@ -426,7 +546,6 @@ function hideUnmuteChip() {
   unmuteChip = null;
 }
 
-/* ---------- controls builder (idempotent) ---------- */
 function ensureControls(host) {
   if (host.querySelector(".ctrl")) return;
   const ctrl = document.createElement("div");
@@ -460,25 +579,21 @@ function ensureControls(host) {
   host.appendChild(ctrl);
 }
 
-/* ---------- main mount ---------- */
 function buildPlayer(v, options) {
   const link = normalizeMediaUrl(v.video_link);
   const host = $("#player");
   if (!host) { console.error("AnimePlayer: #player container missing"); return; }
 
-  // Tear down previous episode wiring
   if (currentWire) { try { currentWire(); } catch (_) {} currentWire = null; }
   hideUnmuteChip();
   isMutedFallback = false;
 
-  // Remove non-video overlays only; keep the reused <video>
   $$("#player iframe, #player .perr").forEach((n) => n.remove());
   host.style.removeProperty("--ar");
   host.style.removeProperty("--maxh");
 
   if (!link) { showError("Invalid video link", "This episode has no playable source."); return; }
 
-  // Iframe embed path
   if (/^\s*<iframe\b/i.test(link)) {
     if (player) { try { player.pause(); player.removeAttribute("src"); player.load(); } catch (_) {} }
     hideLoader();
@@ -494,7 +609,6 @@ function buildPlayer(v, options) {
     return;
   }
 
-  // Reuse or create <video>
   if (!player || !player.isConnected || player.tagName !== "VIDEO") {
     player = document.createElement("video");
     player.id = "ahVideo";
@@ -524,7 +638,6 @@ function buildPlayer(v, options) {
   currentWire = wireVideo(vid, link, v, options || {});
 }
 
-/* ---------- wire video for current episode ---------- */
 function wireVideo(vid, link, meta, options) {
   const host = $("#player");
   const seek = $("#seek"), fill = $("#fill"), buf = $("#buf"), knob = $("#knob"), tip = $("#tip");
@@ -547,7 +660,6 @@ function wireVideo(vid, link, meta, options) {
     listeners.push([el, ev, fn, opt]);
   };
 
-  /* ---------- frame fit ---------- */
   function fitFrame() {
     const w = vid.videoWidth, h = vid.videoHeight;
     if (!w || !h) return;
@@ -557,7 +669,6 @@ function wireVideo(vid, link, meta, options) {
     host.style.setProperty("--maxh", ar < 1.45 ? "70vh" : "74vh");
   }
 
-  /* ---------- paint ---------- */
   function paint() {
     const d = vid.duration;
     if (!isFinite(d) || d <= 0) return;
@@ -574,7 +685,6 @@ function wireVideo(vid, link, meta, options) {
     } catch (_) {}
   }
 
-  /* ---------- seek ---------- */
   function pctFromEvent(e) {
     const r = seek.getBoundingClientRect();
     const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
@@ -606,7 +716,6 @@ function wireVideo(vid, link, meta, options) {
     add(seek, "touchcancel", endDrag);
   }
 
-  /* ---------- silent double-tap skip ---------- */
   let lastTapTs = 0, lastTapRegion = -1;
   add(host, "pointerdown", (e) => {
     if (e.target.closest(".ctrl, .bigplay")) return;
@@ -628,13 +737,11 @@ function wireVideo(vid, link, meta, options) {
     }
   });
 
-  /* ---------- metadata (merged) ---------- */
   add(vid, "loadedmetadata", () => {
     fitFrame();
     setLoad(72, "Buffering…");
     paint();
 
-    // Resume last position (only if >5s and not near end)
     const saved = getLastPos(meta.id);
     if (saved > 5 && isFinite(vid.duration) && saved < vid.duration - 10) {
       try { vid.currentTime = saved; } catch (_) {}
@@ -654,7 +761,6 @@ function wireVideo(vid, link, meta, options) {
   });
   add(vid, "resize", fitFrame);
 
-  /* ---------- media events (deduped) ---------- */
   add(vid, "progress", () => { setLoad(82, "Buffering…"); paint(); });
   add(vid, "canplay",  () => setLoad(94, "Starting…"));
   add(vid, "durationchange", paint);
@@ -723,7 +829,6 @@ function wireVideo(vid, link, meta, options) {
     showError(m[0], m[1], vid.currentSrc || link);
   });
 
-  /* ---------- buttons ---------- */
   const btnPlay = $("#btnPlay");
   if (btnPlay) {
     const fn = () => {
@@ -814,7 +919,6 @@ function wireVideo(vid, link, meta, options) {
   }
   add(document, "fullscreenchange", onFsChange);
 
-  /* ---------- autoplay: unmuted first, muted fallback ---------- */
   function attemptAutoplay() {
     vid.muted = false;
     vid.volume = 1;
@@ -825,7 +929,6 @@ function wireVideo(vid, link, meta, options) {
           err && (err.name === "NotAllowedError" || err.name === "SecurityError");
         if (!blocked) { showTapToPlay(); return; }
 
-        // Try muted autoplay — browsers allow this almost always
         vid.muted = true;
         isMutedFallback = true;
         const p2 = vid.play();
@@ -855,12 +958,10 @@ function wireVideo(vid, link, meta, options) {
   setLoad(30, "Starting playback…");
   attemptAutoplay();
 
-  /* ---------- prefetch next episode's video URL ---------- */
   if (nextLink) {
     setTimeout(() => prefetchEpisodeLink(nextLink), 1500);
   }
 
-  /* ---------- controls show/hide ---------- */
   function scheduleHide() {
     clearTimeout(hideTimer);
     if (vid.paused) return;
@@ -876,7 +977,6 @@ function wireVideo(vid, link, meta, options) {
   };
   add(host, "touchstart", onTouch, { passive: true });
 
-  /* ---------- return teardown ---------- */
   return function teardown() {
     clearTimeout(hideTimer);
     for (const [el, ev, fn, opt] of listeners) {
@@ -969,7 +1069,6 @@ function setupAutoPiP(playerEl) {
   }
 }
 
-/* ---------- main player control ---------- */
 function getCurrentIndex() {
   return EPISODES.findIndex((e) => e.id == videoId);
 }
@@ -997,7 +1096,6 @@ function startMainPlayer(playerEl, videoData) {
   setupAutoPiP(playerEl);
 }
 
-/* ---------- FAST episode switching (no reload) ---------- */
 let switching = false;
 async function switchToEpisode(newId, { autoPlay = true } = {}) {
   if (switching) return;
@@ -1006,7 +1104,6 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
   switching = true;
   const playerEl = document.getElementById("player");
 
-  // Save current position before swapping
   const curVid = playerEl?.querySelector("video");
   if (curVid && CURRENT_VIDEO && isFinite(curVid.currentTime) && curVid.currentTime > 5) {
     saveLastPos(CURRENT_VIDEO.id, curVid.currentTime);
@@ -1022,7 +1119,6 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
       const data = await res.json();
       if (!data.length) throw new Error("Episode not found");
       ep = data[0];
-      // Merge full row into EPISODES so next switch is instant
       const idx = EPISODES.findIndex((e) => e.id == newId);
       if (idx !== -1) EPISODES[idx] = { ...EPISODES[idx], ...ep };
     }
@@ -1031,14 +1127,12 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     videoId = Number(ep.id);
     saveWatchedToLocal(ep);
 
-    // Update URL without reload
     try {
       const url = new URL(location.href);
       url.searchParams.set("id", String(ep.id));
       history.replaceState(null, "", url.toString());
     } catch (_) {}
 
-    // Headings + metadata
     const epNum = ep.episode_number || 1;
     const seriesName = ep.series_title || ep.title || "AnimeHub";
     const epTitle = ep.title || `Episode ${epNum}`;
@@ -1056,12 +1150,10 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     const commentHeader = document.getElementById("commentHeaderLabel");
     if (commentHeader) commentHeader.innerText = `Episode ${epNum} Comments`;
 
-    // Update active state in-place
     updateActiveEpisodeButton(Number(ep.id));
     updateEpisodeSelect(Number(ep.id));
     updatePrevNextButtons();
 
-    // Fire-and-forget views
     incrementViews().catch(() => {});
     const viewsEl = document.getElementById("vmeta");
     if (viewsEl) {
@@ -1077,7 +1169,6 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
 
     startMainPlayer(playerEl, CURRENT_VIDEO);
 
-    // Refresh secondary sections for the new episode
     loadComments().catch((e) => console.error("comments:", e));
     loadRecommended().catch((e) => console.error("recommended:", e));
 
@@ -1090,7 +1181,6 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
   }
 }
 
-/* ---------- grid helpers ---------- */
 function updateActiveEpisodeButton(newId) {
   const grid = document.getElementById("episodeGrid");
   if (!grid) return;
@@ -1132,7 +1222,6 @@ function updatePrevNextButtons() {
   }
 }
 
-/* ---------- initial load ---------- */
 async function loadVideo() {
   const playerEl = document.getElementById("player");
   const seriesHeadingEl = document.getElementById("seriesHeading");
@@ -1216,7 +1305,6 @@ async function incrementViews() {
   if (CURRENT_VIDEO) CURRENT_VIDEO.views = Number(updatedViews);
 }
 
-/* ---------- episode grid render ---------- */
 function renderEpisodeGrid() {
   const grid = document.getElementById("episodeGrid");
   if (!grid) return;
@@ -1261,7 +1349,6 @@ function renderEpisodeGrid() {
   grid.replaceChildren(frag);
 }
 
-/* ---------- episodes fetch (with cache) ---------- */
 async function loadEpisodes() {
   const select = document.getElementById("episodeSelect");
   const previousButton = document.getElementById("prevEpisode");
@@ -1289,7 +1376,6 @@ async function loadEpisodes() {
 
     EPISODES = episodes.length ? episodes : [CURRENT_VIDEO];
 
-    // Ensure current video's video_link is present (list may omit it)
     const curEp = EPISODES.find((e) => e.id == videoId);
     if (curEp && !curEp.video_link && CURRENT_VIDEO.video_link) {
       curEp.video_link = CURRENT_VIDEO.video_link;
@@ -1354,7 +1440,6 @@ function getRecommendedBox() {
 function ensureRecommendedSection() {
   let box = getRecommendedBox();
   if (box) {
-    // Make sure it's visible
     let node = box;
     while (node && node !== document.body) {
       node.classList?.remove("hidden");
@@ -1363,7 +1448,6 @@ function ensureRecommendedSection() {
     return box;
   }
 
-  // Create section if missing
   const anchor =
     document.getElementById("episodeGrid") ||
     document.getElementById("commentsContainer") ||
@@ -1398,7 +1482,6 @@ async function loadRecommended() {
     return;
   }
 
-  // Skeleton so section is never blank
   if (!recommendedLoaded) {
     box.innerHTML = "";
     for (let i = 0; i < 4; i++) {
@@ -1462,7 +1545,16 @@ async function loadRecommended() {
         series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
       if (!firstEpisode) return;
 
-      const thumb = normalizeMediaUrl(firstEpisode.thumbnail);
+      // More Like This me thumbnail ke liye Episode 2 use karo
+      const secondEpisode =
+        series.episodes.find((ep) => Number(ep.episode_number) === 2) ||
+        series.episodes[1] ||
+        firstEpisode;
+
+      const thumb = normalizeMediaUrl(
+        secondEpisode.thumbnail || firstEpisode.thumbnail
+      );
+
       const rank = idx + 1;
 
       const card = document.createElement("div");
@@ -1470,13 +1562,28 @@ async function loadRecommended() {
         "w-[155px] sm:w-[180px] shrink-0 snap-start cursor-pointer group";
 
       const img = document.createElement("img");
-      img.src = thumb || "default.jpg";
+      const safeThumb = thumb || "default.jpg";
+
+      if (isGifUrl(safeThumb)) {
+        // GIF ko static first-frame me freeze karo
+        img.src =
+          "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+        img.dataset.staticGif = safeThumb;
+        img.classList.add("static-gif-pending");
+      } else {
+        img.src = safeThumb;
+      }
+
       img.alt = series.name;
       img.loading = "lazy";
       img.decoding = "async";
       img.className =
         "w-full h-full object-cover group-hover:scale-105 transition duration-300";
-      img.onerror = () => { img.onerror = null; img.src = "default.jpg"; };
+      img.onerror = () => {
+        if (img.dataset.staticGif) return;
+        img.onerror = null;
+        img.src = "default.jpg";
+      };
 
       const wrap = document.createElement("div");
       wrap.className =
@@ -1525,11 +1632,16 @@ async function loadRecommended() {
       tags.append(tagA, tagB);
       card.appendChild(tags);
 
+      // Card click → Episode 1 open/play hoga
       card.addEventListener("click", () => openEpisode(firstEpisode.id));
       frag.appendChild(card);
     });
 
     box.replaceChildren(frag);
+
+    // GIF thumbnails ko static frame me convert karo
+    hydrateStaticGifs(box);
+
     recommendedLoaded = true;
   } catch (error) {
     console.error("Recommendation error:", error);
@@ -1688,7 +1800,6 @@ async function initPage() {
     console.error("loadVideo failed:", e);
   }
 
-  // Fire secondary sections independently — one failing won't hide the others
   loadComments().catch((e) => console.error("comments:", e));
   loadRecommended().catch((e) => console.error("recommended:", e));
 }
