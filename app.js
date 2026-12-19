@@ -1,11 +1,14 @@
-// Supabase & UI Logic (Auto-detect: Eng Dub, Hindi Dub, Drama, K-Drama, C-Drama)
+// Supabase & UI Logic
+// - Multi-Audio / Multi-Language Merge (Hindi Dub + Eng Dub = 1 Series)
+// - 10 videos per page pagination
+// - Auto-detect: Eng Dub, Hindi Dub, Multi Audio, Drama, K-Drama, C-Drama
 (() => {
   "use strict";
 
   const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
   const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
   const FALLBACK_THUMB = "https://via.placeholder.com/600x400/141923/f4b41a?text=Anime+Hub";
-  const PAGE_SIZE = 6;
+  const PAGE_SIZE = 10; // ✅ 10 videos per page
 
   const WATCHLIST_KEY = "animehub_mylist";
   const WATCHED_KEY = "animehub_watched";
@@ -257,6 +260,7 @@
     /\beng(lish)?\s*dub(bed)?\b/i,
     /\beng\.?\s*dub\b/i,
     /\bdual\s*audio\b/i,
+    /\bmulti\s*audio\b/i,
     /\[eng\s*dub\]/i,
     /\[english\s*dub\]/i,
     /\[eng\s*dubbed\]/i
@@ -265,6 +269,7 @@
   const HINDI_PATTERNS = [
     /\bhindi\s*dub(bed)?\b/i,
     /\bhindi\s*audio\b/i,
+    /\bmulti\s*audio\b/i,
     /\[hindi\s*dub\]/i,
     /\[hindi\s*dubbed\]/i
   ];
@@ -304,12 +309,13 @@
   }
 
   function detectCategories(series) {
-    const haystack = [
-      series.series_title || "",
-      ...(series.episodes || []).map(ep =>
-        [ep.title || "", ep.description || "", ep.series_title || ""].join(" ")
-      )
-    ].join(" ").toLowerCase();
+    // Combine raw titles (all language uploads) + episodes so both Hindi & Eng are detected
+    const rawTitlesHay = (series.rawTitles || [series.series_title || ""]).join(" ");
+    const episodesHay = (series.episodes || [])
+      .map(ep => [ep.title || "", ep.description || "", ep.series_title || "", ep.language || ""].join(" "))
+      .join(" ");
+
+    const haystack = `${rawTitlesHay} ${episodesHay}`.toLowerCase();
 
     const isEng = ENG_PATTERNS.some(re => re.test(haystack));
     const isHindi = HINDI_PATTERNS.some(re => re.test(haystack));
@@ -330,9 +336,9 @@
   }
 
   function dubLabelText(lang) {
+    if (lang === "both") return "[Multi Audio]";
     if (lang === "eng") return "[Eng Dub]";
     if (lang === "hindi") return "[Hindi Dub]";
-    if (lang === "both") return "[Eng Dub]";
     return "";
   }
 
@@ -349,15 +355,45 @@
     return parts.join(" ");
   }
 
-  // ✅ FIX: strips any pre-existing [Eng Dub]/[Hindi Dub]/[K-Drama]/[C-Drama]
-  // tags from series_title before adding the prefix → no duplicate labels.
+  // Strip language/dub tags & season zero-padding for grouping key
+  function stripLanguageTags(raw) {
+    return String(raw || "")
+      .replace(
+        /[\[\(]\s*(?:hindi|english|eng|hin|japanese|jpn|sub|subbed|dub|dubbed|dual\s*audio|multi\s*audio)(?:\s*(?:dub|dubbed|sub|subbed|audio))?\s*[\]\)]/gi,
+        " "
+      )
+      .replace(
+        /\s*[-–—]\s*(?:hindi|english|eng|dual\s*audio|multi\s*audio)(?:\s*(?:dub|dubbed|sub|subbed|audio))?\s*$/gi,
+        " "
+      )
+      .replace(
+        /\s+(?:hindi|english|eng|dual\s*audio|multi\s*audio)(?:\s*(?:dub|dubbed|sub|subbed|audio))?\s*$/gi,
+        " "
+      )
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function makeGroupKey(raw) {
+    const base = stripLanguageTags(raw);
+    return (base || String(raw || ""))
+      .toLowerCase()
+      .replace(/\bseason\s*0+(\d+)\b/g, "season $1")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  // ✅ Clean display title: 1 prefix only, no duplicate labels
   function buildDisplayTitle(series) {
     const prefix = buildTitlePrefix(series);
-    let base = String(series.series_title || "");
+    let base = String(series.base_title || series.series_title || "").trim();
 
     if (prefix) {
       base = base
-        .replace(/\[(eng(lish)?\s*dub(bed)?|hindi\s*dub(bed)?|k[\s-]?drama|c[\s-]?drama)\]/gi, "")
+        .replace(
+          /\[(eng(lish)?\s*dub(bed)?|hindi\s*dub(bed)?|k[\s-]?drama|c[\s-]?drama|multi\s*audio|dual\s*audio)\]/gi,
+          ""
+        )
         .replace(/\s+/g, " ")
         .trim();
     }
@@ -369,9 +405,14 @@
   function buildBadgesHtml(series) {
     const badges = [];
 
-    if (series.dub_lang === "eng") badges.push('<span class="dub-badge eng">Eng Dub</span>');
-    else if (series.dub_lang === "hindi") badges.push('<span class="dub-badge hindi">Hindi Dub</span>');
-    else if (series.dub_lang === "both") badges.push('<span class="dub-badge eng">Eng Dub</span>');
+    if (series.dub_lang === "both") {
+      badges.push('<span class="dub-badge eng">Eng Dub</span>');
+      badges.push('<span class="dub-badge hindi">Hindi Dub</span>');
+    } else if (series.dub_lang === "eng") {
+      badges.push('<span class="dub-badge eng">Eng Dub</span>');
+    } else if (series.dub_lang === "hindi") {
+      badges.push('<span class="dub-badge hindi">Hindi Dub</span>');
+    }
 
     if (series.drama_origin === "korean") badges.push('<span class="dub-badge kdrama">K-Drama</span>');
     else if (series.drama_origin === "chinese") badges.push('<span class="dub-badge cdrama">C-Drama</span>');
@@ -398,8 +439,16 @@
 
   function getWatchlistSeries() {
     const allNames = getAllWatchlistSeriesNames();
-    const lowerSet = new Set(allNames.map(t => t.toLowerCase()));
-    return SERIES.filter(s => lowerSet.has(s.series_title.toLowerCase()));
+    const keySet = new Set(
+      allNames.map(t => makeGroupKey(t) || t.toLowerCase())
+    );
+
+    return SERIES.filter(s => {
+      const key = makeGroupKey(s.base_title || s.series_title);
+      const rawLower = String(s.series_title || "").toLowerCase();
+      if (keySet.has(key) || keySet.has(rawLower)) return true;
+      return (s.rawTitles || []).some(rt => keySet.has(makeGroupKey(rt) || rt.toLowerCase()));
+    });
   }
 
   function updateWatchlistCountUI() {
@@ -408,16 +457,20 @@
     dom.drawerListCount.textContent = String(count);
   }
 
-  // ---- Data Grouping ----
+  // ---- Data Grouping (Multi-Audio Merge) ----
   function groupSeries() {
     const groups = Object.create(null);
 
     for (const video of VIDEOS) {
-      const seriesName = (video.series_title || video.title || "Untitled").trim();
+      const rawSeriesName = String(video.series_title || video.title || "Untitled").trim();
+      const key = makeGroupKey(rawSeriesName) || rawSeriesName.toLowerCase();
 
-      if (!groups[seriesName]) {
-        groups[seriesName] = {
-          series_title: seriesName,
+      if (!groups[key]) {
+        groups[key] = {
+          groupKey: key,
+          series_title: stripLanguageTags(rawSeriesName) || rawSeriesName,
+          base_title: stripLanguageTags(rawSeriesName) || rawSeriesName,
+          rawTitles: new Set(),
           episodes: [],
           total_views: 0,
           latest_date: 0,
@@ -425,7 +478,8 @@
         };
       }
 
-      const group = groups[seriesName];
+      const group = groups[key];
+      group.rawTitles.add(rawSeriesName);
       group.episodes.push(video);
       group.total_views += Number(video.views || 0);
 
@@ -435,25 +489,44 @@
     }
 
     SERIES = Object.values(groups).map(group => {
-      group.episodes.sort(
-        (a, b) => Number(a.episode_number || 999999) - Number(b.episode_number || 999999)
-      );
+      group.episodes.sort((a, b) => {
+        const epDiff = Number(a.episode_number || 999999) - Number(b.episode_number || 999999);
+        if (epDiff !== 0) return epDiff;
+        return (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0);
+      });
 
-      const firstEpisode =
-        group.episodes.find(ep => Number(ep.episode_number) === 1) || group.episodes[0];
-      const secondEpisode =
-        group.episodes.find(ep => Number(ep.episode_number) === 2) ||
-        group.episodes[1] ||
-        firstEpisode;
-      const latestEpisode = group.episodes[group.episodes.length - 1];
+      // Unique episodes map by episode_number (so 12 Hindi + 12 Eng = 12 EPs, not 24)
+      const uniqueByEp = new Map();
+      for (const ep of group.episodes) {
+        const num = Number(ep.episode_number || 0);
+        if (!uniqueByEp.has(num)) uniqueByEp.set(num, []);
+        uniqueByEp.get(num).push(ep);
+      }
+
+      const uniqueEpNumbers = [...uniqueByEp.keys()].sort((a, b) => a - b);
+      const epCount = uniqueEpNumbers.length || group.episodes.length;
+
+      const firstEpList = uniqueByEp.get(1) || uniqueByEp.get(uniqueEpNumbers[0]) || group.episodes;
+      const secondEpList =
+        uniqueByEp.get(2) || uniqueByEp.get(uniqueEpNumbers[1]) || firstEpList;
+
+      const firstEpisode = firstEpList[0] || group.episodes[0];
+      const secondEpisode = secondEpList[0] || firstEpisode;
+
+      const latestEpList =
+        uniqueByEp.get(uniqueEpNumbers[uniqueEpNumbers.length - 1]) || group.episodes;
+      const latestEpisode = latestEpList[0] || group.episodes[group.episodes.length - 1];
+
       const safeOldest = Number.isFinite(group.oldest_date) ? group.oldest_date : 0;
 
       const built = {
         ...group,
+        rawTitles: [...group.rawTitles],
         oldest_date: safeOldest,
         firstEpisode,
         secondEpisode,
         latestEpisode,
+        epCount,
         rating: formatRating(group.total_views),
         year: group.latest_date ? new Date(group.latest_date).getFullYear() : "2026"
       };
@@ -510,8 +583,6 @@
       const ep = item.firstEpisode || item.latestEpisode;
       const watchUrl = `Watch.html?id=${encodeURIComponent(ep.id)}`;
       const thumbUrl = safeImage(ep.thumbnail);
-
-      // ✅ FIX: no duplicate [Hindi Dub] / [Eng Dub] / [K-Drama] / [C-Drama]
       const displayTitle = buildDisplayTitle(item);
 
       return `
@@ -565,7 +636,7 @@
     const url = `Watch.html?id=${encodeURIComponent(linkEp.id)}`;
     const title = series.series_title;
     const totalViews = Number(series.total_views || 0);
-    const epCount = series.episodes.length;
+    const epCount = series.epCount || series.episodes.length;
     const rankSizeClass = rank >= 10 ? "text-[48px] -left-2.5" : "text-[58px] -left-1.5";
 
     return `
@@ -610,9 +681,8 @@
     const url = `Watch.html?id=${encodeURIComponent(targetEp.id)}`;
     const epNum = displayEp.episode_number
       ? String(displayEp.episode_number).padStart(2, "0")
-      : String(series.episodes.length).padStart(2, "0");
+      : String(series.epCount || series.episodes.length).padStart(2, "0");
 
-    // ✅ FIX: single source of truth for title prefixing
     const subtitle = `${buildDisplayTitle(series)} (Season 1) [Ep${epNum} Added]`;
 
     return `
@@ -763,7 +833,7 @@
 
     const latestSeries = byRecent[0];
     if (latestSeries && dom.nextUpText) {
-      const epNum = latestSeries.latestEpisode.episode_number || latestSeries.episodes.length;
+      const epNum = latestSeries.latestEpisode.episode_number || latestSeries.epCount || latestSeries.episodes.length;
       dom.nextUpText.textContent =
         `${latestSeries.series_title} · Ep ${epNum} (${timeAgo(latestSeries.latest_date)})`;
     }
@@ -773,10 +843,10 @@
 
   // ---- Watchlist Toggle ----
   function toggleMyList(title) {
-    const lower = title.toLowerCase();
-    const exists = myList.some(t => t.toLowerCase() === lower);
+    const targetKey = makeGroupKey(title) || title.toLowerCase();
+    const exists = myList.some(t => (makeGroupKey(t) || t.toLowerCase()) === targetKey);
     myList = exists
-      ? myList.filter(t => t.toLowerCase() !== lower)
+      ? myList.filter(t => (makeGroupKey(t) || t.toLowerCase()) !== targetKey)
       : [...myList, title];
     saveMyList();
     updateWatchlistCountUI();
@@ -785,22 +855,23 @@
   // ---- Details Modal ----
   function openDetailsModal(series) {
     const ep = series.firstEpisode;
+    const cleanTitle = series.base_title || series.series_title;
 
-    // ✅ FIX: no duplicate [Hindi Dub] / [Eng Dub] / [K-Drama] / [C-Drama]
     dom.modalTitle.textContent = buildDisplayTitle(series);
 
-    dom.modalMeta.textContent = `★ ${series.rating} • ${series.year} • ${series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
+    dom.modalMeta.textContent = `★ ${series.rating} • ${series.year} • ${series.epCount || series.episodes.length} Episodes • ${series.total_views.toLocaleString()} Views`;
     dom.modalDesc.textContent =
       ep.description || "Click Watch Now to start streaming episodes from this series.";
     dom.modalWatchLink.href = `Watch.html?id=${encodeURIComponent(ep.id)}`;
 
     const refreshListBtn = () => {
-      const saved = myList.some(t => t.toLowerCase() === series.series_title.toLowerCase());
+      const targetKey = makeGroupKey(cleanTitle);
+      const saved = myList.some(t => (makeGroupKey(t) || t.toLowerCase()) === targetKey);
       dom.modalListBtn.textContent = saved ? "✓ Saved" : "+ List";
     };
     refreshListBtn();
     dom.modalListBtn.onclick = () => {
-      toggleMyList(series.series_title);
+      toggleMyList(cleanTitle);
       refreshListBtn();
     };
 
@@ -819,7 +890,7 @@
     const url = `${window.location.origin}/Watch.html?id=${encodeURIComponent(series.firstEpisode.id)}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: series.series_title, text: `${series.series_title}\n${url}` });
+        await navigator.share({ title: series.base_title || series.series_title, text: `${series.base_title || series.series_title}\n${url}` });
       } else {
         prompt("Copy Link:", url);
       }
@@ -970,6 +1041,8 @@
         const filtered = SERIES.filter(s => {
           let hay = [
             s.series_title || "",
+            s.base_title || "",
+            ...(s.rawTitles || []),
             s.dub_label || "",
             s.drama_label || "",
             (s.genres || []).join(" ")
