@@ -1,5 +1,5 @@
 /* =====================================================================
-   AnimeHub — watch.js v5 (Language-aware + Mobile-first, fast)
+   AnimeHub — watch.js v6 (Language-aware, mobile-first, fast)
    - Supabase data
    - IMA preroll ads (autoplay-safe, timeout fallback)
    - AnimePlayer: inline, silent double-tap skip, touch-first
@@ -7,6 +7,7 @@
    - Auto-next episode on end (with prefetch)
    - Fast episode switching (no full reload, <video> reuse)
    - Hindi Dub / English Dub language selector
+     (supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, etc.)
    - "More Like This" section auto-created if missing
    - Loader stays until real playback starts
    ===================================================================== */
@@ -19,7 +20,7 @@ const IMA_AD_TAG_URL = "https://smooth-survey.com/dxm_FJzMd.G/NTvNZrGmUI/tenm/9T
 const HEADERS = { apikey: API_KEY, Authorization: "Bearer " + API_KEY };
 const HOME_PAGE_URL = "index.html";
 const EPISODE_CACHE_PREFIX = "ah_eps_";
-const EPISODE_CACHE_TTL = 5 * 60 * 1000;   // 5 min
+const EPISODE_CACHE_TTL = 5 * 60 * 1000;
 const LAST_POS_KEY = "ah_pos_";
 
 const rawId = new URLSearchParams(location.search).get("id");
@@ -153,38 +154,82 @@ function writeEpisodeCache(seriesTitle, data) {
   } catch (_) {}
 }
 
-/* ---------- language detection helpers ---------- */
+/* =====================================================================
+   LANGUAGE DETECTION
+   ---------------------------------------------------------------------
+   Supports:
+     - [Hindi Dub] Series Name
+     - [Eng Dub] Series Name
+     - [English Sub] Series Name
+     - (Hindi Dub) Series Name
+     - Series Name - Hindi Dub
+     - Series Name Hindi Dub
+     - language column = "hindi" / "english" / "eng" / etc.
+   ===================================================================== */
 const LANG_LABELS = {
   hindi: "Hindi Dub",
   english: "English Dub",
   sub: "Subbed"
 };
 
+// Language token used inside bracket / trailing match
+const _LANG_TOKEN =
+  "(?:hindi|english|eng|hin)\\s*(?:dub|sub|subbed|dubbed)?" +
+  "|(?:subbed|dubbed|sub|dub)";
+
+const _LANG_BRACKET_RE = new RegExp(
+  `[\\[\\(]\\s*(?:${_LANG_TOKEN})\\s*[\\]\\)]`,
+  "gi"
+);
+const _LANG_DASH_RE = new RegExp(
+  `\\s*[-–—]\\s*(?:${_LANG_TOKEN})\\s*$`,
+  "i"
+);
+const _LANG_TRAIL_RE = new RegExp(
+  `\\s+(?:${_LANG_TOKEN})\\s*$`,
+  "i"
+);
+
 function detectLanguage(video) {
   if (!video) return null;
+
+  // 1. Explicit column (best signal)
   const explicit = String(
     video.language || video.lang || video.dub || video.audio || ""
   ).toLowerCase().trim();
-
   if (explicit) {
     if (/hindi|hin\b|हिंदी/.test(explicit)) return "hindi";
     if (/english|eng\b/.test(explicit)) return "english";
+    if (/sub\b|subbed/.test(explicit)) return "sub";
     return explicit;
   }
 
+  // 2. Text markers in series_title / title (bracketed, dash, trailing)
   const src = String(video.series_title || video.title || "").toLowerCase();
-  if (/hindi|हिंदी/.test(src)) return "hindi";
-  if (/english|eng\b/.test(src)) return "english";
+
+  // Bracketed: [Hindi Dub], [Eng Dub], (English Sub), etc.
+  if (/[\[\(]\s*(?:hindi|hin)\b/.test(src)) return "hindi";
+  if (/[\[\(]\s*(?:english|eng)\b/.test(src)) return "english";
+  if (/[\[\(]\s*(?:subbed|sub)\b/.test(src)) return "sub";
+
+  // Trailing "Hindi Dub" / "English Sub" / "Hindi" / "Eng Dub"
+  if (/(?:\s+[-–—]\s*|\s+)(?:hindi|hin)(?:\s*(?:dub|sub|subbed|dubbed))?\s*$/i.test(src))
+    return "hindi";
+  if (/(?:\s+[-–—]\s*|\s+)(?:english|eng)(?:\s*(?:dub|sub|subbed|dubbed))?\s*$/i.test(src))
+    return "english";
+  if (/(?:\s+[-–—]\s*|\s+)(?:subbed|sub)\s*$/i.test(src)) return "sub";
+
   return null;
 }
 
 function getBaseTitle(video) {
   const raw = String(video?.series_title || video?.title || "").trim();
   if (!raw) return "";
+
   return raw
-    .replace(/\s*[\(\[]\s*(hindi|english|eng|hindi\s*dub|english\s*dub|hindi\s*sub|english\s*sub|subbed|dubbed|sub|dub)\s*[\)\]]\s*/gi, " ")
-    .replace(/\s*[-–—]\s*(hindi|english|eng|subbed|dubbed|sub|dub)(\s*(dub|sub))?\s*$/gi, " ")
-    .replace(/\s+(hindi|english|eng|hindi\s*dub|english\s*dub|subbed|dubbed|sub|dub)(\s*(dub|sub))?\s*$/gi, " ")
+    .replace(_LANG_BRACKET_RE, " ")
+    .replace(_LANG_DASH_RE, " ")
+    .replace(_LANG_TRAIL_RE, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -1053,7 +1098,6 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
 
     const epNum = ep.episode_number || 1;
     const seriesName = ep.series_title || ep.title || "AnimeHub";
-    const epTitle = ep.title || `Episode ${epNum}`;
     document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
 
     const seriesHeadingEl = document.getElementById("seriesHeading");
@@ -1079,8 +1123,11 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     }
 
     const newBaseTitle = getBaseTitle(ep);
-    if (prevBaseTitle && newBaseTitle && prevBaseTitle.toLowerCase() !== newBaseTitle.toLowerCase()) {
-      // Different series → rebuild language groups
+    const seriesChanged =
+      prevBaseTitle && newBaseTitle &&
+      prevBaseTitle.toLowerCase() !== newBaseTitle.toLowerCase();
+
+    if (seriesChanged) {
       await loadEpisodes();
     } else {
       updateActiveEpisodeButton(Number(ep.id));
@@ -1391,7 +1438,7 @@ async function loadEpisodes() {
       } catch (_) {}
     }
 
-    // Strategy 3: exact match fallback
+    // Strategy 3: exact series_title fallback
     if (!allVideos.length) {
       try {
         const params = new URLSearchParams();
@@ -1408,7 +1455,7 @@ async function loadEpisodes() {
       } catch (_) {}
     }
 
-    // Filter to exact base-title match
+    // Strict filter: keep only rows whose base-title matches exactly
     if (baseTitle && allVideos.length) {
       const btLower = baseTitle.toLowerCase();
       const filtered = allVideos.filter((v) => getBaseTitle(v).toLowerCase() === btLower);
@@ -1424,6 +1471,7 @@ async function loadEpisodes() {
     }
     LANGUAGE_GROUPS = groups;
 
+    // Pick starting language group (current video's detected language wins)
     let currentGroupKey;
     if (currentLang && groups[currentLang]) currentGroupKey = currentLang;
     else if (groups["default"]) currentGroupKey = "default";
