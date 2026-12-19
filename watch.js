@@ -1,15 +1,8 @@
 /* =====================================================================
-   AnimeHub — watch.js v6 (Language-aware, mobile-first, fast)
-   - Supabase data
-   - IMA preroll ads (autoplay-safe, timeout fallback)
-   - AnimePlayer: inline, silent double-tap skip, touch-first
-   - Unmuted autoplay → muted fallback + "Tap for sound" chip
-   - Auto-next episode on end (with prefetch)
-   - Fast episode switching (no full reload, <video> reuse)
-   - Hindi Dub / English Dub language selector
-     (supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, etc.)
-   - "More Like This" section auto-created if missing
-   - Loader stays until real playback starts
+   AnimeHub — watch.js v7 (Player-bar language switcher)
+   - Single button inside controls: Hindi / Eng
+   - Dropdown menu with Hindi Dub / English Dub
+   - Supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, etc.
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -156,15 +149,6 @@ function writeEpisodeCache(seriesTitle, data) {
 
 /* =====================================================================
    LANGUAGE DETECTION
-   ---------------------------------------------------------------------
-   Supports:
-     - [Hindi Dub] Series Name
-     - [Eng Dub] Series Name
-     - [English Sub] Series Name
-     - (Hindi Dub) Series Name
-     - Series Name - Hindi Dub
-     - Series Name Hindi Dub
-     - language column = "hindi" / "english" / "eng" / etc.
    ===================================================================== */
 const LANG_LABELS = {
   hindi: "Hindi Dub",
@@ -172,7 +156,12 @@ const LANG_LABELS = {
   sub: "Subbed"
 };
 
-// Language token used inside bracket / trailing match
+const LANG_SHORT = {
+  hindi: "Hindi",
+  english: "Eng",
+  sub: "Sub"
+};
+
 const _LANG_TOKEN =
   "(?:hindi|english|eng|hin)\\s*(?:dub|sub|subbed|dubbed)?" +
   "|(?:subbed|dubbed|sub|dub)";
@@ -193,7 +182,6 @@ const _LANG_TRAIL_RE = new RegExp(
 function detectLanguage(video) {
   if (!video) return null;
 
-  // 1. Explicit column (best signal)
   const explicit = String(
     video.language || video.lang || video.dub || video.audio || ""
   ).toLowerCase().trim();
@@ -204,15 +192,12 @@ function detectLanguage(video) {
     return explicit;
   }
 
-  // 2. Text markers in series_title / title (bracketed, dash, trailing)
   const src = String(video.series_title || video.title || "").toLowerCase();
 
-  // Bracketed: [Hindi Dub], [Eng Dub], (English Sub), etc.
   if (/[\[\(]\s*(?:hindi|hin)\b/.test(src)) return "hindi";
   if (/[\[\(]\s*(?:english|eng)\b/.test(src)) return "english";
   if (/[\[\(]\s*(?:subbed|sub)\b/.test(src)) return "sub";
 
-  // Trailing "Hindi Dub" / "English Sub" / "Hindi" / "Eng Dub"
   if (/(?:\s+[-–—]\s*|\s+)(?:hindi|hin)(?:\s*(?:dub|sub|subbed|dubbed))?\s*$/i.test(src))
     return "hindi";
   if (/(?:\s+[-–—]\s*|\s+)(?:english|eng)(?:\s*(?:dub|sub|subbed|dubbed))?\s*$/i.test(src))
@@ -236,6 +221,9 @@ function getBaseTitle(video) {
 
 function getLanguageLabel(lang) {
   return LANG_LABELS[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "");
+}
+function getLanguageShort(lang) {
+  return LANG_SHORT[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "");
 }
 
 /* =====================================================================
@@ -391,7 +379,7 @@ window.addEventListener("resize", () => {
 });
 
 /* =====================================================================
-   ANIMEPLAYER v4
+   ANIMEPLAYER
    ===================================================================== */
 (function () {
 "use strict";
@@ -432,15 +420,6 @@ function toast(msg) {
   t.classList.add("on");
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove("on"), 2200);
-}
-function mimeFor(url) {
-  let p = "";
-  try { p = new URL(url).pathname.toLowerCase(); } catch (_) {}
-  if (p.endsWith(".m3u8")) return "application/x-mpegURL";
-  if (p.endsWith(".mpd"))  return "application/dash+xml";
-  if (p.endsWith(".webm")) return "video/webm";
-  if (/\.(ogv|ogg)$/.test(p)) return "video/ogg";
-  return "video/mp4";
 }
 function setLoad(pct, sub) {
   const bar = $("#loadBar");
@@ -530,6 +509,13 @@ function ensureControls(host) {
       '</button>' +
       '<span class="time"><span id="tCur">0:00</span><span class="sep">/</span><span id="tDur">0:00</span></span>' +
       '<div style="flex:1"></div>' +
+      '<div class="lang-wrap" id="langWrap">' +
+        '<button class="lang-btn" id="btnLang" type="button" aria-label="Language">' +
+          '<span id="btnLangLabel">Eng</span>' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' +
+        '</button>' +
+        '<div class="lang-menu" id="langMenu"></div>' +
+      '</div>' +
       '<button class="spd" id="btnSpeed" aria-label="Playback speed">1x</button>' +
       '<button class="cbtn" id="btnPip" aria-label="Picture in picture">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="12" y="12" width="7" height="6" rx="1.2" fill="currentColor" stroke="none"/></svg>' +
@@ -680,7 +666,7 @@ function wireVideo(vid, link, meta, options) {
 
   let lastTapTs = 0, lastTapRegion = -1;
   add(host, "pointerdown", (e) => {
-    if (e.target.closest(".ctrl, .bigplay")) return;
+    if (e.target.closest(".ctrl, .bigplay, .lang-menu, .lang-btn")) return;
     const rect = host.getBoundingClientRect();
     if (!rect.width) return;
     const relX = (e.clientX - rect.left) / rect.width;
@@ -1056,6 +1042,7 @@ function startMainPlayer(playerEl, videoData) {
     }
   });
   setupAutoPiP(playerEl);
+  renderLanguageSelector();
 }
 
 let switching = false;
@@ -1191,38 +1178,67 @@ function updatePrevNextButtons() {
   }
 }
 
-/* ---------- language UI ---------- */
+/* ---------- language UI (player control bar single button + menu) ---------- */
 function renderLanguageSelector() {
-  const container = document.getElementById("languageSelector");
-  if (!container) return;
+  const wrap = document.getElementById("langWrap");
+  const btnLabel = document.getElementById("btnLangLabel");
+  const menu = document.getElementById("langMenu");
+  if (!wrap || !menu) return;
 
   const langs = Object.keys(LANGUAGE_GROUPS).filter(
     (k) => k !== "default" && Array.isArray(LANGUAGE_GROUPS[k]) && LANGUAGE_GROUPS[k].length > 0
   );
 
   if (langs.length < 2) {
-    container.classList.add("hidden");
-    container.innerHTML = "";
+    wrap.classList.remove("on");
+    menu.classList.remove("open");
+    menu.innerHTML = "";
     return;
   }
 
-  container.classList.remove("hidden");
+  wrap.classList.add("on");
+  if (btnLabel) btnLabel.textContent = getLanguageShort(CURRENT_LANGUAGE);
+
   const frag = document.createDocumentFragment();
-
   langs.forEach((lang) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
+    const opt = document.createElement("button");
+    opt.type = "button";
     const isActive = lang === CURRENT_LANGUAGE;
-    btn.className = isActive
-      ? "px-3 py-1.5 rounded-lg bg-accent text-black font-bold text-xs shadow-[0_0_12px_rgba(245,176,65,0.35)] transition-all cursor-pointer"
-      : "px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover border border-white/10 text-gray-200 font-semibold text-xs transition-all cursor-pointer";
-    btn.textContent = getLanguageLabel(lang);
-    btn.dataset.lang = lang;
-    btn.addEventListener("click", () => switchLanguage(lang));
-    frag.appendChild(btn);
+    opt.className = "lang-opt" + (isActive ? " active" : "");
+    opt.innerHTML =
+      "<span>" + getLanguageLabel(lang) + "</span>" +
+      '<span class="dot"></span>';
+    opt.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      menu.classList.remove("open");
+      switchLanguage(lang);
+    });
+    frag.appendChild(opt);
   });
+  menu.replaceChildren(frag);
+}
 
-  container.replaceChildren(frag);
+function setupLanguageMenuEvents() {
+  if (setupLanguageMenuEvents._done) return;
+  setupLanguageMenuEvents._done = true;
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("#btnLang");
+    const menu = document.getElementById("langMenu");
+    const wrap = document.getElementById("langWrap");
+    if (!menu || !wrap) return;
+
+    if (btn) {
+      e.preventDefault();
+      e.stopPropagation();
+      menu.classList.toggle("open");
+      return;
+    }
+    if (!wrap.contains(e.target)) {
+      menu.classList.remove("open");
+    }
+  });
 }
 
 function applyLanguageView(lang) {
@@ -1438,7 +1454,7 @@ async function loadEpisodes() {
       } catch (_) {}
     }
 
-    // Strategy 3: exact series_title fallback
+    // Strategy 3: exact match fallback
     if (!allVideos.length) {
       try {
         const params = new URLSearchParams();
@@ -1471,7 +1487,6 @@ async function loadEpisodes() {
     }
     LANGUAGE_GROUPS = groups;
 
-    // Pick starting language group (current video's detected language wins)
     let currentGroupKey;
     if (currentLang && groups[currentLang]) currentGroupKey = currentLang;
     else if (groups["default"]) currentGroupKey = "default";
@@ -1839,6 +1854,7 @@ async function loadComments() {
    ===================================================================== */
 async function initPage() {
   setupBackToHome();
+  setupLanguageMenuEvents();
 
   try {
     await loadVideo();
