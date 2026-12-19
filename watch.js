@@ -1,11 +1,12 @@
 /* =====================================================================
-   AnimeHub — watch.js v4 (Mobile-first, fast, unmuted autoplay)
+   AnimeHub — watch.js v5 (Language-aware + Mobile-first, fast)
    - Supabase data
    - IMA preroll ads (autoplay-safe, timeout fallback)
    - AnimePlayer: inline, silent double-tap skip, touch-first
    - Unmuted autoplay → muted fallback + "Tap for sound" chip
    - Auto-next episode on end (with prefetch)
    - Fast episode switching (no full reload, <video> reuse)
+   - Hindi Dub / English Dub language selector
    - "More Like This" section auto-created if missing
    - Loader stays until real playback starts
    ===================================================================== */
@@ -27,6 +28,8 @@ let videoId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
 let CURRENT_VIDEO = null;
 let EPISODES = [];
 let SHOW_EPISODE_NAMES = false;
+let LANGUAGE_GROUPS = {};
+let CURRENT_LANGUAGE = null;
 
 let activePiPVideo = null;
 let pipListenersAttached = false;
@@ -148,6 +151,46 @@ function writeEpisodeCache(seriesTitle, data) {
       JSON.stringify({ ts: Date.now(), data })
     );
   } catch (_) {}
+}
+
+/* ---------- language detection helpers ---------- */
+const LANG_LABELS = {
+  hindi: "Hindi Dub",
+  english: "English Dub",
+  sub: "Subbed"
+};
+
+function detectLanguage(video) {
+  if (!video) return null;
+  const explicit = String(
+    video.language || video.lang || video.dub || video.audio || ""
+  ).toLowerCase().trim();
+
+  if (explicit) {
+    if (/hindi|hin\b|हिंदी/.test(explicit)) return "hindi";
+    if (/english|eng\b/.test(explicit)) return "english";
+    return explicit;
+  }
+
+  const src = String(video.series_title || video.title || "").toLowerCase();
+  if (/hindi|हिंदी/.test(src)) return "hindi";
+  if (/english|eng\b/.test(src)) return "english";
+  return null;
+}
+
+function getBaseTitle(video) {
+  const raw = String(video?.series_title || video?.title || "").trim();
+  if (!raw) return "";
+  return raw
+    .replace(/\s*[\(\[]\s*(hindi|english|eng|hindi\s*dub|english\s*dub|hindi\s*sub|english\s*sub|subbed|dubbed|sub|dub)\s*[\)\]]\s*/gi, " ")
+    .replace(/\s*[-–—]\s*(hindi|english|eng|subbed|dubbed|sub|dub)(\s*(dub|sub))?\s*$/gi, " ")
+    .replace(/\s+(hindi|english|eng|hindi\s*dub|english\s*dub|subbed|dubbed|sub|dub)(\s*(dub|sub))?\s*$/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getLanguageLabel(lang) {
+  return LANG_LABELS[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "");
 }
 
 /* =====================================================================
@@ -983,6 +1026,7 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     saveLastPos(CURRENT_VIDEO.id, curVid.currentTime);
   }
 
+  const prevBaseTitle = getBaseTitle(CURRENT_VIDEO);
   let ep = EPISODES.find((e) => e.id == newId);
 
   try {
@@ -1014,19 +1058,12 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
 
     const seriesHeadingEl = document.getElementById("seriesHeading");
     if (seriesHeadingEl) seriesHeadingEl.innerText = seriesName;
-    const episodeSubheadingEl = document.getElementById("episodeSubheading");
-    if (episodeSubheadingEl)
-      episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
 
     const badge = document.getElementById("vbadge");
     if (badge) { badge.textContent = `EP${epNum}`; badge.classList.remove("hidden"); }
 
     const commentHeader = document.getElementById("commentHeaderLabel");
     if (commentHeader) commentHeader.innerText = `Episode ${epNum} Comments`;
-
-    updateActiveEpisodeButton(Number(ep.id));
-    updateEpisodeSelect(Number(ep.id));
-    updatePrevNextButtons();
 
     incrementViews().catch(() => {});
     const viewsEl = document.getElementById("vmeta");
@@ -1039,6 +1076,17 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
         </svg>
         <span>${currentViews.toLocaleString()}</span>
       `;
+    }
+
+    const newBaseTitle = getBaseTitle(ep);
+    if (prevBaseTitle && newBaseTitle && prevBaseTitle.toLowerCase() !== newBaseTitle.toLowerCase()) {
+      // Different series → rebuild language groups
+      await loadEpisodes();
+    } else {
+      updateActiveEpisodeButton(Number(ep.id));
+      updateEpisodeSelect(Number(ep.id));
+      updatePrevNextButtons();
+      renderLanguageSelector();
     }
 
     startMainPlayer(playerEl, CURRENT_VIDEO);
@@ -1096,15 +1144,107 @@ function updatePrevNextButtons() {
   }
 }
 
+/* ---------- language UI ---------- */
+function renderLanguageSelector() {
+  const container = document.getElementById("languageSelector");
+  if (!container) return;
+
+  const langs = Object.keys(LANGUAGE_GROUPS).filter(
+    (k) => k !== "default" && Array.isArray(LANGUAGE_GROUPS[k]) && LANGUAGE_GROUPS[k].length > 0
+  );
+
+  if (langs.length < 2) {
+    container.classList.add("hidden");
+    container.innerHTML = "";
+    return;
+  }
+
+  container.classList.remove("hidden");
+  const frag = document.createDocumentFragment();
+
+  langs.forEach((lang) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isActive = lang === CURRENT_LANGUAGE;
+    btn.className = isActive
+      ? "px-3 py-1.5 rounded-lg bg-accent text-black font-bold text-xs shadow-[0_0_12px_rgba(245,176,65,0.35)] transition-all cursor-pointer"
+      : "px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover border border-white/10 text-gray-200 font-semibold text-xs transition-all cursor-pointer";
+    btn.textContent = getLanguageLabel(lang);
+    btn.dataset.lang = lang;
+    btn.addEventListener("click", () => switchLanguage(lang));
+    frag.appendChild(btn);
+  });
+
+  container.replaceChildren(frag);
+}
+
+function applyLanguageView(lang) {
+  CURRENT_LANGUAGE = lang;
+  const eps = (LANGUAGE_GROUPS[lang] || []).map((e) => ({ ...e }));
+  EPISODES = eps.length ? eps : [CURRENT_VIDEO];
+
+  const curEp = EPISODES.find((e) => e.id == videoId);
+  if (curEp && !curEp.video_link && CURRENT_VIDEO.video_link) {
+    curEp.video_link = CURRENT_VIDEO.video_link;
+  }
+
+  const select = document.getElementById("episodeSelect");
+  if (select) {
+    const frag = document.createDocumentFragment();
+    EPISODES.forEach((episode, idx) => {
+      const option = document.createElement("option");
+      const epNum = episode.episode_number || idx + 1;
+      option.value = episode.id;
+      option.textContent = `Episode ${epNum}`;
+      if (episode.id == videoId) option.selected = true;
+      frag.appendChild(option);
+    });
+    select.replaceChildren(frag);
+    select.onchange = () => switchToEpisode(Number(select.value), { autoPlay: true });
+  }
+
+  renderEpisodeGrid();
+  updatePrevNextButtons();
+
+  const countEl = document.getElementById("episodeCount");
+  if (countEl) countEl.innerText = `${EPISODES.length} aired`;
+
+  renderLanguageSelector();
+}
+
+function switchLanguage(newLang) {
+  if (!newLang || newLang === CURRENT_LANGUAGE) return;
+  const group = LANGUAGE_GROUPS[newLang];
+  if (!Array.isArray(group) || !group.length) {
+    AnimePlayer.toast("Not available in this language");
+    return;
+  }
+
+  const curEpNum = Number(CURRENT_VIDEO?.episode_number || 1);
+  let targetEp = group.find((e) => Number(e.episode_number) === curEpNum);
+  if (!targetEp) {
+    targetEp = group[0];
+    AnimePlayer.toast(`Ep ${curEpNum} not in ${getLanguageLabel(newLang)}, starting Ep 1`);
+  }
+  if (!targetEp) return;
+
+  applyLanguageView(newLang);
+
+  if (targetEp.id != videoId) {
+    switchToEpisode(targetEp.id, { autoPlay: true });
+  } else {
+    updateActiveEpisodeButton(videoId);
+    updateEpisodeSelect(videoId);
+    updatePrevNextButtons();
+  }
+}
+
 async function loadVideo() {
   const playerEl = document.getElementById("player");
   const seriesHeadingEl = document.getElementById("seriesHeading");
-  const episodeSubheadingEl = document.getElementById("episodeSubheading");
 
   if (!videoId) {
     seriesHeadingEl.innerText = "No Video Selected";
-    episodeSubheadingEl.innerText = "Choose a series or episode from the home page.";
-    episodeSubheadingEl.classList.remove("hidden");
     AnimePlayer.showError("No video selected", "Choose a series or episode from the home page.");
     return;
   }
@@ -1115,8 +1255,6 @@ async function loadVideo() {
 
     if (!data.length) {
       seriesHeadingEl.innerText = "Video Not Found";
-      episodeSubheadingEl.innerText = "This episode may have been removed.";
-      episodeSubheadingEl.classList.remove("hidden");
       AnimePlayer.showError(
         "Video not found",
         "This episode may have been removed or the link is broken."
@@ -1129,13 +1267,9 @@ async function loadVideo() {
 
     const epNum = CURRENT_VIDEO.episode_number || 1;
     const seriesName = CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "AnimeHub";
-    const epTitle = CURRENT_VIDEO.title || `Episode ${epNum}`;
-
     document.title = `${seriesName} — Episode ${epNum} | AnimeHub`;
 
     seriesHeadingEl.innerText = seriesName;
-    episodeSubheadingEl.innerText = `Episode ${epNum}: ${epTitle}`;
-    episodeSubheadingEl.classList.remove("hidden");
 
     const badge = document.getElementById("vbadge");
     if (badge) { badge.textContent = `EP${epNum}`; badge.classList.remove("hidden"); }
@@ -1224,72 +1358,83 @@ function renderEpisodeGrid() {
 }
 
 async function loadEpisodes() {
-  const select = document.getElementById("episodeSelect");
-  const previousButton = document.getElementById("prevEpisode");
-  const nextButton = document.getElementById("nextEpisode");
-
   try {
     const seriesTitle = CURRENT_VIDEO.series_title || null;
-    let episodes = readEpisodeCache(seriesTitle);
+    const baseTitle = getBaseTitle(CURRENT_VIDEO);
+    const currentLang = detectLanguage(CURRENT_VIDEO);
 
-    if (!episodes) {
-      let query;
-      if (seriesTitle) {
+    let allVideos = [];
+
+    // Strategy 1: ilike on base title WITH language column
+    if (baseTitle) {
+      try {
         const params = new URLSearchParams();
-        params.set("select", "id,title,episode_number,views,thumbnail,created_at");
-        params.set("series_title", `eq.${seriesTitle}`);
+        params.set("select", "id,title,series_title,episode_number,views,thumbnail,created_at,language");
+        params.set("series_title", `ilike.*${baseTitle.replace(/[\\*%_]/g, "\\$&")}*`);
         params.set("order", "episode_number.asc.nullslast,created_at.asc");
-        query = "videos?" + params.toString();
-      } else {
-        query = `videos?id=eq.${videoId}&select=id,title,episode_number,views,thumbnail,created_at`;
-      }
-      const res = await supabaseFetch(query);
-      episodes = await res.json();
-      if (seriesTitle) writeEpisodeCache(seriesTitle, episodes);
+        const res = await supabaseFetch("videos?" + params.toString());
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) allVideos = data;
+      } catch (_) {}
     }
 
-    EPISODES = episodes.length ? episodes : [CURRENT_VIDEO];
-
-    const curEp = EPISODES.find((e) => e.id == videoId);
-    if (curEp && !curEp.video_link && CURRENT_VIDEO.video_link) {
-      curEp.video_link = CURRENT_VIDEO.video_link;
+    // Strategy 2: ilike WITHOUT language column
+    if (!allVideos.length && baseTitle) {
+      try {
+        const params = new URLSearchParams();
+        params.set("select", "id,title,series_title,episode_number,views,thumbnail,created_at");
+        params.set("series_title", `ilike.*${baseTitle.replace(/[\\*%_]/g, "\\$&")}*`);
+        params.set("order", "episode_number.asc.nullslast,created_at.asc");
+        const res = await supabaseFetch("videos?" + params.toString());
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) allVideos = data;
+      } catch (_) {}
     }
 
-    if (select) {
-      const frag = document.createDocumentFragment();
-      EPISODES.forEach((episode, idx) => {
-        const option = document.createElement("option");
-        const epNum = episode.episode_number || idx + 1;
-        option.value = episode.id;
-        option.textContent = `Episode ${epNum}`;
-        if (episode.id == videoId) option.selected = true;
-        frag.appendChild(option);
-      });
-      select.replaceChildren(frag);
-      select.onchange = () => switchToEpisode(Number(select.value), { autoPlay: true });
+    // Strategy 3: exact match fallback
+    if (!allVideos.length) {
+      try {
+        const params = new URLSearchParams();
+        params.set("select", "id,title,series_title,episode_number,views,thumbnail,created_at");
+        if (seriesTitle) {
+          params.set("series_title", `eq.${seriesTitle}`);
+        } else {
+          params.set("id", `eq.${videoId}`);
+        }
+        params.set("order", "episode_number.asc.nullslast,created_at.asc");
+        const res = await supabaseFetch("videos?" + params.toString());
+        const data = await res.json();
+        if (Array.isArray(data)) allVideos = data;
+      } catch (_) {}
     }
 
-    renderEpisodeGrid();
-
-    const currentIndex = getCurrentIndex();
-    const countEl = document.getElementById("episodeCount");
-    if (countEl) countEl.innerText = `${EPISODES.length} aired`;
-
-    if (previousButton) {
-      previousButton.disabled = currentIndex <= 0;
-      previousButton.onclick = () => {
-        if (currentIndex > 0) switchToEpisode(EPISODES[currentIndex - 1].id, { autoPlay: true });
-      };
+    // Filter to exact base-title match
+    if (baseTitle && allVideos.length) {
+      const btLower = baseTitle.toLowerCase();
+      const filtered = allVideos.filter((v) => getBaseTitle(v).toLowerCase() === btLower);
+      if (filtered.length) allVideos = filtered;
     }
-    if (nextButton) {
-      nextButton.disabled = currentIndex === -1 || currentIndex >= EPISODES.length - 1;
-      nextButton.onclick = () => {
-        if (currentIndex < EPISODES.length - 1)
-          switchToEpisode(EPISODES[currentIndex + 1].id, { autoPlay: true });
-      };
+
+    // Group by language
+    const groups = {};
+    for (const v of allVideos) {
+      const lang = detectLanguage(v) || "default";
+      if (!groups[lang]) groups[lang] = [];
+      groups[lang].push(v);
     }
+    LANGUAGE_GROUPS = groups;
+
+    let currentGroupKey;
+    if (currentLang && groups[currentLang]) currentGroupKey = currentLang;
+    else if (groups["default"]) currentGroupKey = "default";
+    else currentGroupKey = Object.keys(groups)[0] || "default";
+
+    CURRENT_LANGUAGE = currentGroupKey;
+    applyLanguageView(currentGroupKey);
   } catch (error) {
     console.error("Episode loading error:", error);
+    LANGUAGE_GROUPS = { default: [CURRENT_VIDEO] };
+    applyLanguageView("default");
   }
 }
 
@@ -1381,20 +1526,20 @@ async function loadRecommended() {
     }
 
     const currentSeriesKey = CURRENT_VIDEO
-      ? String(CURRENT_VIDEO.series_title || CURRENT_VIDEO.title || "").trim().toLowerCase()
+      ? getBaseTitle(CURRENT_VIDEO).toLowerCase()
       : "";
 
     const groups = new Map();
     for (const video of data) {
-      const rawName = String(video.series_title || video.title || "").trim();
-      if (!rawName) continue;
-      const key = rawName.toLowerCase();
+      const baseName = getBaseTitle(video);
+      if (!baseName) continue;
+      const key = baseName.toLowerCase();
       if (currentSeriesKey && key === currentSeriesKey) continue;
 
-      let g = groups.get(rawName);
+      let g = groups.get(baseName);
       if (!g) {
-        g = { name: rawName, episodes: [], totalViews: 0 };
-        groups.set(rawName, g);
+        g = { name: baseName, episodes: [], totalViews: 0 };
+        groups.set(baseName, g);
       }
       g.episodes.push(video);
       g.totalViews += Number(video.views || 0);
@@ -1420,7 +1565,6 @@ async function loadRecommended() {
         series.episodes.find((ep) => Number(ep.episode_number) === 1) || series.episodes[0];
       if (!firstEpisode) return;
 
-      // More Like This me Episode 2 ka thumbnail use hoga
       const secondEpisode =
         series.episodes.find((ep) => Number(ep.episode_number) === 2) ||
         series.episodes[1] ||
