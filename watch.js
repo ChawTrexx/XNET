@@ -1,8 +1,9 @@
 /* =====================================================================
-   AnimeHub — watch.js v7 (Player-bar language switcher)
+   AnimeHub — watch.js v8 (Ad sound fix + Player-bar language switcher)
    - Single button inside controls: Hindi / Eng
    - Dropdown menu with Hindi Dub / English Dub
    - Supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, etc.
+   - IMA preroll ads now play WITH sound (+ tap-to-unmute fallback)
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -251,13 +252,48 @@ function ensureImaVideo(containerEl) {
     video = document.createElement("video");
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    video.muted = false;
+    video.muted = false;              /* ✅ FIX: ad ke sound ko allow karo */
     video.controls = false;
     video.style.cssText =
       "width:100%;height:100%;object-fit:contain;background:#000;";
     containerEl.appendChild(video);
   }
   return video;
+}
+
+/* ✅ Naya helper: agar browser autoplay mute kar de to "Tap for sound" button */
+function showAdUnmuteBtn(containerEl, videoEl) {
+  if (!containerEl || containerEl.querySelector(".ad-unmute")) return;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "ad-unmute";
+  btn.style.cssText =
+    "position:absolute;bottom:16px;right:16px;z-index:30;" +
+    "padding:8px 14px;border-radius:9999px;background:rgba(0,0,0,0.85);" +
+    "color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,0.25);" +
+    "box-shadow:0 4px 16px rgba(0,0,0,0.4);display:flex;align-items:center;gap:6px;" +
+    "cursor:pointer;-webkit-tap-highlight-color:transparent;";
+  btn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>' +
+    "<span>Tap for sound</span>";
+
+  const handler = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      videoEl.muted = false;
+      videoEl.volume = 1;
+      const p = videoEl.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
+    btn.remove();
+  };
+  btn.addEventListener("click", handler);
+  btn.addEventListener("touchstart", handler, { passive: false });
+  containerEl.appendChild(btn);
 }
 
 function finishImaAd(containerEl) {
@@ -267,6 +303,7 @@ function finishImaAd(containerEl) {
   imaAdTimeout = null;
 
   if (containerEl) {
+    containerEl.querySelector(".ad-unmute")?.remove();     /* ✅ cleanup */
     containerEl.classList.add("hidden");
     const adVideo = containerEl.querySelector("video");
     if (adVideo) {
@@ -305,9 +342,26 @@ function initImaSdkOnce(containerEl) {
       imaAdsManager.addEventListener(AdError.AD_ERROR, endAd);
       imaAdsManager.addEventListener(AdEvent.ALL_ADS_COMPLETED, endAd);
       imaAdsManager.addEventListener(AdEvent.USER_CLOSE, endAd);
+
+      /* ✅ STARTED: sound force karo + fallback button dikhao */
       imaAdsManager.addEventListener(AdEvent.STARTED, () => {
         clearTimeout(imaAdTimeout);
         imaAdTimeout = null;
+
+        try {
+          if (videoEl.muted) {
+            videoEl.muted = false;
+            videoEl.volume = 1;
+            const p = videoEl.play();
+            if (p && p.catch) p.catch(() => {});
+          }
+        } catch (_) {}
+
+        setTimeout(() => {
+          if (!imaFinished && videoEl.muted) {
+            showAdUnmuteBtn(containerEl, videoEl);
+          }
+        }, 250);
       });
 
       try {
