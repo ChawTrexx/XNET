@@ -251,7 +251,7 @@ function ensureImaVideo(containerEl) {
     video = document.createElement("video");
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    video.muted = true;
+    video.muted = false;
     video.controls = false;
     video.style.cssText =
       "width:100%;height:100%;object-fit:contain;background:#000;";
