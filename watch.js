@@ -1,9 +1,10 @@
 /* =====================================================================
-   AnimeHub — watch.js v8 (Ads with sound + Player-bar language switcher)
-   - Single button inside controls: Hindi / Eng
-   - Dropdown menu with Hindi Dub / English Dub
-   - Supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, etc.
-   - IMA preroll ads now play WITH SOUND (muted fallback + tap-for-sound chip)
+   AnimeHub — watch.js v9 (Robust Language Switcher for ALL videos)
+   - Single button inside controls: Hindi / Eng / Sub / Default
+   - Dropdown menu with all available languages
+   - Supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, Anime suffix,
+     Season 03 / (Season 3) / S03 variations, etc.
+   - IMA preroll ads play WITH SOUND (muted fallback + tap-for-sound chip)
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
@@ -149,36 +150,26 @@ function writeEpisodeCache(seriesTitle, data) {
 }
 
 /* =====================================================================
-   LANGUAGE DETECTION
+   LANGUAGE DETECTION & CANONICAL TITLE MATCHING
    ===================================================================== */
 const LANG_LABELS = {
   hindi: "Hindi Dub",
   english: "English Dub",
-  sub: "Subbed"
+  sub: "Subbed",
+  default: "Original / Default"
 };
 
 const LANG_SHORT = {
   hindi: "Hindi",
   english: "Eng",
-  sub: "Sub"
+  sub: "Sub",
+  default: "Default"
 };
 
-const _LANG_TOKEN =
-  "(?:hindi|english|eng|hin)\\s*(?:dub|sub|subbed|dubbed)?" +
-  "|(?:subbed|dubbed|sub|dub)";
-
-const _LANG_BRACKET_RE = new RegExp(
-  `[\\[\\(]\\s*(?:${_LANG_TOKEN})\\s*[\\]\\)]`,
-  "gi"
-);
-const _LANG_DASH_RE = new RegExp(
-  `\\s*[-–—]\\s*(?:${_LANG_TOKEN})\\s*$`,
-  "i"
-);
-const _LANG_TRAIL_RE = new RegExp(
-  `\\s+(?:${_LANG_TOKEN})\\s*$`,
-  "i"
-);
+const _LANG_BRACKET_RE = /[\[\(][^\]\)]*?(?:hindi|english|eng|hin|dub|dubbed|sub|subbed)[^\]\)]*?[\]\)]/gi;
+const _LANG_DASH_RE = /(?:^|\s+)[-–—]\s*(?:hindi|english|eng|hin|dub|dubbed|sub|subbed)(?:\s*(?:dub|dubbed|sub|subbed))?\s*$/i;
+const _LANG_TRAIL_RE = /(?:^|\s+)(?:hindi|english|eng|hin)(?:\s*(?:dub|dubbed|sub|subbed))?\s*$/i;
+const _LANG_DUB_TRAIL_RE = /(?:^|\s+)(?:subbed|sub|dubbed|dub)\s*$/i;
 
 function detectLanguage(video) {
   if (!video) return null;
@@ -186,49 +177,148 @@ function detectLanguage(video) {
   const explicit = String(
     video.language || video.lang || video.dub || video.audio || ""
   ).toLowerCase().trim();
+
   if (explicit) {
-    if (/hindi|hin\b|हिंदी/.test(explicit)) return "hindi";
-    if (/english|eng\b/.test(explicit)) return "english";
-    if (/sub\b|subbed/.test(explicit)) return "sub";
-    return explicit;
+    const hasSub = /\b(?:sub|subbed|subtitle|subtitles)\b/.test(explicit);
+    const hasDub = /\b(?:dub|dubbed)\b/.test(explicit);
+    const hasHindi = /(?:hindi|hin\b|हिंदी)/.test(explicit);
+    const hasEng = /(?:english|eng\b)/.test(explicit);
+
+    if (hasSub && !hasDub && !hasHindi) return "sub";
+    if (hasHindi) return "hindi";
+    if (hasEng) return hasSub && !hasDub ? "sub" : "english";
+    if (hasSub) return "sub";
+    return explicit.replace(/\s+/g, "_");
   }
 
   const src = String(video.series_title || video.title || "").toLowerCase();
 
-  if (/[\[\(]\s*(?:hindi|hin)\b/.test(src)) return "hindi";
-  if (/[\[\(]\s*(?:english|eng)\b/.test(src)) return "english";
-  if (/[\[\(]\s*(?:subbed|sub)\b/.test(src)) return "sub";
+  // 1) Check bracket/parenthesis tags first
+  const bracketMatches = src.match(/[\[\(][^\]\)]*[\]\)]/g) || [];
+  for (const bm of bracketMatches) {
+    const hasSub = /\b(?:sub|subbed)\b/.test(bm);
+    const hasDub = /\b(?:dub|dubbed)\b/.test(bm);
+    const hasHindi = /(?:hindi|hin\b|हिंदी)/.test(bm);
+    const hasEng = /(?:english|eng\b)/.test(bm);
 
-  if (/(?:\s+[-–—]\s*|\s+)(?:hindi|hin)(?:\s*(?:dub|sub|subbed|dubbed))?\s*$/i.test(src))
+    if (hasSub && !hasDub && !hasHindi) return "sub";
+    if (hasHindi) return "hindi";
+    if (hasEng) return (hasSub && !hasDub) ? "sub" : "english";
+    if (hasSub) return "sub";
+    if (hasDub) return "english";
+  }
+
+  // 2) Check trailing / dash tags
+  if (/(?:\s+[-–—]\s*|\s+)(?:hindi|hin)(?:\s*(?:dub|dubbed|sub|subbed))?\s*$/i.test(src))
     return "hindi";
-  if (/(?:\s+[-–—]\s*|\s+)(?:english|eng)(?:\s*(?:dub|sub|subbed|dubbed))?\s*$/i.test(src))
+  if (/(?:\s+[-–—]\s*|\s+)(?:english|eng)(?:\s*(?:dub|dubbed|sub|subbed))?\s*$/i.test(src))
     return "english";
   if (/(?:\s+[-–—]\s*|\s+)(?:subbed|sub)\s*$/i.test(src)) return "sub";
 
   return null;
 }
 
-function getBaseTitle(video) {
-  const raw = String(video?.series_title || video?.title || "").trim();
-  if (!raw) return "";
+function stripLanguageTags(raw) {
+  let s = String(raw || "").trim();
+  if (!s) return "";
 
-  return raw
-    .replace(_LANG_BRACKET_RE, " ")
-    .replace(_LANG_DASH_RE, " ")
-    .replace(_LANG_TRAIL_RE, " ")
+  s = s.replace(_LANG_BRACKET_RE, " ");
+  s = s.replace(_LANG_DASH_RE, " ");
+  s = s.replace(_LANG_TRAIL_RE, " ");
+  s = s.replace(_LANG_DUB_TRAIL_RE, " ");
+  s = s.replace(
+    /^\s*(?:hindi|english|eng|hin)(?:\s*(?:dub|dubbed|sub|subbed))?\s+/i,
+    " "
+  );
+
+  return s.replace(/\s+/g, " ").trim();
+}
+
+function getBaseTitle(video) {
+  return stripLanguageTags(video?.series_title || video?.title || "");
+}
+
+/**
+ * Canonical key used to match Hindi/Eng/Sub versions of the SAME series/season.
+ * Normalizes:
+ *  - Language tags
+ *  - Trailing/leading "Anime"
+ *  - Season 03 / (Season 3) / S03 / S3  -> "season 3"
+ *  - Punctuation & extra spaces
+ */
+function getSeriesKey(video) {
+  let s = stripLanguageTags(video?.series_title || video?.title || "");
+  if (!s) return "";
+
+  // Remove trailing/leading standalone "Anime" suffix (common in "[Eng Dubbed] Anime")
+  s = s.replace(/(?:^|\s)anime\s*$/i, " ").replace(/^\s*anime(?:\s|$)/i, " ");
+
+  // Normalize season notations
+  s = s.replace(/\bseason\s*0*(\d+)\b/gi, "season $1");
+  s = s.replace(/\bs0*(\d+)\b/gi, "season $1");
+
+  // Lowercase, strip punctuation, remove stray language tokens
+  s = s.toLowerCase()
+    .replace(/[^a-z0-9\u0900-\u097F]+/gi, " ")
+    .replace(/\b(?:hindi|english|eng|hin|dubbed|dub|subbed|sub)\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+  return s;
+}
+
+function getSearchTerms(video) {
+  const clean = stripLanguageTags(video?.series_title || video?.title || "");
+  if (!clean) return [];
+
+  const terms = [];
+  const pushTerm = (t) => {
+    const val = String(t || "")
+      .replace(/[,()*%]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (val.length >= 3 && !terms.some((x) => x.toLowerCase() === val.toLowerCase())) {
+      terms.push(val);
+    }
+  };
+
+  // 1. Before Season marker
+  const beforeSeason = clean
+    .replace(/\s*[-–—]?\s*\(?\s*(?:season|series|s)\s*0*\d+\b.*$/i, "")
+    .trim();
+  if (beforeSeason && beforeSeason.length >= 3) pushTerm(beforeSeason);
+
+  // 2. Before colon / dash / open bracket
+  const beforePunct = clean.split(/\s*[:(\[-–—]\s*/)[0]?.trim();
+  if (beforePunct && beforePunct.length >= 3) pushTerm(beforePunct);
+
+  // 3. First 2-3 words
+  const words = clean
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean);
+  if (words.length >= 2) pushTerm(words.slice(0, Math.min(3, words.length)).join(" "));
+  if (words.length >= 1) pushTerm(words[0]);
+
+  // 4. Full clean title
+  pushTerm(clean);
+
+  return terms;
 }
 
 function getLanguageLabel(lang) {
-  return LANG_LABELS[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "");
+  if (LANG_LABELS[lang]) return LANG_LABELS[lang];
+  return lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "";
 }
 function getLanguageShort(lang) {
-  return LANG_SHORT[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "");
+  if (LANG_SHORT[lang]) return LANG_SHORT[lang];
+  return lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "";
 }
 
 /* =====================================================================
-   IMA PREROLL ADS  (v8 — plays WITH SOUND)
+   IMA PREROLL ADS  (plays WITH SOUND)
    ===================================================================== */
 function getPlayerStageElement(playerEl) {
   return document.getElementById("playerStage") || playerEl?.parentElement || playerEl;
@@ -252,7 +342,7 @@ function ensureImaVideo(containerEl) {
     video = document.createElement("video");
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    video.muted = false;   // ✅ start UNMUTED so ads have sound
+    video.muted = false;
     video.volume = 1;
     video.controls = false;
     video.style.cssText =
@@ -262,7 +352,6 @@ function ensureImaVideo(containerEl) {
   return video;
 }
 
-/* --- "Tap for sound" chip (only shown if browser blocks unmuted autoplay) --- */
 function showAdUnmuteChip(containerEl, adVideo) {
   if (!containerEl || !adVideo) return;
   if (containerEl.querySelector(".ad-unmute-chip")) return;
@@ -349,7 +438,6 @@ function initImaSdkOnce(containerEl) {
       const AdError = google.ima.AdErrorEvent.Type;
       const AdEvent = google.ima.AdEvent.Type;
 
-      // If ad fails due to blocked unmuted autoplay → retry muted
       imaAdsManager.addEventListener(AdError.AD_ERROR, (e) => {
         try {
           const err = e?.getError?.();
@@ -373,7 +461,6 @@ function initImaSdkOnce(containerEl) {
         const adVideo = containerEl.querySelector("video");
         if (!adVideo) return;
 
-        // 1) Force sound ON
         try {
           adVideo.muted = false;
           adVideo.volume = 1;
@@ -381,7 +468,6 @@ function initImaSdkOnce(containerEl) {
           if (p && p.catch) p.catch(() => {});
         } catch (_) {}
 
-        // 2) If the browser still forced it muted, show the tap-for-sound chip
         setTimeout(() => {
           if (!adVideo.paused && adVideo.muted) {
             showAdUnmuteChip(containerEl, adVideo);
@@ -419,7 +505,6 @@ function playImaPreroll(playerEl, onDone, adTagUrl = IMA_AD_TAG_URL) {
   containerEl.classList.remove("hidden");
   initImaSdkOnce(containerEl);
 
-  // Make sure the ad <video> is unmuted & loud before IMA starts
   const videoEl = containerEl.querySelector("video");
   if (videoEl) {
     videoEl.muted = false;
@@ -1145,7 +1230,7 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
     saveLastPos(CURRENT_VIDEO.id, curVid.currentTime);
   }
 
-  const prevBaseTitle = getBaseTitle(CURRENT_VIDEO);
+  const prevKey = getSeriesKey(CURRENT_VIDEO);
   let ep = EPISODES.find((e) => e.id == newId);
 
   try {
@@ -1196,10 +1281,9 @@ async function switchToEpisode(newId, { autoPlay = true } = {}) {
       `;
     }
 
-    const newBaseTitle = getBaseTitle(ep);
+    const newKey = getSeriesKey(ep);
     const seriesChanged =
-      prevBaseTitle && newBaseTitle &&
-      prevBaseTitle.toLowerCase() !== newBaseTitle.toLowerCase();
+      prevKey && newKey && prevKey.toLowerCase() !== newKey.toLowerCase();
 
     if (seriesChanged) {
       await loadEpisodes();
@@ -1272,8 +1356,9 @@ function renderLanguageSelector() {
   const menu = document.getElementById("langMenu");
   if (!wrap || !menu) return;
 
+  // Include ALL languages including "default" (Original / Default)
   const langs = Object.keys(LANGUAGE_GROUPS).filter(
-    (k) => k !== "default" && Array.isArray(LANGUAGE_GROUPS[k]) && LANGUAGE_GROUPS[k].length > 0
+    (k) => Array.isArray(LANGUAGE_GROUPS[k]) && LANGUAGE_GROUPS[k].length > 0
   );
 
   if (langs.length < 2) {
@@ -1331,6 +1416,13 @@ function setupLanguageMenuEvents() {
 function applyLanguageView(lang) {
   CURRENT_LANGUAGE = lang;
   const eps = (LANGUAGE_GROUPS[lang] || []).map((e) => ({ ...e }));
+  eps.sort((a, b) => {
+    const na = Number(a.episode_number) || 999999;
+    const nb = Number(b.episode_number) || 999999;
+    if (na !== nb) return na - nb;
+    return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+  });
+
   EPISODES = eps.length ? eps : [CURRENT_VIDEO];
 
   const curEp = EPISODES.find((e) => e.id == videoId);
@@ -1370,8 +1462,12 @@ function switchLanguage(newLang) {
     return;
   }
 
-  const curEpNum = Number(CURRENT_VIDEO?.episode_number || 1);
+  const currentList = LANGUAGE_GROUPS[CURRENT_LANGUAGE] || [];
+  const curIdx = currentList.findIndex((e) => e.id == videoId);
+  const curEpNum = Number(CURRENT_VIDEO?.episode_number || 0) || (curIdx >= 0 ? curIdx + 1 : 1);
+
   let targetEp = group.find((e) => Number(e.episode_number) === curEpNum);
+  if (!targetEp && curIdx >= 0 && group[curIdx]) targetEp = group[curIdx];
   if (!targetEp) {
     targetEp = group[0];
     AnimePlayer.toast(`Ep ${curEpNum} not in ${getLanguageLabel(newLang)}, starting Ep 1`);
@@ -1507,74 +1603,136 @@ function renderEpisodeGrid() {
   grid.replaceChildren(frag);
 }
 
+/* ---------- Fetch helper for language/group search ---------- */
+async function fetchVideosByTerm(term) {
+  const safeTerm = String(term || "")
+    .replace(/[,()*%]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!safeTerm) return [];
+
+  const selectVariants = [
+    "id,title,series_title,episode_number,views,thumbnail,created_at,language",
+    "id,title,series_title,episode_number,views,thumbnail,created_at"
+  ];
+
+  for (const selectCols of selectVariants) {
+    // 1) Try OR on series_title + title
+    try {
+      const params = new URLSearchParams();
+      params.set("select", selectCols);
+      params.set("or", `(series_title.ilike.*${safeTerm}*,title.ilike.*${safeTerm}*)`);
+      params.set("order", "episode_number.asc.nullslast,created_at.asc");
+      params.set("limit", "500");
+      const res = await supabaseFetch("videos?" + params.toString());
+      const data = await res.json();
+      if (Array.isArray(data) && data.length) return data;
+    } catch (_) {}
+
+    // 2) Try series_title only
+    try {
+      const params = new URLSearchParams();
+      params.set("select", selectCols);
+      params.set("series_title", `ilike.*${safeTerm}*`);
+      params.set("order", "episode_number.asc.nullslast,created_at.asc");
+      params.set("limit", "500");
+      const res = await supabaseFetch("videos?" + params.toString());
+      const data = await res.json();
+      if (Array.isArray(data) && data.length) return data;
+    } catch (_) {}
+
+    // 3) Try title only
+    try {
+      const params = new URLSearchParams();
+      params.set("select", selectCols);
+      params.set("title", `ilike.*${safeTerm}*`);
+      params.set("order", "episode_number.asc.nullslast,created_at.asc");
+      params.set("limit", "500");
+      const res = await supabaseFetch("videos?" + params.toString());
+      const data = await res.json();
+      if (Array.isArray(data) && data.length) return data;
+    } catch (_) {}
+  }
+
+  return [];
+}
+
 async function loadEpisodes() {
   try {
-    const seriesTitle = CURRENT_VIDEO.series_title || null;
-    const baseTitle = getBaseTitle(CURRENT_VIDEO);
-    const currentLang = detectLanguage(CURRENT_VIDEO);
+    const currentKey = getSeriesKey(CURRENT_VIDEO);
+    const candidateMap = new Map();
 
-    let allVideos = [];
-
-    // Strategy 1: ilike on base title WITH language column
-    if (baseTitle) {
-      try {
-        const params = new URLSearchParams();
-        params.set("select", "id,title,series_title,episode_number,views,thumbnail,created_at,language");
-        params.set("series_title", `ilike.*${baseTitle.replace(/[\\*%_]/g, "\\$&")}*`);
-        params.set("order", "episode_number.asc.nullslast,created_at.asc");
-        const res = await supabaseFetch("videos?" + params.toString());
-        const data = await res.json();
-        if (Array.isArray(data) && data.length) allVideos = data;
-      } catch (_) {}
+    if (CURRENT_VIDEO?.id != null) {
+      candidateMap.set(String(CURRENT_VIDEO.id), CURRENT_VIDEO);
     }
 
-    // Strategy 2: ilike WITHOUT language column
-    if (!allVideos.length && baseTitle) {
-      try {
-        const params = new URLSearchParams();
-        params.set("select", "id,title,series_title,episode_number,views,thumbnail,created_at");
-        params.set("series_title", `ilike.*${baseTitle.replace(/[\\*%_]/g, "\\$&")}*`);
-        params.set("order", "episode_number.asc.nullslast,created_at.asc");
-        const res = await supabaseFetch("videos?" + params.toString());
-        const data = await res.json();
-        if (Array.isArray(data) && data.length) allVideos = data;
-      } catch (_) {}
+    const terms = getSearchTerms(CURRENT_VIDEO);
+
+    // Query with prioritized terms until we find >= 2 language groups
+    for (const term of terms) {
+      const rows = await fetchVideosByTerm(term);
+      for (const r of rows) {
+        if (r && r.id != null) candidateMap.set(String(r.id), r);
+      }
+
+      const nowCandidates = [...candidateMap.values()];
+      const nowMatched = currentKey
+        ? nowCandidates.filter((v) => getSeriesKey(v) === currentKey)
+        : nowCandidates;
+      const nowLangs = new Set(nowMatched.map((v) => detectLanguage(v) || "default"));
+      if (nowLangs.size >= 2) break;
     }
 
-    // Strategy 3: exact match fallback
-    if (!allVideos.length) {
-      try {
-        const params = new URLSearchParams();
-        params.set("select", "id,title,series_title,episode_number,views,thumbnail,created_at");
-        if (seriesTitle) {
-          params.set("series_title", `eq.${seriesTitle}`);
-        } else {
-          params.set("id", `eq.${videoId}`);
-        }
-        params.set("order", "episode_number.asc.nullslast,created_at.asc");
-        const res = await supabaseFetch("videos?" + params.toString());
-        const data = await res.json();
-        if (Array.isArray(data)) allVideos = data;
-      } catch (_) {}
+    let candidates = [...candidateMap.values()];
+    let matched = currentKey
+      ? candidates.filter((v) => getSeriesKey(v) === currentKey)
+      : candidates;
+
+    // Fallback: exact series_title match if still only 1 language
+    if (
+      new Set(matched.map((v) => detectLanguage(v) || "default")).size < 2 &&
+      CURRENT_VIDEO.series_title
+    ) {
+      for (const selectCols of [
+        "id,title,series_title,episode_number,views,thumbnail,created_at,language",
+        "id,title,series_title,episode_number,views,thumbnail,created_at"
+      ]) {
+        try {
+          const params = new URLSearchParams();
+          params.set("select", selectCols);
+          params.set("series_title", `eq.${CURRENT_VIDEO.series_title}`);
+          params.set("order", "episode_number.asc.nullslast,created_at.asc");
+          const res = await supabaseFetch("videos?" + params.toString());
+          const data = await res.json();
+          if (Array.isArray(data) && data.length) {
+            for (const r of data) {
+              if (r?.id != null) candidateMap.set(String(r.id), r);
+            }
+            break;
+          }
+        } catch (_) {}
+      }
+      candidates = [...candidateMap.values()];
+      matched = currentKey
+        ? candidates.filter((v) => getSeriesKey(v) === currentKey)
+        : candidates;
     }
 
-    // Strict filter: keep only rows whose base-title matches exactly
-    if (baseTitle && allVideos.length) {
-      const btLower = baseTitle.toLowerCase();
-      const filtered = allVideos.filter((v) => getBaseTitle(v).toLowerCase() === btLower);
-      if (filtered.length) allVideos = filtered;
-    }
+    if (!matched.length) matched = [CURRENT_VIDEO];
 
     // Group by language
     const groups = {};
-    for (const v of allVideos) {
+    for (const v of matched) {
       const lang = detectLanguage(v) || "default";
       if (!groups[lang]) groups[lang] = [];
       groups[lang].push(v);
     }
+
     LANGUAGE_GROUPS = groups;
 
+    const currentLang = detectLanguage(CURRENT_VIDEO);
     let currentGroupKey;
+
     if (currentLang && groups[currentLang]) currentGroupKey = currentLang;
     else if (groups["default"]) currentGroupKey = "default";
     else currentGroupKey = Object.keys(groups)[0] || "default";
@@ -1676,20 +1834,19 @@ async function loadRecommended() {
     }
 
     const currentSeriesKey = CURRENT_VIDEO
-      ? getBaseTitle(CURRENT_VIDEO).toLowerCase()
+      ? getSeriesKey(CURRENT_VIDEO).toLowerCase()
       : "";
 
     const groups = new Map();
     for (const video of data) {
-      const baseName = getBaseTitle(video);
-      if (!baseName) continue;
-      const key = baseName.toLowerCase();
+      const key = getSeriesKey(video);
+      if (!key) continue;
       if (currentSeriesKey && key === currentSeriesKey) continue;
 
-      let g = groups.get(baseName);
+      let g = groups.get(key);
       if (!g) {
-        g = { name: baseName, episodes: [], totalViews: 0 };
-        groups.set(baseName, g);
+        g = { name: getBaseTitle(video) || key, key, episodes: [], totalViews: 0 };
+        groups.set(key, g);
       }
       g.episodes.push(video);
       g.totalViews += Number(video.views || 0);
