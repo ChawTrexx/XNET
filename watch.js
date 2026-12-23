@@ -4,12 +4,25 @@
    - Dropdown menu with Hindi Dub / English Dub
    - Supports [Hindi Dub], [Eng Dub], (English Sub), - Hindi, etc.
    - IMA preroll ads now play WITH SOUND (muted fallback + tap-for-sound chip)
+   - v8.1: Google Ad Manager (DoubleClick) preroll tag + dynamic correlator
    ===================================================================== */
 
 const SUPABASE_URL = "https://lwrijyzrkrplpnyjoljh.supabase.co";
 const API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cmlqeXpya3JwbHBueWpvbGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk0NTcsImV4cCI6MjExMjQ3NTQ1N30.NQWq1QrPaE99snPB-miIDw3yAnti6XR_NKEzN-jdLdI";
 
 const IMA_AD_TAG_URL = "https://s.magsrv.com/v1/vast.php?idz=6144234&ex-av=name";
+
+function getImaAdTagUrl() {
+  const corr = Date.now() + "_" + Math.floor(Math.random() * 1e6);
+  return (
+    "https://pubads.g.doubleclick.net/gampad/ads" +
+    "?iu=/23412233291/mobile_preroll" +
+    "&description_url=https%3A%2F%2Fwww.animehub.click%2FWatch.html" +
+    "&tfcd=0&npa=0&sz=640x480&gdfp_req=1&unviewed_position_start=1" +
+    "&output=vast&env=vp&impl=s&correlator=" +
+    corr
+  );
+}
 
 const HEADERS = { apikey: API_KEY, Authorization: "Bearer " + API_KEY };
 const HOME_PAGE_URL = "index.html";
@@ -407,7 +420,7 @@ function initImaSdkOnce(containerEl) {
   );
 }
 
-function playImaPreroll(playerEl, onDone, adTagUrl = IMA_AD_TAG_URL) {
+function playImaPreroll(playerEl, onDone, adTagUrl = getImaAdTagUrl()) {
   imaFinished = false;
   imaOnCompleteCallback = onDone;
 
@@ -1445,7 +1458,7 @@ async function loadVideo() {
 
     playImaPreroll(playerEl, () => {
       startMainPlayer(playerEl, CURRENT_VIDEO);
-    });
+    }, getImaAdTagUrl());
   } catch (error) {
     console.error(error);
     seriesHeadingEl.innerText = "Unable to load video";
